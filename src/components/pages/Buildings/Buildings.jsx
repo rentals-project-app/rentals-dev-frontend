@@ -5,12 +5,13 @@ import Modal from '../../ui/Modal/Modal';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
-
+import { useUser } from '../../../context/UserContext';
 const emptyForm = { name: '', address: '', manager_id: '', status: 'active' };
 
 export default function Buildings() {
   const { t } = useLanguage();
   const { notify } = useNotification();
+  const { hasPermission } = useUser();
   const [data, setData] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -118,12 +119,14 @@ export default function Buildings() {
           <h2 className="font-semibold text-slate-800 dark:text-white text-lg">{t('Buildings')}</h2>
           <p className="text-xs text-slate-500 mt-1">{t('TotalBuildings')}: {data.length}</p>
         </div>
-        <button
-          onClick={openAdd}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors shadow-sm shadow-blue-600/20"
-        >
-          <Plus size={16} /> {t('AddBuilding') || 'Add Building'}
-        </button>
+        {hasPermission('Buildings.Create') && (
+          <button
+            onClick={openAdd}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors shadow-sm shadow-blue-600/20"
+          >
+            <Plus size={16} /> {t('AddBuilding') || 'Add Building'}
+          </button>
+        )}
       </div>
 
       {/* Table */}
@@ -161,12 +164,16 @@ export default function Buildings() {
                 <td className="py-4 pr-4"><StatusBadge status={row.status} /></td>
                 <td className="py-4 text-right">
                   <div className="flex justify-end gap-1">
-                    <button onClick={() => openEdit(row)} className="p-2 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/30 text-blue-500 transition-colors">
-                      <Pencil size={16} />
-                    </button>
-                     <button onClick={() => setDelItem(row)} className="p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/30 text-red-500 transition-colors">
-                      <Trash2 size={16} />
-                    </button>
+                    {hasPermission('Buildings.Update') && (
+                      <button onClick={() => openEdit(row)} className="p-2 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/30 text-blue-500 transition-colors">
+                        <Pencil size={16} />
+                      </button>
+                    )}
+                    {hasPermission('Buildings.Remove') && (
+                      <button onClick={() => setDelItem(row)} className="p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/30 text-red-500 transition-colors">
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Bell, Check, Info, AlertTriangle, XCircle, CheckCircle2 } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Bell, Check, Info, AlertTriangle, XCircle, CheckCircle2, ExternalLink } from 'lucide-react';
 import { useNotification } from '../../../context/NotificationContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
 
@@ -8,6 +8,7 @@ export default function NotificationBell() {
   const { notifications, unreadCount, markAsRead, markAllAsRead, clearNotifications } = useNotification();
   const { t } = useLanguage();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
   
@@ -51,22 +52,32 @@ export default function NotificationBell() {
           isTenant ? 'right-0' : 'right-[-100px] sm:right-[-110px] md:right-[-115px] lg:right-[-155px]'
         }`}>
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50">
-            <h3 className="font-bold text-slate-800 dark:text-white">Notifications</h3>
-            {unreadCount > 0 && (
-              <button 
-                onClick={(e) => { e.stopPropagation(); markAllAsRead(); }}
-                className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1 transition-colors"
-              >
-                <Check size={14} /> Mark all read
-              </button>
-            )}
+            <h3 className="font-bold text-slate-800 dark:text-white">{t('Notifications')}</h3>
+            <div className="flex items-center gap-2">
+              {unreadCount > 0 && (
+                <button 
+                  onClick={(e) => { e.stopPropagation(); markAllAsRead(); }}
+                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1 transition-colors"
+                >
+                  <Check size={14} /> {t('MarkAllRead')}
+                </button>
+              )}
+              {!isTenant && (
+                <button 
+                  onClick={(e) => { e.stopPropagation(); setIsOpen(false); navigate('/notifications'); }}
+                  className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1 transition-colors px-2 py-1 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                >
+                  <ExternalLink size={12} /> {t('SeeAll')}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="max-h-[450px] overflow-y-auto overflow-x-hidden custom-scrollbar border-b border-slate-100 dark:border-slate-700">
             {notifications.length === 0 ? (
               <div className="p-6 text-center text-slate-500 dark:text-slate-400">
                 <Bell size={24} className="mx-auto mb-2 opacity-20" />
-                <p className="text-sm">No notifications yet</p>
+                <p className="text-sm">{t('NoNotificationsYet')}</p>
               </div>
             ) : (
               <div className="flex flex-col">
@@ -100,12 +111,20 @@ export default function NotificationBell() {
           </div>
 
           {notifications.length > 0 && (
-            <div className="p-2 border-t border-slate-100 dark:border-slate-700 bg-slate-50/30 dark:bg-slate-800/30 flex justify-center">
+            <div className="p-2 border-t border-slate-100 dark:border-slate-700 bg-slate-50/30 dark:bg-slate-800/30 flex justify-center gap-2">
+              {!isTenant && (
+                <button 
+                  onClick={(e) => { e.stopPropagation(); setIsOpen(false); navigate('/notifications'); }}
+                  className="text-[11px] font-black uppercase tracking-widest text-blue-600 hover:text-blue-700 transition-colors py-2 px-4 rounded-xl hover:bg-blue-500/10 flex items-center gap-1"
+                >
+                  <ExternalLink size={12} /> {t('SeeAll')}
+                </button>
+              )}
               <button 
                 onClick={(e) => { e.stopPropagation(); clearNotifications(); }}
                 className="text-[11px] font-black uppercase tracking-widest text-rose-500 hover:text-rose-600 transition-colors py-2 px-4 rounded-xl hover:bg-rose-500/10"
               >
-                {t('ClearAll') || 'Clear All Notifications'}
+                {t('ClearAll')}
               </button>
             </div>
           )}

@@ -11,7 +11,7 @@ const emptyForm = { title: '', description: '', priority: 'low', room_id: '', te
 export default function Maintenance() {
   const { t } = useLanguage();
   const { notify } = useNotification();
-  const { currentUser } = useUser();
+  const { hasPermission } = useUser();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -73,7 +73,7 @@ export default function Maintenance() {
         },
         body: JSON.stringify({
           ...form,
-          tenant_id: currentUser?.role === 'tenant' ? currentUser.id : form.tenant_id
+          tenant_id: form.tenant_id
         })
       });
       
@@ -150,7 +150,7 @@ export default function Maintenance() {
     (m.room_number || '').toString().includes(search)
   );
 
-  const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'staff';
+  const isAdmin = true;
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
@@ -228,7 +228,7 @@ export default function Maintenance() {
                   </td>
                   <td className="py-6 pr-4 text-right">
                     <div className="flex justify-end gap-2">
-                      {isAdmin && (req.status === 'pending') && (
+                      {hasPermission('Maintenance.Update') && (req.status === 'pending') && (
                         <button 
                           onClick={() => handleStatusChange(req.id, 'In Progress')} 
                           className="px-4 py-2 bg-blue-500 dark:bg-blue-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-blue-600 dark:hover:bg-blue-700 shadow-lg shadow-blue-500/20 dark:shadow-blue-900/40 transition-all flex items-center gap-2"
@@ -236,7 +236,7 @@ export default function Maintenance() {
                           <PlayCircle size={14} /> Start
                         </button>
                       )}
-                      {isAdmin && (req.status === 'in_progress') && (
+                      {hasPermission('Maintenance.Update') && (req.status === 'in_progress') && (
                         <button 
                           onClick={() => handleStatusChange(req.id, 'Resolved')} 
                           className="px-4 py-2 bg-emerald-500 dark:bg-emerald-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-emerald-600 dark:hover:bg-emerald-700 shadow-lg shadow-emerald-500/20 dark:shadow-emerald-900/40 transition-all flex items-center gap-2"

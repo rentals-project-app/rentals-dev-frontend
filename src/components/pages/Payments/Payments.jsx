@@ -1,13 +1,36 @@
 import { useState, useEffect } from 'react';
-import { CreditCard, Building2, Wallet, Eye, FileText, TrendingUp, ArrowUpRight } from 'lucide-react';
+import {
+  CreditCard, Building2, Wallet, Eye, FileText, TrendingUp, ArrowUpRight,
+  Plus, X, Upload, Image as ImageIcon, CheckCircle2, DollarSign, Clock
+} from 'lucide-react';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
+import Modal from '../../ui/Modal/Modal';
 
-const methodIcon = {
-  'Bank Transfer': Building2,
-  'cash': Wallet,
-  'credit_card': CreditCard,
+const METHOD_OPTIONS = [
+  { value: 'cash', label: 'Cash', icon: Wallet },
+  { value: 'bank', label: 'Bank Transfer', icon: Building2 },
+  { value: 'aba', label: 'ABA', icon: CreditCard },
+  { value: 'acleda', label: 'ACLEDA', icon: CreditCard },
+  { value: 'wing', label: 'Wing', icon: CreditCard },
+];
+
+const TYPE_OPTIONS = [
+  { value: 'rent', label: 'Rent', color: 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800' },
+  { value: 'utility', label: 'Utility', color: 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800' },
+  { value: 'other', label: 'Other', color: 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-700 dark:text-slate-400 dark:border-slate-600' },
+];
+
+const BLANK_FORM = {
+  room_id: '', tenant_id: '', invoice_id: '', amount: '',
+  payment_type: 'rent', method: 'cash', note: '',
+  payment_date: new Date().toISOString().split('T')[0]
+};
+
+const getMethodIcon = (method) => {
+  const opt = METHOD_OPTIONS.find(m => m.value === method);
+  return opt ? opt.icon : CreditCard;
 };
 
 export default function Payments() {
@@ -15,119 +38,194 @@ export default function Payments() {
   const { notify } = useNotification();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(BLANK_FORM);
+  const [slipFile, setSlipFile] = useState(null);
+  const [slipPreview, setSlipPreview] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [rooms, setRooms] = useState([]);
+  const [tenants, setTenants] = useState([]);
+  const [invoices, setInvoices] = useState([]);
+  const [viewSlip, setViewSlip] = useState(null);
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${config.API_BASE_URL}/payments`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
-      const data = await res.json();
-      if (res.ok) setList(data.list || []);
-    } catch (err) { 
-      console.error(err); 
-      notify(t('ErrorLoadingData') || 'Failed to sync payments', 'error');
-    }
+      const token = localStorage.getItem('token');
+      const headers = { 'Authorization': `Bearer ${token}` };
+
+      const [payRes, roomRes, userRes, invRes] = await Promise.all([
+        fetch(`${config.API_BASE_URL}/payments`, { headers }),
+        fetch(`${config.API_BASE_URL}/rooms`, { headers }),
+        fetch(`${config.API_BASE_URL}/users`, { headers }),
+        fetch(`${config.API_BASE_URL}/invoices`, { headers }),
+      ]);
+
+      if (payRes.ok) setList((await payRes.json()).list || []);
+      if (roomRes.ok) setRooms((await roomRes.json()).list || []);
+      if (userRes.ok) setTenants((await userRes.json()).list || []);
+      if (invRes.ok) {
+        const invData = await invRes.json();
+        setInvoices((invData.list || []).filter(i => i.status === 'unpaid'));
+      }
+    } catch (err) { console.error(err); }
     finally { setLoading(false); }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  useEffect(() => { fetchData(); }, []);
+
+  const handleSlipChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setSlipFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setSlipPreview(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const fd = new FormData();
+      Object.entries(form).forEach(([k, v]) => { if (v) fd.append(k, v); });
+      if (slipFile) fd.append('slip', slipFile);
+
+      const res = await fetch(`${config.API_BASE_URL}/payments`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        body: fd
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed');
+
+      notify(data.message || 'Payment created', 'success');
+      setShowForm(false);
+      setForm(BLANK_FORM);
+      setSlipFile(null);
+      setSlipPreview(null);
+      fetchData();
+    } catch (err) { notify(err.message, 'error'); }
+    finally { setSubmitting(false); }
+  };
 
   const total = list.reduce((s, p) => s + Number(p.amount), 0);
   const today = list.filter(p => p.payment_date === new Date().toISOString().split('T')[0]).reduce((s, p) => s + Number(p.amount), 0);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
-      {/* Premium Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden group">
-          <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform">
-            <TrendingUp size={120} className="text-white" />
+
+      {/* Stats Row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-2xl shadow-xl relative overflow-hidden group">
+          <div className="absolute top-0 right-0 p-6 opacity-10 group-hover:scale-110 transition-transform">
+            <TrendingUp size={80} className="text-white" />
           </div>
           <div className="relative z-10">
-            <div className="text-slate-400 text-xs font-black uppercase tracking-[0.2em] mb-2">{t('GrossRevenue')}</div>
-            <div className="text-5xl font-black text-white tracking-tighter mb-4">${total.toLocaleString()}</div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-[10px] font-black uppercase tracking-widest">
-              <ArrowUpRight size={12} /> Live Database
-            </div>
+            <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">{t('GrossRevenue') || 'Total Revenue'}</p>
+            <p className="text-3xl font-black text-white tracking-tight">${total.toLocaleString()}</p>
+            <p className="inline-flex items-center gap-1.5 mt-2 px-2 py-0.5 bg-emerald-500/20 text-emerald-400 rounded-full text-[10px] font-bold uppercase">
+              <ArrowUpRight size={11} /> Live
+            </p>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col justify-center">
-          <div className="text-slate-400 text-xs font-black uppercase tracking-[0.2em] mb-2">{t('Inflow')}</div>
-          <div className="text-4xl font-black text-slate-800 dark:text-white tracking-tighter mb-2 text-emerald-600 dark:text-emerald-400">${today.toLocaleString()}</div>
-          <p className="text-slate-500 dark:text-slate-400 text-xs font-bold">Processed from {list.filter(p => p.payment_date === new Date().toISOString().split('T')[0]).length} transactions</p>
+        <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
+          <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">{t('Inflow') || "Today's Inflow"}</p>
+          <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">${today.toLocaleString()}</p>
+          <p className="text-slate-400 text-[11px] font-bold mt-1">
+            {list.filter(p => p.payment_date === new Date().toISOString().split('T')[0]).length} transactions
+          </p>
+        </div>
+
+        <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col justify-center items-end">
+          <button
+            onClick={() => { setForm(BLANK_FORM); setSlipFile(null); setSlipPreview(null); setShowForm(true); }}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-blue-600/20 active:scale-95 transition-all"
+          >
+            <Plus size={16} /> {t('RecordPayment') || 'Record Payment'}
+          </button>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-sm border border-slate-100 dark:border-slate-700 p-8 transition-colors">
-        <div className="flex items-center justify-between mb-10">
-          <div>
-            <h2 className="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3 tracking-tight uppercase">
-              {t('TransactionLedger')}
-            </h2>
-            <p className="text-slate-500 dark:text-slate-400 text-[10px] mt-1 font-black uppercase tracking-widest leading-none">{t('PaymentsSubtitle') || 'Verified payment records'}</p>
-          </div>
+      {/* Table */}
+      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+        <div className="p-6 pb-4">
+          <h2 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
+            <CreditCard size={18} className="text-blue-500" /> {t('TransactionLedger') || 'Transaction Ledger'}
+          </h2>
+          <p className="text-[11px] text-slate-400 font-bold mt-0.5">{t('PaymentsSubtitle') || 'All verified payment records'}</p>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-slate-400 dark:text-slate-500 text-left uppercase tracking-widest text-[9px] font-black border-b border-slate-50 dark:border-slate-700/50">
-                <th className="pb-4 px-4">TXN ID</th>
-                <th className="pb-4 pr-4">{t('RecipientParty')}</th>
-                <th className="pb-4 pr-4">{t('Reference') || 'Reference'}</th>
-                <th className="pb-4 pr-4 text-right">{t('Amount')}</th>
-                <th className="pb-4 pr-4 text-center">{t('Protocol')}</th>
-                <th className="pb-4 pr-4 text-center">{t('Timestamp')}</th>
-                <th className="pb-4 text-right pr-4">{t('Actions')}</th>
+              <tr className="text-[10px] font-bold uppercase text-slate-400 tracking-wider border-y border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30">
+                <th className="text-left px-6 py-3">TXN ID</th>
+                <th className="text-left px-4 py-3">{t('Tenant')}</th>
+                <th className="text-left px-4 py-3">Type</th>
+                <th className="text-right px-4 py-3">{t('Amount')}</th>
+                <th className="text-center px-4 py-3">{t('Method')}</th>
+                <th className="text-center px-4 py-3">{t('Date')}</th>
+                <th className="text-center px-4 py-3">{t('Status')}</th>
+                <th className="text-center px-4 py-3">Slip</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">
               {loading ? (
-                <tr><td colSpan="7" className="py-20 text-center text-slate-400 font-black italic tracking-tighter">{t('Loading')}</td></tr>
+                <tr><td colSpan="8" className="py-16 text-center text-slate-400">{t('Loading')}</td></tr>
               ) : list.length === 0 ? (
-                <tr><td colSpan="7" className="py-20 text-center text-slate-400 font-black italic tracking-tighter">{t('NoData')}</td></tr>
-              ) : list.map((p) => {
-                const Icon = methodIcon[p.method] ?? CreditCard;
+                <tr><td colSpan="8" className="py-16 text-center text-slate-400">{t('NoData')}</td></tr>
+              ) : list.map(p => {
+                const MethodIcon = getMethodIcon(p.method);
+                const typeOpt = TYPE_OPTIONS.find(t => t.value === p.payment_type);
                 return (
-                  <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/20 transition-all group">
-                    <td className="py-6 px-4">
-                      <span className="font-mono text-[10px] font-black text-slate-400 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded-lg">#TX-{p.id.toString().padStart(6, '0')}</span>
-                    </td>
-                    <td className="py-6 pr-4">
-                      <div className="font-black text-slate-800 dark:text-slate-200 text-base leading-none mb-1">{p.tenant_name}</div>
-                      <div className="text-[10px] font-black text-blue-600 uppercase tracking-tighter">RM {p.room_number} • {p.building_name}</div>
-                    </td>
-                    <td className="py-6 pr-4">
-                      {p.invoice_id ? (
-                        <div className="flex items-center gap-1.5 font-black text-blue-600 dark:text-blue-400 text-xs uppercase">
-                          <FileText size={12} /> INV-{p.invoice_id.toString().padStart(5, '0')}
-                        </div>
-                      ) : (
-                        <div className="text-[10px] font-black text-slate-400 uppercase italic">Direct Payment</div>
-                      )}
-                    </td>
-                    <td className="py-6 pr-4 text-right">
-                      <div className="text-lg font-black text-slate-800 dark:text-white tracking-tighter">${p.amount}</div>
-                      <div className="text-[9px] font-black text-emerald-500 uppercase tracking-[0.2em] leading-none">Net Volume</div>
-                    </td>
-                    <td className="py-6 pr-4 text-center">
-                      <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-black text-[10px] uppercase bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-100 dark:border-slate-800 transition-colors mx-auto">
-                        <Icon size={12} className="text-slate-400" />
-                        {p.method}
+                  <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/20 transition-colors">
+                    <td className="px-6 py-4">
+                      <span className="font-mono text-[10px] font-bold text-slate-400 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded-lg">
+                        #TX-{p.id.toString().padStart(6, '0')}
                       </span>
                     </td>
-                    <td className="py-6 pr-4 text-center">
-                      <div className="text-xs font-black text-slate-600 dark:text-slate-300">{new Date(p.payment_date).toLocaleDateString()}</div>
-                      <div className="text-[9px] font-black text-slate-400 uppercase">GMT STANDARD</div>
+                    <td className="px-4 py-4">
+                      <p className="font-bold text-slate-800 dark:text-slate-200">{p.tenant_name}</p>
+                      <p className="text-[10px] text-blue-500 font-bold">RM {p.room_number}</p>
                     </td>
-                    <td className="py-6 pr-4 text-right">
-                      <button className="p-2.5 bg-slate-100 dark:bg-slate-900 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-xl transition-all active:scale-90">
-                        <Eye size={18} />
-                      </button>
+                    <td className="px-4 py-4">
+                      <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-lg border ${typeOpt?.color || ''}`}>
+                        {p.payment_type}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 text-right">
+                      <p className="text-base font-black text-slate-800 dark:text-white">${Number(p.amount).toLocaleString()}</p>
+                      {p.invoice_id && (
+                        <p className="text-[10px] text-blue-500 font-bold">INV-{p.invoice_id.toString().padStart(5, '0')}</p>
+                      )}
+                    </td>
+                    <td className="px-4 py-4 text-center">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 px-3 py-1.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <MethodIcon size={12} /> {p.method}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 text-center text-xs font-bold text-slate-500">
+                      {new Date(p.payment_date).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-4 text-center">
+                      <span className="text-[10px] font-bold uppercase bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 px-2.5 py-1 rounded-full">
+                        {p.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 text-center">
+                      {p.slip_url ? (
+                        <button
+                          onClick={() => setViewSlip(`${config.IMAGE_BASE_URL}/${p.slip_url}`)}
+                          className="p-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl hover:bg-blue-100 transition-colors"
+                          title="View Slip"
+                        >
+                          <ImageIcon size={16} />
+                        </button>
+                      ) : (
+                        <span className="text-[10px] text-slate-300 dark:text-slate-600">--</span>
+                      )}
                     </td>
                   </tr>
                 );
@@ -136,6 +234,151 @@ export default function Payments() {
           </table>
         </div>
       </div>
+
+      {/* Create Payment Modal */}
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title={t('RecordPayment') || 'Record Payment'} size="max-w-2xl">
+        <form onSubmit={handleSubmit} className="space-y-5 px-1">
+          <div className="grid grid-cols-2 gap-4">
+            {/* Room */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('Room')} *</label>
+              <select required value={form.room_id} onChange={e => setForm(f => ({ ...f, room_id: e.target.value }))}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500/40 outline-none transition">
+                <option value="">Select Room</option>
+                {rooms.map(r => <option key={r.id} value={r.id}>RM {r.room_number} - {r.building_name}</option>)}
+              </select>
+            </div>
+
+            {/* Tenant */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('Tenant')} *</label>
+              <select required value={form.tenant_id} onChange={e => setForm(f => ({ ...f, tenant_id: e.target.value }))}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500/40 outline-none transition">
+                <option value="">Select Tenant</option>
+                {tenants.map(u => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            {/* Invoice (optional) */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('Invoice')} (optional)</label>
+              <select value={form.invoice_id} onChange={e => setForm(f => ({ ...f, invoice_id: e.target.value }))}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500/40 outline-none transition">
+                <option value="">Direct Payment (no invoice)</option>
+                {invoices.map(inv => <option key={inv.id} value={inv.id}>INV-{inv.id.toString().padStart(5, '0')} - ${inv.total_amount}</option>)}
+              </select>
+            </div>
+
+            {/* Amount */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('Amount')} *</label>
+              <input required type="number" step="0.01" min="0" value={form.amount}
+                onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
+                placeholder="0.00"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500/40 outline-none transition" />
+            </div>
+          </div>
+
+          {/* Payment Type */}
+          <div>
+            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">Payment Type</label>
+            <div className="flex gap-2">
+              {TYPE_OPTIONS.map(opt => (
+                <button key={opt.value} type="button" onClick={() => setForm(f => ({ ...f, payment_type: opt.value }))}
+                  className={`px-4 py-2 rounded-xl border text-xs font-bold transition-all ${
+                    form.payment_type === opt.value
+                      ? opt.color + ' ring-2 ring-offset-1 ring-current shadow-sm'
+                      : 'bg-slate-50 border-slate-200 text-slate-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-400'
+                  }`}>
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Method */}
+          <div>
+            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">{t('Method')}</label>
+            <div className="flex flex-wrap gap-2">
+              {METHOD_OPTIONS.map(opt => {
+                const Icon = opt.icon;
+                return (
+                  <button key={opt.value} type="button" onClick={() => setForm(f => ({ ...f, method: opt.value }))}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all ${
+                      form.method === opt.value
+                        ? 'bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-400 ring-2 ring-blue-500/20'
+                        : 'bg-slate-50 border-slate-200 text-slate-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-400 hover:border-slate-300'
+                    }`}>
+                    <Icon size={14} /> {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            {/* Date */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('Date')}</label>
+              <input type="date" value={form.payment_date} onChange={e => setForm(f => ({ ...f, payment_date: e.target.value }))}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500/40 outline-none transition" />
+            </div>
+
+            {/* Note */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Note</label>
+              <input value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
+                placeholder="Optional note..."
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500/40 outline-none transition" />
+            </div>
+          </div>
+
+          {/* Slip Upload */}
+          <div>
+            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">Payment Slip (optional)</label>
+            <div className="flex items-center gap-4">
+              <label className="flex items-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 cursor-pointer hover:border-blue-300 dark:hover:border-blue-700 transition-colors">
+                <Upload size={18} className="text-slate-400" />
+                <span className="text-sm font-bold text-slate-500 dark:text-slate-400">Upload Image</span>
+                <input type="file" accept="image/*" onChange={handleSlipChange} className="hidden" />
+              </label>
+              {slipPreview && (
+                <div className="relative">
+                  <img src={slipPreview} alt="Slip preview" className="w-16 h-16 object-cover rounded-xl border border-slate-200 dark:border-slate-600" />
+                  <button type="button" onClick={() => { setSlipFile(null); setSlipPreview(null); }}
+                    className="absolute -top-2 -right-2 w-5 h-5 bg-rose-500 text-white rounded-full flex items-center justify-center">
+                    <X size={12} />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Submit */}
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-700">
+            <button type="button" onClick={() => setShowForm(false)}
+              className="px-5 py-2.5 text-sm font-bold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
+              {t('Cancel') || 'Cancel'}
+            </button>
+            <button type="submit" disabled={submitting}
+              className="flex items-center gap-2 px-6 py-2.5 text-sm font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/20 disabled:opacity-50 active:scale-95 transition-all">
+              <CheckCircle2 size={16} />
+              {submitting ? (t('Saving') || 'Saving...') : (t('SaveRecord') || 'Save Payment')}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* View Slip Modal */}
+      <Modal isOpen={!!viewSlip} onClose={() => setViewSlip(null)} title="Payment Slip" size="max-w-lg">
+        <div className="p-4">
+          {viewSlip && (
+            <img src={viewSlip} alt="Payment Slip" className="w-full rounded-xl border border-slate-200 dark:border-slate-700" />
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

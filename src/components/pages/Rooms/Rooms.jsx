@@ -13,6 +13,7 @@ const emptyForm = { building_id: '', room_number: '', rent_price: '', status: 'a
 export default function Rooms() {
   const { t } = useLanguage();
   const { notify } = useNotification();
+  const { hasPermission } = useUser();
   const [data, setData] = useState([]);
   const [buildings, setBuildings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -165,12 +166,14 @@ export default function Rooms() {
                 </button>
               ))}
             </div>
-              <button
-                onClick={openAdd}
-                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-blue-600/20 active:scale-95"
-              >
-                <Plus size={18} /> {t('AddRoom')}
-              </button>
+              {hasPermission('Rooms.Create') && (
+                <button
+                  onClick={openAdd}
+                  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-blue-600/20 active:scale-95"
+                >
+                  <Plus size={18} /> {t('AddRoom')}
+                </button>
+              )}
           </div>
         </div>
 
@@ -232,6 +235,7 @@ export default function Rooms() {
                       >
                         <QrCode size={16} />
                       </button>
+                      {hasPermission('Rooms.Update') && (
                         <button 
                           onClick={() => openEdit(room)}
                           className="p-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-xl hover:bg-emerald-100 transition-colors shadow-sm"
@@ -239,6 +243,8 @@ export default function Rooms() {
                         >
                           <Pencil size={16} />
                         </button>
+                      )}
+                      {hasPermission('Rooms.Remove') && (
                         <button 
                           onClick={() => setDelItem(room)}
                           className="p-2 bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 rounded-xl hover:bg-rose-100 transition-colors shadow-sm"
@@ -246,6 +252,7 @@ export default function Rooms() {
                         >
                           <Trash2 size={16} />
                         </button>
+                      )}
                     </div>
                   </td>
                 </tr>

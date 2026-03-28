@@ -3,6 +3,7 @@ import { UserPlus, Pencil, Trash2, Eye, EyeOff, Search, IdCard } from 'lucide-re
 import Modal from '../../ui/Modal/Modal';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
+import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
 
 const API = `${config.API_BASE_URL}/users`;
@@ -48,6 +49,7 @@ const BLANK_USER = { name: '', email: '', password: '', phone: '', status: 'acti
 
 export default function Users() {
   const { t } = useLanguage();
+  const { hasPermission } = useUser();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -92,7 +94,7 @@ export default function Users() {
       date_of_birth: user.date_of_birth?.split('T')[0] || '', 
       preview_url: '', 
       avatar: null,
-      roles: user.roles ? user.roles.split(',').map(Number) : []
+      roles: user.roles ? user.roles.split(',').map(Number) : [],
     });
   };
   const close = () => {
@@ -159,7 +161,9 @@ export default function Users() {
       <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-5">
         <div className="flex justify-between items-center gap-3">
           <div><h2 className="text-lg font-semibold text-slate-800 dark:text-white">{t('UsersTitle')}</h2><p className="text-sm text-slate-500 mt-0.5">{t('UsersSubtitle')}</p></div>
-            <button onClick={() => openAppModal('add')} className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-sm"><UserPlus size={16} />{t('AddUser')}</button>
+            {hasPermission('Users.Create') && (
+              <button onClick={() => openAppModal('add')} className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-sm"><UserPlus size={16} />{t('AddUser')}</button>
+            )}
         </div>
         <div className="mt-4 relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -199,9 +203,15 @@ export default function Users() {
                     <td className="py-3 px-3 text-right text-slate-400">
                       <div className="inline-flex gap-1">
                         <button onClick={() => openAppModal('view', u)} title={t('ViewProfile')} className="p-1.5 rounded-lg text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition"><Eye size={15} /></button>
+                        {hasPermission('Users.Update') && (
                           <button onClick={() => openAppModal('profile', u)} title={t('EditProfile')} className="p-1.5 rounded-lg text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 transition"><IdCard size={15} /></button>
+                        )}
+                        {hasPermission('Users.Update') && (
                           <button onClick={() => openAppModal('edit', u)} title={t('EditUser')} className="p-1.5 rounded-lg text-blue-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition"><Pencil size={15} /></button>
+                        )}
+                        {hasPermission('Users.Remove') && (
                           <button onClick={() => openAppModal('delete', u)} title={t('Delete')} className="p-1.5 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition"><Trash2 size={15} /></button>
+                        )}
                       </div>
                     </td>
                   </tr>

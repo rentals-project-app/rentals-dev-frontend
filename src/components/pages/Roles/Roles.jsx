@@ -3,6 +3,7 @@ import { ShieldCheck, Pencil, Trash2, Search, Plus, UserPlus } from 'lucide-reac
 import Modal from '../../ui/Modal/Modal';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
+import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
 
 const API = `${config.API_BASE_URL}/roles`;
@@ -41,6 +42,7 @@ const Avatar = ({ name = '?', url, size = 'w-7 h-7', text = 'text-[10px]' }) => 
 export default function Roles() {
   const { t } = useLanguage();
   const { notify } = useNotification();
+  const { hasPermission } = useUser();
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -190,7 +192,9 @@ export default function Roles() {
       <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-5">
         <div className="flex justify-between items-center gap-3">
           <div><h2 className="text-lg font-semibold text-slate-800 dark:text-white">{t('RolesTitle')}</h2><p className="text-sm text-slate-500 mt-0.5">{t('RolesSubtitle')}</p></div>
-          <button onClick={() => openAppModal('add')} className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-sm"><Plus size={16} />{t('AddRole')}</button>
+          {hasPermission('Roles.Create') && (
+            <button onClick={() => openAppModal('add')} className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-sm"><Plus size={16} />{t('AddRole')}</button>
+          )}
         </div>
         <div className="mt-4 relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -244,9 +248,15 @@ export default function Roles() {
                     </td>
                     <td className="py-4 px-6 text-right text-slate-400">
                       <div className="inline-flex gap-2">
-                        <button onClick={() => openAppModal('users', r)} title={t('AssignedUsers')} className="p-2 rounded-lg text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors"><UserPlus size={16} /></button>
-                        <button onClick={() => openAppModal('edit', r)} title={t('EditRole')} className="p-2 rounded-lg text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"><Pencil size={16} /></button>
-                        <button onClick={() => openAppModal('delete', r)} title={t('Delete')} className="p-2 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors"><Trash2 size={16} /></button>
+                        {hasPermission('Roles.Update') && (
+                          <button onClick={() => openAppModal('users', r)} title={t('AssignedUsers')} className="p-2 rounded-lg text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors"><UserPlus size={16} /></button>
+                        )}
+                        {hasPermission('Roles.Update') && (
+                          <button onClick={() => openAppModal('edit', r)} title={t('EditRole')} className="p-2 rounded-lg text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"><Pencil size={16} /></button>
+                        )}
+                        {hasPermission('Roles.Remove') && (
+                          <button onClick={() => openAppModal('delete', r)} title={t('Delete')} className="p-2 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors"><Trash2 size={16} /></button>
+                        )}
                       </div>
                     </td>
                   </tr>

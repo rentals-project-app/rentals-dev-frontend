@@ -5,10 +5,12 @@ import Modal from '../../ui/Modal/Modal';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
+import { useUser } from '../../../context/UserContext';
 
 export default function Invoices() {
   const { t } = useLanguage();
   const { notify } = useNotification();
+  const { hasPermission } = useUser();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -172,7 +174,7 @@ export default function Invoices() {
                   </td>
                   <td className="py-6 pr-4"><StatusBadge status={inv.status} /></td>
                   <td className="py-6 text-right">
-                    {inv.status === 'unpaid' && (
+                    {inv.status === 'unpaid' && hasPermission('Payment.Create') && (
                       <button 
                         onClick={() => setPayItem(inv)}
                         className="p-2.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-2xl hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-all shadow-sm active:scale-90"

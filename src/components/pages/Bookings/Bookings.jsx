@@ -1,14 +1,18 @@
 import { CalendarCheck, Search, Filter, MoreVertical, Check, X, User, Plus, Clock } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
+import { useUser } from '../../../context/UserContext';
 import Modal from '../../ui/Modal/Modal';
 
 export default function Bookings() {
   const { t } = useLanguage();
   const { notify } = useNotification();
+  const { hasPermission } = useUser();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -55,6 +59,15 @@ export default function Bookings() {
     fetchRooms();
   }, []);
 
+  // Auto-open booking form when navigated from RoomDetail with room_id
+  useEffect(() => {
+    const preselectedRoomId = searchParams.get('room_id');
+    if (preselectedRoomId) {
+      setFormData(f => ({ ...f, room_id: preselectedRoomId }));
+      setIsModalOpen(true);
+    }
+  }, [searchParams]);
+
   const handleAddBooking = async (e) => {
     e.preventDefault();
     try {
@@ -70,9 +83,11 @@ export default function Bookings() {
         notify(t('BookingCreated') || 'Booking Created');
         setIsModalOpen(false);
         setFormData({ room_id: '', guest_name: '', guest_email: '', guest_phone: '', check_in_date: '', check_out_date: '', guests: 1, total_price: 0 });
+        // Clear query params
+        navigate('/bookings', { replace: true });
         fetchData();
       }
-    } catch (err) { console.error(err); notify('Failed to create booking', 'error'); }
+    } catch (err) { console.error(err); notify(t('FailedToCreateBooking'), 'error'); }
   };
 
   const handleStatusChange = async (id, newStatus) => {
@@ -92,7 +107,7 @@ export default function Bookings() {
         if (newStatus === 'Cancelled') notify(t('BookingCancelled'), 'warning');
         if (newStatus === 'Checked-in') notify(t('BookingCheckedIn'));
       }
-    } catch (err) { console.error(err); notify('Update failed', 'error'); }
+    } catch (err) { console.error(err); notify(t('UpdateFailed'), 'error'); }
   };
 
   const getStatusBadge = (status) => {
@@ -115,12 +130,14 @@ export default function Bookings() {
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 font-medium">{t('BookingsSubtitle')}</p>
         </div>
         <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-500/20 active:scale-95"
-          >
-            <Plus size={18} /> {t('AddBooking') || 'Add Booking'}
-          </button>
+          {hasPermission('Booking.Create') && (
+            <button 
+                onClick={() => setIsModalOpen(true)}
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-500/20 active:scale-95"
+              >
+                <Plus size={18} /> {t('AddBooking') || 'Add Booking'}
+              </button>
+          )}
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input type="text" placeholder={t('SearchPlaceholder')} className="pl-9 pr-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 text-sm font-bold text-slate-800 dark:text-slate-200 transition-all placeholder-slate-400" />
@@ -243,10 +260,10 @@ export default function Bookings() {
                 <tr key={booking.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/20 transition-all group">
                    <td className="px-6 py-6 transition-all">
                     <p className="font-black text-slate-800 dark:text-slate-200 text-base leading-none mb-1">#{booking.id}</p>
-                    <p className="text-[10px] font-black text-blue-600 uppercase tracking-tighter">RM {booking.room || 'N/A'}</p>
+                    <p className="text-[10px] font-black text-blue-600 uppercase tracking-tighter">RM {booking.room || t('NA')}</p>
                   </td>
                   <td className="px-6 py-6 font-black text-slate-800 dark:text-slate-200 text-base">
-                    {booking.guest_name || booking.user_name || 'GUEST'}
+                    {booking.guest_name || booking.user_name || t('Guest')}
                   </td>
                   <td className="px-6 py-6 text-slate-500 dark:text-slate-400 font-bold">
                     {new Date(booking.check_in_date).toLocaleDateString()}
@@ -264,21 +281,21 @@ export default function Bookings() {
                       <button 
                         onClick={() => navigate(`/track/${booking.id}`)} 
                         className="p-2 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-100 rounded-xl transition-all shadow-sm active:scale-90" 
-                        title="View Timeline"
+                        title={t('ViewTimeline')}
                       >
                         <Clock size={18} />
                       </button>
-                      {booking.status === 'pending' && (
+                      {booking.status === 'pending' && hasPermission('Booking.Update') && (
                         <>
-                          <button onClick={() => handleStatusChange(booking.id, 'Confirmed')} className="p-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 rounded-xl transition-all shadow-sm active:scale-90" title="Confirm">
+                          <button onClick={() => handleStatusChange(booking.id, 'Confirmed')} className="p-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 rounded-xl transition-all shadow-sm active:scale-90" title={t('Confirm')}>
                             <Check size={18} />
                           </button>
-                          <button onClick={() => handleStatusChange(booking.id, 'Cancelled')} className="p-2 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 rounded-xl transition-all shadow-sm active:scale-90" title="Cancel">
+                          <button onClick={() => handleStatusChange(booking.id, 'Cancelled')} className="p-2 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 rounded-xl transition-all shadow-sm active:scale-90" title={t('Cancel')}>
                             <X size={18} />
                           </button>
                         </>
                       )}
-                      {booking.status === 'confirmed' && (
+                      {booking.status === 'confirmed' && hasPermission('Booking.Update') && (
                         <button onClick={() => handleStatusChange(booking.id, 'Checked-in')} className="px-4 py-2 bg-blue-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-500/20 transition-all active:scale-95">
                           {t('CheckIn')}
                         </button>

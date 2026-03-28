@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Shield, Save, Check, KeyRound, Settings2, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Shield, Save, Check, KeyRound, Settings2, Plus, Pencil, Trash2, CheckSquare, Square } from 'lucide-react';
 import Modal from '../../ui/Modal/Modal';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
+import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
 
 const PERM_COLORS = {
@@ -47,6 +48,7 @@ const getPermStyle = (name) => {
 export default function Permissions() {
   const { t } = useLanguage();
   const { notify } = useNotification();
+  const { hasPermission } = useUser();
   const [roles, setRoles] = useState([]);
   const [permissions, setPermissions] = useState({});
   const [activeRole, setActiveRole] = useState(null);
@@ -172,6 +174,21 @@ export default function Permissions() {
     });
   };
 
+  const allPermIds = Object.values(permissions).flat().map(p => p.id);
+  const isAllSelected = allPermIds.length > 0 && allPermIds.every(id => rolePerms.has(id));
+
+  const toggleAll = () => {
+    setRolePerms(prev => {
+      const next = new Set(prev);
+      if (isAllSelected) {
+        allPermIds.forEach(id => next.delete(id));
+      } else {
+        allPermIds.forEach(id => next.add(id));
+      }
+      return next;
+    });
+  };
+
   if (loading) {
     return <div className="p-10 text-center text-slate-400">{t('Loading') || 'Loading permissions...'}</div>;
   }
@@ -187,19 +204,23 @@ export default function Permissions() {
             <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">{t('PermissionsSubtitle') || 'Configure role access and privileges.'}</p>
           </div>
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setManageModal(true)}
-              className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900/50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold px-4 py-3 rounded-xl transition-all"
-            >
-              <Settings2 size={18} /> Manage Dictionary
-            </button>
-            <button
-              onClick={handleSave}
-              disabled={saving || !activeRole}
-              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-blue-600/20 active:scale-95"
-            >
-            <Save size={18} /> {saving ? t('Saving') || 'Saving...' : t('SaveChanges') || 'Save Changes'}
-            </button>
+            {hasPermission('Permissions.View') && (
+              <button
+                onClick={() => setManageModal(true)}
+                className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900/50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold px-4 py-3 rounded-xl transition-all"
+              >
+                <Settings2 size={18} /> Manage Dictionary
+              </button>
+            )}
+            {hasPermission('Roles.Update') && (
+              <button
+                onClick={handleSave}
+                disabled={saving || !activeRole}
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-bold px-6 py-3 rounded-xl transition-all shadow-lg shadow-blue-600/20 active:scale-95"
+              >
+              <Save size={18} /> {saving ? t('Saving') || 'Saving...' : t('SaveChanges') || 'Save Changes'}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -245,6 +266,15 @@ export default function Permissions() {
                   </span>
                 </h3>
               </div>
+              {activeRole && (
+                <button
+                  onClick={toggleAll}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all active:scale-95 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-300 dark:hover:border-blue-700 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400"
+                >
+                  {isAllSelected ? <Square size={16} /> : <CheckSquare size={16} />}
+                  {isAllSelected ? 'Deselect All' : 'Select All'}
+                </button>
+              )}
             </div>
 
             <div className="p-4 sm:p-6 grid gap-6">

@@ -10,78 +10,30 @@ import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
 
 const navItems = [
-  { to: '/dashboard',   labelKey: 'Dashboard',   Icon: LayoutDashboard },
-  { to: '/buildings',   labelKey: 'Buildings',   Icon: Building2 },
-  { to: '/rooms',       labelKey: 'Rooms',       Icon: DoorOpen },
-  { to: '/bookings',    labelKey: 'Bookings',    Icon: CalendarCheck },
-  { to: '/contracts',   labelKey: 'Contracts',   Icon: FileText },
-  { to: '/invoices',    labelKey: 'Invoices',    Icon: Receipt },
-  { to: '/payments',    labelKey: 'Payments',    Icon: CreditCard },
-  { to: '/maintenance', labelKey: 'Maintenance', Icon: Wrench },
-  { to: '/scan',          labelKey: 'Scan',          Icon: QrCode },
-  { to: '/track',         labelKey: 'Track',         Icon: Activity },
-  { to: '/notifications', labelKey: 'Notifications', Icon: Bell, pinned: true },
+  { to: '/dashboard',   labelKey: 'Dashboard',   Icon: LayoutDashboard, permKey: 'Dashboard.View' },
+  { to: '/buildings',   labelKey: 'Buildings',   Icon: Building2,       permKey: 'Buildings.View' },
+  { to: '/rooms',       labelKey: 'Rooms',       Icon: DoorOpen,        permKey: 'Rooms.View' },
+  { to: '/bookings',    labelKey: 'Bookings',    Icon: CalendarCheck,   permKey: 'Booking.View' },
+  { to: '/contracts',   labelKey: 'Contracts',   Icon: FileText,        permKey: 'Contract.View' },
+  { to: '/invoices',    labelKey: 'Invoices',    Icon: Receipt,         permKey: 'Invoice.View' },
+  { to: '/payments',    labelKey: 'Payments',    Icon: CreditCard,      permKey: 'Payment.View' },
+  { to: '/maintenance', labelKey: 'Maintenance', Icon: Wrench,          permKey: 'Maintenance.View' },
+  { to: '/scan',          labelKey: 'Scan',          Icon: QrCode,      permKey: 'Scan.View' },
+  { to: '/track',         labelKey: 'Track',         Icon: Activity,    permKey: 'Track.View' },
+  { to: '/notifications', labelKey: 'Notifications', Icon: Bell, pinned: true, permKey: 'Notifications.View' },
   {
     isGroup: true,
     titleKey: 'UserManagement',
     Icon: ShieldCheck,
     items: [
-      { to: '/tenants',     labelKey: 'Tenants',     Icon: Users },
-      { to: '/users',       labelKey: 'Users',       Icon: UserCog },
-      { to: '/roles',       labelKey: 'Roles',       Icon: ShieldCheck },
-      { to: '/permissions', labelKey: 'Permissions', Icon: KeyRound },
+      { to: '/tenants',     labelKey: 'Tenants',     Icon: Users,       permKey: 'Tenants.View' },
+      { to: '/users',       labelKey: 'Users',       Icon: UserCog,     permKey: 'Users.View' },
+      { to: '/roles',       labelKey: 'Roles',       Icon: ShieldCheck, permKey: 'Roles.View' },
+      { to: '/permissions', labelKey: 'Permissions', Icon: KeyRound,    permKey: 'Permissions.View' },
     ],
   },
   { to: '/settings', labelKey: 'Settings', Icon: SettingsIcon, pinned: true },
 ];
-
-// Routes accessible per role (role name → allowed route paths)
-// Routes NOT listed here for a role will be hidden.
-// 'Admin' (or any unrecognized role) sees everything.
-const ROLE_ROUTES = {
-  Admin: null, // null = show all
-  Manager: [
-    '/dashboard', '/buildings', '/rooms', '/bookings', '/contracts',
-    '/invoices', '/payments', '/maintenance', '/scan', '/track',
-    '/tenants', '/users', '/settings',
-  ],
-  Staff: [
-    '/dashboard', '/buildings', '/rooms', '/bookings',
-    '/maintenance', '/scan', '/track', '/settings',
-  ],
-  Tenant: [
-    '/dashboard', '/bookings', '/contracts', '/invoices', '/payments',
-    '/maintenance', '/track', '/settings',
-  ],
-};
-
-// Get the filtered navItems for a given list of user roles
-function getNavItemsByRoles(roles = []) {
-  // Collect all allowed routes across all user roles
-  let allowedRoutes = null;
-
-  for (const role of roles) {
-    // Find matching role key (case-insensitive)
-    const key = Object.keys(ROLE_ROUTES).find(k => k.toLowerCase() === role.toLowerCase());
-    if (key && ROLE_ROUTES[key] === null) return navItems; // Admin → show all
-    if (key && ROLE_ROUTES[key]) {
-      if (allowedRoutes === null) allowedRoutes = new Set(ROLE_ROUTES[key]);
-      else ROLE_ROUTES[key].forEach(r => allowedRoutes.add(r));
-    }
-  }
-
-  if (!allowedRoutes) return navItems; // Unknown role → show all
-
-  return navItems.reduce((acc, item) => {
-    if (item.isGroup) {
-      const filteredItems = item.items.filter(sub => allowedRoutes.has(sub.to));
-      if (filteredItems.length > 0) acc.push({ ...item, items: filteredItems });
-    } else if (allowedRoutes.has(item.to)) {
-      acc.push(item);
-    }
-    return acc;
-  }, []);
-}
 
 // ── Desktop NavGroup (supports collapsed mini-mode) ────────────────────────
 function NavGroup({ group, collapsed, onClose }) {
@@ -91,7 +43,6 @@ function NavGroup({ group, collapsed, onClose }) {
   const [open, setOpen] = useState(isActive);
 
   if (collapsed) {
-    // In mini mode just show the group icon; clicking navigates to first item
     return (
       <div className="space-y-1">
         <div className={`flex justify-center p-2 rounded-xl transition-all ${isActive ? 'bg-blue-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'}`}>
@@ -154,68 +105,26 @@ function NavGroup({ group, collapsed, onClose }) {
 // ── Shared sidebar panel ────────────────────────────────────────────────────
 function SidebarPanel({ collapsed, onClose, onToggle, isMobile }) {
   const { t } = useLanguage();
-  const { currentUser, logout, permissions } = useUser();
+  const { currentUser, permissions, logout } = useUser();
   const userInitial = currentUser?.name?.charAt(0).toUpperCase() || 'U';
   const userAvatar = currentUser?.avatar_url ? `${config.IMAGE_BASE_URL}/${currentUser.avatar_url}` : null;
-  const userRole = currentUser?.roles?.[0] || 'Member';
+  const userRole = currentUser?.roles?.[0] || '';
 
-  const [filteredNavItems, setFilteredNavItems] = useState([]);
+  const isAdmin = currentUser?.roles?.some(r => r.toLowerCase() === 'admin');
 
-  useEffect(() => {
-    // If no permissions returned (no RBAC), show all nav items
-    if (!permissions || permissions.length === 0) {
-      setFilteredNavItems(navItems);
-      return;
-    }
-
-    let sidebar_left = [];
-
-    navItems.forEach((item) => {
-      const itemCopy = { ...item };
-
-      // Always include pinned items (e.g. Notifications, Settings)
-      if (itemCopy.pinned) {
-        sidebar_left.push(itemCopy);
-        return;
-      }
-
-      // Check level 1 items (not groups)
-      let findLevelIndex = permissions?.findIndex((p) => {
-        const routeKey = p.web_route_key?.startsWith('/') ? p.web_route_key : '/' + p.web_route_key;
-        return routeKey === itemCopy.to;
+  const filteredNavItems = navItems.filter(item => {
+    if (item.pinned) return true;
+    if (isAdmin) return true;
+    if (item.isGroup) {
+      item._filteredItems = item.items.filter(sub => {
+        if (!sub.permKey) return true;
+        return permissions.some(p => p.name === sub.permKey);
       });
-
-      if (findLevelIndex !== -1 && findLevelIndex !== undefined) {
-        sidebar_left.push(itemCopy);
-      }
-
-      // Check children if it's a group
-      if (itemCopy.isGroup && itemCopy.items && itemCopy.items.length > 0) {
-        let childTmp = [];
-        itemCopy.items.forEach((data1) => {
-          permissions?.forEach((data2) => {
-            const routeKey = data2.web_route_key?.startsWith('/') ? data2.web_route_key : '/' + data2.web_route_key;
-            if (routeKey === data1.to) {
-              // Avoid duplicates if multiple permissions map to same route
-              if (!childTmp.find(c => c.to === data1.to)) {
-                childTmp.push(data1);
-              }
-            }
-          });
-        });
-
-        if (childTmp.length > 0) {
-          itemCopy.items = childTmp;
-          // Only add group if not already added by level 1 check
-          if (!sidebar_left.find(i => i.titleKey === itemCopy.titleKey)) {
-            sidebar_left.push(itemCopy);
-          }
-        }
-      }
-    });
-
-    setFilteredNavItems(sidebar_left);
-  }, [permissions]);
+      return item._filteredItems.length > 0;
+    }
+    if (!item.permKey) return true;
+    return permissions.some(p => p.name === item.permKey);
+  });
 
   return (
     <div className="flex flex-col h-full">
@@ -238,7 +147,6 @@ function SidebarPanel({ collapsed, onClose, onToggle, isMobile }) {
           </div>
         )}
 
-        {/* Toggle / close */}
         {isMobile ? (
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 transition-colors">
             <X size={18} />
@@ -259,7 +167,8 @@ function SidebarPanel({ collapsed, onClose, onToggle, isMobile }) {
       <nav className={`flex-1 py-4 space-y-1 overflow-y-auto overflow-x-hidden custom-scrollbar ${collapsed ? 'px-2' : 'px-3'}`}>
         {filteredNavItems.map((item, i) => {
           if (item.isGroup) {
-            return <NavGroup key={i} group={item} collapsed={collapsed} onClose={onClose} />;
+            const displayGroup = item._filteredItems ? { ...item, items: item._filteredItems } : item;
+            return <NavGroup key={i} group={displayGroup} collapsed={collapsed} onClose={onClose} />;
           }
           return collapsed ? (
             <NavLink
@@ -300,7 +209,6 @@ function SidebarPanel({ collapsed, onClose, onToggle, isMobile }) {
             <button onClick={logout} title={t('Logout')} className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/10 rounded-lg transition-colors">
               <LogOut size={16} />
             </button>
-            {/* Expand button when collapsed */}
             <button onClick={onToggle} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/10 rounded-lg transition-colors" title="Expand">
               <ChevronDown size={16} className="-rotate-90" />
             </button>
@@ -320,7 +228,7 @@ function SidebarPanel({ collapsed, onClose, onToggle, isMobile }) {
               </button>
             </div>
             <p className="text-[10px] text-slate-400 dark:text-slate-500 text-center font-bold tracking-widest uppercase">
-              © 2026 {t('AppName')} v1.0
+              &copy; 2026 {t('AppName')} v1.0
             </p>
           </>
         )}
@@ -331,13 +239,10 @@ function SidebarPanel({ collapsed, onClose, onToggle, isMobile }) {
 
 // ── Main Sidebar export ─────────────────────────────────────────────────────
 export default function Sidebar({ isOpen, setIsOpen }) {
-  // Desktop: true = full sidebar, false = mini icon strip
-  // isOpen is reused as the expanded/collapsed toggle on desktop
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <>
-      {/* ── DESKTOP: static, toggles between w-64 and w-16 ── */}
       <aside
         className={`hidden lg:flex flex-col bg-white dark:bg-slate-800 border-r border-slate-100 dark:border-slate-700 h-screen overflow-hidden transition-all duration-300 flex-shrink-0
           ${isOpen ? 'w-64' : 'w-16'}`}
@@ -350,7 +255,6 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         />
       </aside>
 
-      {/* ── MOBILE: fixed overlay ── */}
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-20 bg-slate-900/40" onClick={() => setMobileOpen(false)} />
       )}
@@ -366,7 +270,6 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         />
       </aside>
 
-      {/* Mobile hamburger */}
       <button
         onClick={() => setMobileOpen(true)}
         className="lg:hidden fixed top-4 left-4 z-40 p-2 bg-white dark:bg-slate-800 rounded-lg shadow border border-slate-200 dark:border-slate-700"

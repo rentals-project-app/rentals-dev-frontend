@@ -5,6 +5,7 @@ import Modal from '../../ui/Modal/Modal';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
+import { useUser } from '../../../context/UserContext';
 
 
 function Avatar({ name }) {
@@ -23,6 +24,7 @@ const emptyForm = { tenant_id: '', room_id: '', start_date: '', end_date: '', de
 export default function Tenants() {
   const { t } = useLanguage();
   const { notify } = useNotification();
+  const { hasPermission } = useUser();
   const [list, setList] = useState([]);
   const [users, setUsers] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -114,12 +116,14 @@ export default function Tenants() {
             </h2>
             <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 font-medium">{t('TenantsSubtitle')}</p>
           </div>
-          <button
-            onClick={() => { setForm(emptyForm); setModalOpen(true); }}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-black px-6 py-3 rounded-2xl transition-all shadow-xl shadow-blue-600/20 active:scale-95"
-          >
-            <UserPlus size={18} /> {t('AddTenancy')}
-          </button>
+          {hasPermission('Tenants.Create') && (
+            <button
+                onClick={() => { setForm(emptyForm); setModalOpen(true); }}
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-black px-6 py-3 rounded-2xl transition-all shadow-xl shadow-blue-600/20 active:scale-95"
+              >
+                <UserPlus size={18} /> {t('AddTenancy')}
+              </button>
+          )}
         </div>
 
         <div className="overflow-x-auto">
@@ -174,13 +178,15 @@ export default function Tenants() {
                   </td>
                   <td className="py-5 pr-4"><StatusBadge status={t_item.status} /></td>
                   <td className="py-5 text-right">
-                    <button 
-                      onClick={() => setDelItem(t_item)}
-                      className="p-2.5 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-2xl hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-all opacity-0 group-hover:opacity-100 active:scale-90"
-                      title={t('Delete')}
-                    >
-                      <Trash2 size={18} />
-                    </button>
+                    {hasPermission('Tenants.Remove') && (
+                      <button 
+                        onClick={() => setDelItem(t_item)}
+                        className="p-2.5 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-2xl hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-all opacity-0 group-hover:opacity-100 active:scale-90"
+                        title={t('Delete')}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

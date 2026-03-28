@@ -81,7 +81,10 @@ const Settings = () => {
       // 1. Update basic user info
       const userRes = await fetch(`${config.API_BASE_URL}/users/${currentUser.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
         body: JSON.stringify({
           name: formData.name,
           email: formData.email,
@@ -104,6 +107,9 @@ const Settings = () => {
 
       const profileRes = await fetch(`${config.API_BASE_URL}/user-profiles/user/${currentUser.id}`, {
         method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
         body: profileFormData,
       });
 

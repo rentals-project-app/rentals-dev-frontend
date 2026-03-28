@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ChevronLeft, 
   MapPin, 
@@ -12,7 +12,8 @@ import {
   ShieldCheck,
   Zap,
   CreditCard,
-  Image as ImageIcon
+  Image as ImageIcon,
+  CalendarPlus
 } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import config from '../../../config/config';
@@ -23,6 +24,7 @@ export default function RoomDetail() {
   const { id } = useParams();
   const { t } = useLanguage();
   const { notify } = useNotification();
+  const navigate = useNavigate();
   const [room, setRoom] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -106,8 +108,20 @@ export default function RoomDetail() {
                 <StatusBadge status={room.status} />
               </div>
               <div className="absolute bottom-0 left-0 w-full p-8 bg-gradient-to-t from-slate-950/90 to-transparent">
-                <h1 className="text-4xl font-black text-white mb-2">Room {room.room_number}</h1>
-                <p className="text-blue-400 font-black text-xl">${room.rent_price} <span className="text-sm font-medium text-slate-400 uppercase tracking-widest ml-1">Per Month</span></p>
+                <div className="flex items-end justify-between gap-4">
+                  <div>
+                    <h1 className="text-4xl font-black text-white mb-2">Room {room.room_number}</h1>
+                    <p className="text-blue-400 font-black text-xl">${room.rent_price} <span className="text-sm font-medium text-slate-400 uppercase tracking-widest ml-1">Per Month</span></p>
+                  </div>
+                  {room.status === 'available' && (
+                    <button
+                      onClick={() => navigate(`/bookings?room_id=${room.id}&room_number=${room.room_number}`)}
+                      className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-black px-6 py-3 rounded-2xl shadow-xl shadow-blue-600/30 transition-all active:scale-95 text-sm uppercase tracking-wider flex-shrink-0"
+                    >
+                      <CalendarPlus size={18} /> Book Now
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -205,6 +219,15 @@ export default function RoomDetail() {
                <Zap size={22} /> Quick Management
             </h2>
             <div className="space-y-3">
+               {room.status === 'available' && (
+                 <button
+                   onClick={() => navigate(`/bookings?room_id=${room.id}&room_number=${room.room_number}`)}
+                   className="w-full text-left p-4 bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 rounded-2xl font-bold text-sm transition-all flex justify-between items-center group text-blue-400"
+                 >
+                     <span className="flex items-center gap-2"><CalendarPlus size={16} /> Book This Room</span>
+                     <ArrowRight size={18} className="text-blue-500 group-hover:translate-x-1 transition-all" />
+                 </button>
+               )}
                <button className="w-full text-left p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl font-bold text-sm transition-all flex justify-between items-center group">
                     <span>Manage Maintenance</span>
                     <ArrowRight size={18} className="text-blue-500 group-hover:translate-x-1 transition-all" />

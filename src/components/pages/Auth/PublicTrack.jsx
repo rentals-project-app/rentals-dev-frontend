@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Search, ChevronLeft, MapPin, Calendar, Clock, CheckCircle2, AlertCircle, Building2, Contact, Hash } from 'lucide-react';
-import config from '../../../../config/config';
+import config from '../../../config/config';
 
 export default function PublicTrack() {
   const navigate = useNavigate();

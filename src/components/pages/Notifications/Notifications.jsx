@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Bell, Send, Trash2, Info, CheckCircle2, AlertTriangle, XCircle, Radio, Users } from 'lucide-react';
+import { Bell, Send, Trash2, Info, CheckCircle2, AlertTriangle, XCircle, Radio, Users, Shield, Globe } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
 import config from '../../../config/config';
@@ -10,6 +10,7 @@ const TYPE_OPTIONS = [
   { value: 'warning', label: 'Warning', icon: <AlertTriangle size={14} />,cls: 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800' },
   { value: 'error',   label: 'Error',   icon: <XCircle size={14} />,      cls: 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-900/20 dark:text-rose-400 dark:border-rose-800' },
 ];
+const getTypeLabelKey = (type) => ({ info: 'Info', success: 'Success', warning: 'Warning', error: 'Error' }[type] || 'Info');
 
 const getTypeStyle = (type) => {
   switch (type) {
@@ -20,7 +21,7 @@ const getTypeStyle = (type) => {
   }
 };
 
-const BLANK = { title: '', message: '', type: 'info' };
+const BLANK = { title: '', message: '', type: 'info', target_role: '' };
 
 export default function Notifications() {
   const { t } = useLanguage();
@@ -29,21 +30,24 @@ export default function Notifications() {
   const [form, setForm] = useState(BLANK);
   const [sending, setSending] = useState(false);
   const [userCount, setUserCount] = useState(null);
+  const [roles, setRoles] = useState([]);
 
-  // Fetch total user count for display
+  // Fetch roles and user count
   useEffect(() => {
-    const fetchCount = async () => {
+    const token = localStorage.getItem('token');
+    const headers = { 'Authorization': `Bearer ${token}` };
+
+    const fetchData = async () => {
       try {
-        const res = await fetch(`${config.API_BASE_URL}/users`, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setUserCount((data.list || []).length);
-        }
+        const [rolesRes, usersRes] = await Promise.all([
+          fetch(`${config.API_BASE_URL}/roles`, { headers }),
+          fetch(`${config.API_BASE_URL}/users`, { headers })
+        ]);
+        if (rolesRes.ok) setRoles((await rolesRes.json()).list || []);
+        if (usersRes.ok) setUserCount((await usersRes.json()).list?.length || 0);
       } catch {}
     };
-    fetchCount();
+    fetchData();
   }, []);
 
   const handleBroadcast = async (e) => {
@@ -89,19 +93,23 @@ export default function Notifications() {
             <div className="p-5 border-b border-slate-100 dark:border-slate-700 bg-gradient-to-r from-blue-600 to-blue-700">
               <div className="flex items-center gap-2 text-white">
                 <Radio size={20} />
-                <h3 className="font-bold">Broadcast to All Users</h3>
+                <h3 className="font-bold">{form.target_role ? `${t('BroadcastToAllUsers')} → ${form.target_role}` : t('BroadcastToAllUsers')}</h3>
               </div>
-              {userCount !== null && (
-                <div className="flex items-center gap-1.5 mt-2 text-blue-100 text-xs">
-                  <Users size={12} />
-                  <span>Will reach <strong className="text-white">{userCount}</strong> users</span>
-                </div>
-              )}
+              <div className="flex items-center gap-1.5 mt-2 text-blue-100 text-xs">
+                {form.target_role ? <Shield size={12} /> : <Users size={12} />}
+                <span>
+                  {form.target_role 
+                    ? `${t('TargetingUsers')}` 
+                    : userCount !== null ? `${t('WillReach')} ` : t('SendingToAll')}
+                  {!form.target_role && userCount !== null && <strong className="text-white">{userCount}</strong>}
+                  {!form.target_role && userCount !== null && ` ${t('Users').toLowerCase()}`}
+                </span>
+              </div>
             </div>
             <form onSubmit={handleBroadcast} className="p-5 space-y-4">
               {/* Type selector */}
               <div>
-                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">Alert Type</label>
+                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">{t('AlertType')}</label>
                 <div className="grid grid-cols-2 gap-2">
                   {TYPE_OPTIONS.map(opt => (
                     <button
@@ -120,14 +128,46 @@ export default function Notifications() {
                 </div>
               </div>
 
+              {/* Target Role */}
+              <div>
+                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">{t('TargetAudience')}</label>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setForm(f => ({ ...f, target_role: '' }))}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
+                      !form.target_role
+                        ? 'bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-400 ring-2 ring-blue-500/20'
+                        : 'bg-slate-50 border-slate-200 text-slate-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-400 hover:border-slate-300'
+                    }`}
+                  >
+                    <Globe size={14} /> {t('AllUsers')}
+                  </button>
+                  {roles.map(role => (
+                    <button
+                      key={role.id}
+                      type="button"
+                      onClick={() => setForm(f => ({ ...f, target_role: role.name }))}
+                      className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all uppercase ${
+                        form.target_role === role.name
+                          ? 'bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-400 ring-2 ring-blue-500/20'
+                          : 'bg-slate-50 border-slate-200 text-slate-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-400 hover:border-slate-300'
+                      }`}
+                    >
+                      <Shield size={14} /> {role.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Title */}
               <div>
-                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Title *</label>
+                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('TitleRequired')}</label>
                 <input
                   required
                   value={form.title}
                   onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                  placeholder="e.g. System Maintenance Notice"
+                  placeholder={t('SystemMaintenanceNotice')}
                   maxLength={120}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition"
                 />
@@ -135,13 +175,13 @@ export default function Notifications() {
 
               {/* Message */}
               <div>
-                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Message *</label>
+                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('MessageRequired')}</label>
                 <textarea
                   required
                   rows={4}
                   value={form.message}
                   onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
-                  placeholder="Write the notification message here..."
+                  placeholder={t('WriteMessage')}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition resize-none"
                 />
               </div>
@@ -152,8 +192,8 @@ export default function Notifications() {
                   <div className="flex items-start gap-2">
                     {TYPE_OPTIONS.find(o => o.value === form.type)?.icon}
                     <div>
-                      <p className="font-bold leading-tight">{form.title || 'Title preview'}</p>
-                      <p className="text-xs mt-0.5 opacity-80">{form.message || 'Message preview'}</p>
+                      <p className="font-bold leading-tight">{form.title || t('TitlePreview')}</p>
+                      <p className="text-xs mt-0.5 opacity-80">{form.message || t('MessagePreview')}</p>
                     </div>
                   </div>
                 </div>
@@ -165,7 +205,7 @@ export default function Notifications() {
                 className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-600/20 active:scale-[0.98] transition-all"
               >
                 <Send size={16} />
-                {sending ? 'Sending...' : 'Send to All Users'}
+                {sending ? t('Sending') : form.target_role ? `${t('SendToAllUsers')} → ${form.target_role}` : t('SendToAllUsers')}
               </button>
             </form>
           </div>
@@ -176,7 +216,7 @@ export default function Notifications() {
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/20">
               <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                <Bell size={16} className="text-blue-500" /> My Notifications
+                <Bell size={16} className="text-blue-500" /> {t('MyNotifications')}
                 {notifications.filter(n => !n.is_read).length > 0 && (
                   <span className="bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">
                     {notifications.filter(n => !n.is_read).length}
@@ -189,7 +229,7 @@ export default function Notifications() {
                     onClick={markAllAsRead}
                     className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 transition-colors px-3 py-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
                   >
-                    Mark all read
+                    {t('MarkAllRead')}
                   </button>
                 )}
                 {notifications.length > 0 && (
@@ -197,7 +237,7 @@ export default function Notifications() {
                     onClick={clearNotifications}
                     className="text-xs font-bold text-rose-500 hover:text-rose-600 transition-colors px-3 py-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/20 flex items-center gap-1"
                   >
-                    <Trash2 size={12} /> Clear All
+                    <Trash2 size={12} /> {t('ClearAll')}
                   </button>
                 )}
               </div>
@@ -207,8 +247,8 @@ export default function Notifications() {
               {notifications.length === 0 ? (
                 <div className="py-16 text-center text-slate-400 dark:text-slate-500">
                   <Bell size={36} className="mx-auto mb-3 opacity-20" />
-                  <p className="text-sm font-medium">No notifications yet</p>
-                  <p className="text-xs mt-1 opacity-70">Broadcast a message above to reach all users</p>
+                  <p className="text-sm font-medium">{t('NoNotificationsYet')}</p>
+                  <p className="text-xs mt-1 opacity-70">{t('BroadcastMessage')}</p>
                 </div>
               ) : notifications.map(n => {
                 const { icon, badge } = getTypeStyle(n.type);
@@ -227,7 +267,7 @@ export default function Notifications() {
                           {n.title}
                         </p>
                         <div className="flex items-center gap-2 flex-shrink-0">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${badge}`}>{n.type}</span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${badge}`}>{t(getTypeLabelKey(n.type))}</span>
                           {!n.is_read && <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0" />}
                         </div>
                       </div>

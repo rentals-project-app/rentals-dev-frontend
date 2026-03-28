@@ -8,27 +8,12 @@ export const UserProvider = ({ children }) => {
   const [permissions, setPermissions] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchUserPermissions = async (userId, token) => {
-    try {
-      const res = await fetch(`${config.API_BASE_URL}/permissions/user/${userId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        return data.list || [];
-      }
-      return [];
-    } catch (error) {
-      console.error('Error fetching user permissions:', error);
-      return [];
-    }
-  };
-
   const fetchUserData = async () => {
     const token = localStorage.getItem('token');
     if (!token) {
       setLoading(false);
       setCurrentUser(null);
+      setPermissions([]);
       return;
     }
 
@@ -42,9 +27,8 @@ export const UserProvider = ({ children }) => {
       
       if (res.ok) {
         const data = await res.json();
-        const fetchedPermissions = await fetchUserPermissions(data.user.id, token);
-        setPermissions(fetchedPermissions);
         setCurrentUser(data.user);
+        setPermissions(data.permissions || []);
       } else {
         localStorage.removeItem('token');
         setCurrentUser(null);
@@ -74,9 +58,8 @@ export const UserProvider = ({ children }) => {
       const data = await res.json();
       if (res.ok && data.token) {
         localStorage.setItem('token', data.token);
-        const fetchedPermissions = await fetchUserPermissions(data.user.id, data.token);
-        setPermissions(fetchedPermissions);
         setCurrentUser(data.user);
+        setPermissions(data.permissions || []);
         return true;
       }
       return false;
@@ -97,9 +80,8 @@ export const UserProvider = ({ children }) => {
       const data = await res.json();
       if (res.ok && data.token) {
         localStorage.setItem('token', data.token);
-        const fetchedPermissions = await fetchUserPermissions(data.user.id, data.token);
-        setPermissions(fetchedPermissions);
         setCurrentUser(data.user);
+        setPermissions(data.permissions || []);
         return { success: true };
       }
       return { success: false, message: data.message || 'Google authentication failed' };
@@ -107,6 +89,12 @@ export const UserProvider = ({ children }) => {
       console.error('Google login error:', error);
       return { success: false, message: 'Server error during Google authentication' };
     }
+  };
+
+  const hasPermission = (permissionName) => {
+    if (!currentUser) return false;
+    if (currentUser.roles?.some(r => r.toLowerCase() === 'admin')) return true;
+    return permissions.some(p => p.name === permissionName);
   };
 
   const logout = () => {
@@ -117,7 +105,7 @@ export const UserProvider = ({ children }) => {
   };
 
   return (
-    <UserContext.Provider value={{ currentUser, permissions, loading, login, googleLogin, logout, refreshUser: fetchUserData }}>
+    <UserContext.Provider value={{ currentUser, permissions, loading, login, googleLogin, logout, hasPermission, refreshUser: fetchUserData }}>
       {children}
     </UserContext.Provider>
   );
