@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   Building2, DoorOpen, DollarSign, TrendingUp, Users, AlertCircle, Clock,
   ArrowUpRight, ArrowDownRight, CalendarCheck, Wrench, CreditCard,
-  ChevronRight, Sparkles, BarChart3, PieChart, Activity, Zap
+  ChevronRight, Sparkles, BarChart3, PieChart, Activity, Zap,
+  LogIn, LogOut, UserPlus, ShieldCheck, Bell, Eye, Edit3, Trash2, User
 } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useUser } from '../../../context/UserContext';
@@ -13,13 +14,51 @@ import config from '../../../config/config';
 
 const getGreetingKey = () => {
   const h = new Date().getHours();
-  if (h < 12) return 'Good Morning';
-  if (h < 15) return 'Good Afternoon';
-  if (h < 20) return 'Good Evening';
-  return 'Good Night';
+  if (h < 12) return 'GoodMorning';
+  if (h < 15) return 'GoodAfternoon';
+  if (h < 20) return 'GoodEvening';
+  return 'GoodNight';
 };
 
 const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const khmerDigits = ['០','១','២','៣','៤','៥','៦','៧','៨','៩'];
+
+const toKhmerNum = (num) => String(num).replace(/\d/g, d => khmerDigits[d]);
+
+const formatDateDDMMYY = (dateStr, lang) => {
+  const d = new Date(dateStr);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yy = String(d.getFullYear()).slice(-2);
+  if (lang === 'kh') {
+    return `${toKhmerNum(dd)}/${toKhmerNum(mm)}/${toKhmerNum(yy)}`;
+  }
+  return `${dd}/${mm}/${yy}`;
+};
+
+const formatTimeAgo = (dateStr, lang = 'en') => {
+  const d = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now - d;
+  const diffMin = Math.floor(diffMs / 60000);
+  const diffHr = Math.floor(diffMs / 3600000);
+  const diffDay = Math.floor(diffMs / 86400000);
+
+  if (lang === 'kh') {
+    if (diffMin < 1) return 'ឥឡូវនេះ';
+    if (diffMin < 60) return `${diffMin} នាទីមុន`;
+    if (diffHr < 24) return `${diffHr} ម៉ោងមុន`;
+    if (diffDay < 7) return `${diffDay} ថ្ងៃមុន`;
+    return d.toLocaleDateString('km-KH', { month: 'short', day: 'numeric' });
+  }
+
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffHr < 24) return `${diffHr}h ago`;
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
 
 /* ── Premium Stat Card ──────────────────────────────────────────────────── */
 
@@ -137,7 +176,7 @@ function QuickAction({ icon: Icon, label, to }) {
 /* ── Main Dashboard ─────────────────────────────────────────────────────── */
 
 export default function Dashboard() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { currentUser } = useUser();
 
   const [summary, setSummary] = useState({
@@ -167,10 +206,11 @@ export default function Dashboard() {
         setLoading(true);
         const headers = { 'Authorization': `Bearer ${localStorage.getItem('token')}` };
 
-        const [statsRes, paymentsRes, trackingRes] = await Promise.all([
+        const [statsRes, paymentsRes, trackingRes, activityRes] = await Promise.all([
           fetch(`${config.API_BASE_URL}/stats/summary`, { headers }),
           fetch(`${config.API_BASE_URL}/payments`, { headers }),
-          fetch(`${config.API_BASE_URL}/trackings/recent`, { headers })
+          fetch(`${config.API_BASE_URL}/trackings/recent`, { headers }),
+          fetch(`${config.API_BASE_URL}/activity-logs`, { headers })
         ]);
 
         if (statsRes.ok) {
@@ -197,10 +237,20 @@ export default function Dashboard() {
           const data = await paymentsRes.json();
           setRecentPayments((data.list || []).slice(0, 6));
         }
+
+        // Combine tracking + activity logs into one feed
+        let combined = [];
         if (trackingRes.ok) {
           const data = await trackingRes.json();
-          setActivities(data.list || []);
+          combined = (data.list || []).map(a => ({ ...a, _type: 'tracking' }));
         }
+        if (activityRes.ok) {
+          const data = await activityRes.json();
+          const logs = (data.list || []).map(l => ({ ...l, _type: 'log', status: l.action }));
+          combined = [...combined, ...logs];
+        }
+        combined.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        setActivities(combined.slice(0, 6));
       } catch (err) { console.error(err); }
       finally { setLoading(false); }
     };
@@ -222,9 +272,10 @@ export default function Dashboard() {
   }
 
   const now = new Date();
-  const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  const utc7TimeStr = utc7Time.toLocaleTimeString('en-US', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-  const utc7DateStr = utc7Time.toLocaleDateString('en-US', { timeZone: 'Asia/Bangkok', weekday: 'short', month: 'short', day: 'numeric' });
+  const dateLocale = language === 'kh' ? 'km-KH' : 'en-US';
+  const dateStr = now.toLocaleDateString(dateLocale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const utc7TimeStr = utc7Time.toLocaleTimeString(dateLocale, { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: language === 'en' });
+  const utc7DateStr = utc7Time.toLocaleDateString(dateLocale, { timeZone: 'Asia/Bangkok', weekday: 'short', month: 'short', day: 'numeric' });
 
   return (
     <div className="space-y-6 pb-10 max-w-[1400px] mx-auto">
@@ -326,7 +377,7 @@ export default function Dashboard() {
                       <div className="text-[10px] text-blue-500 font-bold">{t('Room')} {p.room_number}</div>
                     </td>
                     <td className="px-4 py-4 text-right font-black text-slate-800 dark:text-white">${Number(p.amount).toLocaleString()}</td>
-                    <td className="px-4 py-4 text-center text-xs text-slate-500">{new Date(p.payment_date).toLocaleDateString()}</td>
+                    <td className="px-4 py-4 text-center text-xs text-slate-500">{formatDateDDMMYY(p.payment_date, language)}</td>
                     <td className="px-4 py-4 text-center">
                       <span className="text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 px-2 py-1 rounded-lg">{p.method}</span>
                     </td>
@@ -378,37 +429,73 @@ export default function Dashboard() {
       </div>
 
       {/* ── Activity Feed ────────────────────────────────────────────── */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
-        <div className="flex items-center justify-between mb-6">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+        <div className="flex items-center justify-between p-6 pb-2">
           <div>
             <h2 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
               <Activity size={18} className="text-blue-500" /> {t('RecentActivity')}
             </h2>
             <p className="text-[11px] text-slate-400 font-bold mt-0.5">{t('LatestActivity')}</p>
           </div>
-          <Link to="/track" className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
-            {t('ViewHistory')} <ChevronRight size={14} />
+          <Link to="/activity-logs" className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+            {t('ViewAll')} <ChevronRight size={14} />
           </Link>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        {/* Timeline */}
+        <div className="px-6 pb-6">
           {activities.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-slate-400">{t('NoRecentActivity')}</div>
-          ) : activities.slice(0, 6).map((act, i) => (
-            <div key={i} className="flex items-start gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/50 hover:border-blue-200 dark:hover:border-blue-800 transition-colors group">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-500 flex-shrink-0 group-hover:bg-blue-100 dark:group-hover:bg-blue-900/50 transition-colors">
-                <Zap size={16} />
+            <div className="py-16 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center mx-auto mb-3">
+                <Clock size={20} className="text-slate-400" />
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wide">
-                  {t('Room')} {act.room_number} &middot; {act.guest_name || t('System')}
-                </p>
-                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate mt-0.5">{act.status}</p>
-                <p className="text-[10px] text-slate-400 font-bold mt-1">
-                  {new Date(act.created_at).toLocaleDateString()} &middot; {new Date(act.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </p>
+              <p className="text-sm text-slate-400 font-bold">{t('NoRecentActivity')}</p>
+            </div>
+          ) : (
+            <div className="relative">
+              <div className="absolute left-[19px] top-2 bottom-2 w-px bg-gradient-to-b from-blue-200 via-slate-200 to-transparent dark:from-blue-900 dark:via-slate-700" />
+              <div className="space-y-1">
+                {activities.map((act, i) => {
+                  const isLog = act._type === 'log';
+                  const icon = isLog
+                    ? (act.action?.includes('logged in') ? LogIn
+                      : act.action?.includes('logged out') ? LogOut
+                      : act.action?.includes('registered') ? UserPlus
+                      : ShieldCheck)
+                    : Zap;
+                  const iconColor = isLog
+                    ? (act.action?.includes('logged out') ? 'text-rose-500 bg-rose-50 dark:bg-rose-900/20'
+                      : act.action?.includes('logged in') ? 'text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
+                      : act.action?.includes('registered') ? 'text-violet-500 bg-violet-50 dark:bg-violet-900/20'
+                      : 'text-amber-500 bg-amber-50 dark:bg-amber-900/20')
+                    : 'text-blue-500 bg-blue-50 dark:bg-blue-900/20';
+                  const Icon = icon;
+                  const timeAgo = formatTimeAgo(act.created_at, language);
+
+                  return (
+                    <div key={i} className="flex items-start gap-4 py-2.5 group relative">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${iconColor} group-hover:scale-110 transition-transform`}>
+                        <Icon size={16} />
+                      </div>
+                      <div className="flex-1 min-w-0 pt-0.5">
+                        {isLog ? (
+                          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{act.action}</p>
+                        ) : (
+                          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                            <span className="font-bold text-slate-800 dark:text-white">{t('Room')} {act.room_number}</span>
+                            {' — '}{act.status}
+                          </p>
+                        )}
+                        <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                          {act.user_name || act.guest_name || t('System')} &middot; {timeAgo}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          ))}
+          )}
         </div>
       </div>
     </div>

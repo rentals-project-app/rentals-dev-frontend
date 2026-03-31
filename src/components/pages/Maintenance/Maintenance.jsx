@@ -150,7 +150,7 @@ export default function Maintenance() {
     (m.room_number || '').toString().includes(search)
   );
 
-  const isAdmin = true;
+  const isAdmin = hasPermission('Maintenance.Update') || hasPermission('Maintenance.Create');
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
@@ -172,12 +172,14 @@ export default function Maintenance() {
               className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm font-bold text-slate-800 dark:text-slate-200 transition-all placeholder-slate-400" 
             />
           </div>
-          <button 
-            onClick={() => setShowAdd(true)}
-            className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-black rounded-2xl shadow-xl shadow-blue-600/20 transition-all active:scale-95"
-          >
-            <Plus size={18} /> {t('AddRequest') || 'Add Request'}
-          </button>
+          {hasPermission('Maintenance.Create') && (
+            <button 
+              onClick={() => setShowAdd(true)}
+              className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-black rounded-2xl shadow-xl shadow-blue-600/20 transition-all active:scale-95"
+            >
+              <Plus size={18} /> {t('AddRequest') || 'Add Request'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -249,7 +251,7 @@ export default function Maintenance() {
                            <MoreVertical size={18} />
                          </button>
                       )}
-                      {isAdmin && (
+                      {isAdmin && (hasPermission('Maintenance.Update') || hasPermission('Maintenance.Remove')) && (
                         <button className="p-2.5 bg-slate-100 dark:bg-slate-900 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl transition-all">
                           <MoreVertical size={18} />
                         </button>
@@ -341,7 +343,7 @@ export default function Maintenance() {
             />
           </div>
 
-          {isAdmin && (
+          {isAdmin && hasPermission('Maintenance.Create') && (
              <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('Priority')}</label>
                 <div className="flex bg-slate-50 dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700">

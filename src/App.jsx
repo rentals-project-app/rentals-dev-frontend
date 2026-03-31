@@ -25,15 +25,19 @@ import RolesPage from './components/pages/Roles/Roles';
 import PermissionsPage from './components/pages/Permissions/Permissions';
 import NotificationsPage from './components/pages/Notifications/Notifications';
 import Settings from './components/pages/Settings/Settings';
+import ActivityLogs from './components/pages/ActivityLogs/ActivityLogs';
 
 // Tenant Layout & Pages
 import TenantLayout from './components/tenant/Layout/TenantLayout';
 import QRScan from './components/tenant/pages/Scan/QRScan';
+import Welcome from './components/tenant/pages/Welcome/Welcome';
 import BookingForm from './components/tenant/pages/Booking/BookingForm';
 import PaymentFlow from './components/tenant/pages/Payment/PaymentFlow';
 import RoomDetails from './components/tenant/pages/Room/RoomDetails';
 import BookingTracking from './components/tenant/pages/Track/BookingTracking';
 import TrackDetail from './components/tenant/pages/Track/TrackDetail';
+import TenantSettings from './components/tenant/pages/Settings/TenantSettings';
+import TenantMaintenance from './components/tenant/pages/Maintenance/TenantMaintenance';
 
 const ProtectedRoute = ({ children }) => {
   const { currentUser, loading } = useUser();
@@ -49,8 +53,72 @@ const ProtectedRoute = ({ children }) => {
   if (!currentUser) {
     return <Navigate to="/login" replace />;
   }
+
+  const isTenant = currentUser?.roles?.some(r => r.toLowerCase().includes('tenant'));
+  if (isTenant) {
+    return <Navigate to="/tenant" replace />;
+  }
   
   return children;
+};
+
+const RequirePermission = ({ permission, children }) => {
+  const { permissions, loading } = useUser();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  const hasPermission = permissions.some(p => p.name === permission);
+  if (!hasPermission) return <Navigate to="/dashboard" replace />;
+
+  return children;
+};
+
+const TenantRoute = ({ children }) => {
+  const { currentUser, loading } = useUser();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const isTenant = currentUser?.roles?.some(r => r.toLowerCase().includes('tenant'));
+  if (!isTenant) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+};
+
+const SmartRedirect = () => {
+  const { currentUser, loading } = useUser();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const isTenant = currentUser?.roles?.some(r => r.toLowerCase().includes('tenant'));
+  return <Navigate to={isTenant ? '/tenant' : '/dashboard'} replace />;
 };
 
 
@@ -70,23 +138,24 @@ function App() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
         
-        <Route path="buildings"  element={<Buildings />} />
-        <Route path="rooms"       element={<Rooms />} />
-        <Route path="rooms/:id"   element={<RoomDetail />} />
-        <Route path="tenants"     element={<Tenants />} />
-        <Route path="bookings"    element={<Bookings />} />
-        <Route path="maintenance" element={<Maintenance />} />
-        <Route path="contracts"   element={<Contracts />} />
-        <Route path="invoices"    element={<Invoices />} />
-        <Route path="payments"    element={<Payments />} />
-        <Route path="users"       element={<UsersPage />} />
-        <Route path="roles"       element={<RolesPage />} />
-        <Route path="permissions" element={<PermissionsPage />} />
+        <Route path="buildings"  element={<RequirePermission permission="Buildings.View"><Buildings /></RequirePermission>} />
+        <Route path="rooms"       element={<RequirePermission permission="Rooms.View"><Rooms /></RequirePermission>} />
+        <Route path="rooms/:id"   element={<RequirePermission permission="Rooms.View"><RoomDetail /></RequirePermission>} />
+        <Route path="tenants"     element={<RequirePermission permission="Tenants.View"><Tenants /></RequirePermission>} />
+        <Route path="bookings"    element={<RequirePermission permission="Booking.View"><Bookings /></RequirePermission>} />
+        <Route path="maintenance" element={<RequirePermission permission="Maintenance.View"><Maintenance /></RequirePermission>} />
+        <Route path="contracts"   element={<RequirePermission permission="Contract.View"><Contracts /></RequirePermission>} />
+        <Route path="invoices"    element={<RequirePermission permission="Invoice.View"><Invoices /></RequirePermission>} />
+        <Route path="payments"    element={<RequirePermission permission="Payment.View"><Payments /></RequirePermission>} />
+        <Route path="users"       element={<RequirePermission permission="Users.View"><UsersPage /></RequirePermission>} />
+        <Route path="roles"       element={<RequirePermission permission="Roles.View"><RolesPage /></RequirePermission>} />
+        <Route path="permissions" element={<RequirePermission permission="Permissions.View"><PermissionsPage /></RequirePermission>} />
         <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="activity-logs" element={<RequirePermission permission="ActivityLogs.View"><ActivityLogs /></RequirePermission>} />
         <Route path="settings"    element={<Settings />} />
-        <Route path="scan"        element={<QRScan />} />
-        <Route path="track"       element={<BookingTracking />} />
-        <Route path="track/:id"   element={<TrackDetail />} />
+        <Route path="scan"        element={<RequirePermission permission="Scan.View"><QRScan /></RequirePermission>} />
+        <Route path="track"       element={<RequirePermission permission="Track.View"><BookingTracking /></RequirePermission>} />
+        <Route path="track/:id"   element={<RequirePermission permission="Track.View"><TrackDetail /></RequirePermission>} />
 
         {/* Redirects for legacy routes */}
         <Route path="user-profiles" element={<Navigate to="/settings" replace />} />
@@ -94,17 +163,20 @@ function App() {
       </Route>
 
       {/* Catch-all */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<SmartRedirect />} />
 
       {/* Tenant Interface */}
-      <Route path="/tenant" element={<TenantLayout />}>
-        <Route index element={<Navigate to="/tenant/scan" replace />} />
+      <Route path="/tenant" element={<TenantRoute><TenantLayout /></TenantRoute>}>
+        <Route index element={<Welcome />} />
+        <Route path="welcome" element={<Welcome />} />
         <Route path="scan" element={<QRScan />} />
         <Route path="booking" element={<BookingForm />} />
         <Route path="payment" element={<PaymentFlow />} />
         <Route path="room/:id" element={<RoomDetails />} />
         <Route path="track" element={<BookingTracking />} />
         <Route path="track/:id" element={<TrackDetail />} />
+        <Route path="maintenance" element={<TenantMaintenance />} />
+        <Route path="settings" element={<TenantSettings />} />
       </Route>
     </Routes>
   );

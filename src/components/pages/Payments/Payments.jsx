@@ -6,6 +6,7 @@ import {
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
+import { useUser } from '../../../context/UserContext';
 import Modal from '../../ui/Modal/Modal';
 
 const METHOD_OPTIONS = [
@@ -36,6 +37,7 @@ const getMethodIcon = (method) => {
 export default function Payments() {
   const { t } = useLanguage();
   const { notify } = useNotification();
+  const { hasPermission } = useUser();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -139,12 +141,14 @@ export default function Payments() {
         </div>
 
         <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col justify-center items-end">
-          <button
-            onClick={() => { setForm(BLANK_FORM); setSlipFile(null); setSlipPreview(null); setShowForm(true); }}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-blue-600/20 active:scale-95 transition-all"
-          >
-            <Plus size={16} /> {t('RecordPayment') || 'Record Payment'}
-          </button>
+          {hasPermission('Payment.Create') && (
+            <button
+              onClick={() => { setForm(BLANK_FORM); setSlipFile(null); setSlipPreview(null); setShowForm(true); }}
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-blue-600/20 active:scale-95 transition-all"
+            >
+              <Plus size={16} /> {t('RecordPayment') || 'Record Payment'}
+            </button>
+          )}
         </div>
       </div>
 

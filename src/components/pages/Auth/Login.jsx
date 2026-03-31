@@ -24,9 +24,14 @@ const Login = () => {
     setError('');
     
     try {
-      const success = await login(email, password);
-      if (success) {
-        navigate('/dashboard');
+      const result = await login(email, password);
+      if (result.success) {
+        const role = result.user?.roles?.[0]?.toLowerCase() || '';
+        if (role.includes('tenant')) {
+          navigate('/tenant');
+        } else {
+          navigate('/dashboard');
+        }
       } else {
         notify(t('InvalidCredentials') || 'Invalid email or password', 'error');
       }
@@ -43,7 +48,12 @@ const Login = () => {
     try {
       const result = await googleLogin(credentialResponse.credential);
       if (result.success) {
-        navigate('/dashboard');
+        const role = result.user?.roles?.[0]?.toLowerCase() || '';
+        if (role.includes('tenant')) {
+          navigate('/tenant');
+        } else {
+          navigate('/dashboard');
+        }
       } else {
         notify(result.message, 'error');
       }

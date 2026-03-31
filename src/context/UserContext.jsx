@@ -60,12 +60,12 @@ export const UserProvider = ({ children }) => {
         localStorage.setItem('token', data.token);
         setCurrentUser(data.user);
         setPermissions(data.permissions || []);
-        return true;
+        return { success: true, user: data.user };
       }
-      return false;
+      return { success: false };
     } catch (error) {
       console.error('Login error:', error);
-      return false;
+      return { success: false };
     }
   };
 
@@ -82,7 +82,7 @@ export const UserProvider = ({ children }) => {
         localStorage.setItem('token', data.token);
         setCurrentUser(data.user);
         setPermissions(data.permissions || []);
-        return { success: true };
+        return { success: true, user: data.user };
       }
       return { success: false, message: data.message || 'Google authentication failed' };
     } catch (error) {
@@ -93,11 +93,21 @@ export const UserProvider = ({ children }) => {
 
   const hasPermission = (permissionName) => {
     if (!currentUser) return false;
-    if (currentUser.roles?.some(r => r.toLowerCase() === 'admin')) return true;
     return permissions.some(p => p.name === permissionName);
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (token) {
+        await fetch(`${config.API_BASE_URL}/auth/logout`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+      }
+    } catch (err) {
+      // Ignore errors, proceed with logout
+    }
     localStorage.removeItem('token');
     setCurrentUser(null);
     setPermissions([]);

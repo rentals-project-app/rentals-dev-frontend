@@ -1,4 +1,3 @@
-import React from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { Search, ChevronDown, Globe, Moon, Sun, User, Settings, LogOut } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
@@ -8,7 +7,7 @@ import { useTheme } from '../../../context/ThemeContext';
 import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
 
-export default function Header({ onMenuClick }) {
+export default function Header() {
   const { pathname } = useLocation();
   const { t, language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
@@ -40,19 +39,8 @@ export default function Header({ onMenuClick }) {
 
   return (
     <header className="h-16 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between px-4 md:px-6 flex-shrink-0 sticky top-0 z-50 transition-colors">
-      {/* Left – Hamburger + Title */}
+      {/* Left – Title */}
       <div className="flex items-center gap-3">
-        <button
-          onClick={onMenuClick}
-          className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors"
-          aria-label="Open menu"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="18" x2="21" y2="18" />
-          </svg>
-        </button>
         <h1 className="text-lg font-semibold text-slate-800 dark:text-white">{title}</h1>
       </div>
 

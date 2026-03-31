@@ -1,141 +1,288 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Calendar, Users, DollarSign, ArrowRight, ChevronLeft } from 'lucide-react';
+import { Calendar, Users, DollarSign, ArrowRight, ChevronLeft, User, Mail, Phone, Shield } from 'lucide-react';
+import { useLanguage } from '../../../../i18n/LanguageContext';
+import { useUser } from '../../../../context/UserContext';
+import config from '../../../../config/config';
 
 export default function BookingForm() {
   const navigate = useNavigate();
   const location = useLocation();
-  const room = location.state?.room;
+  const { t } = useLanguage();
+  const { currentUser } = useUser();
+  const roomFromState = location.state?.room;
+
+  const [room, setRoom] = useState(roomFromState || null);
+  const [loading, setLoading] = useState(!roomFromState);
 
   const [formData, setFormData] = useState({
-    checkIn: new Date().toISOString().split('T')[0],
-    duration: '12', 
+    check_in_date: new Date().toISOString().split('T')[0],
+    check_out_date: '',
     guests: 1,
+    guest_name: currentUser?.name || '',
+    guest_email: currentUser?.email || '',
+    guest_phone: currentUser?.phone || '',
   });
 
   useEffect(() => {
-    if (!room) {
-      navigate('/tenant/scan');
+    if (roomFromState) {
+      setRoom(roomFromState);
+      setLoading(false);
+      return;
     }
-  }, [room, navigate]);
+    const fetchRoom = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch(`${config.API_BASE_URL}/rooms`, {
+          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const available = (data.list || []).filter(r => r.status?.toLowerCase() === 'available');
+          if (available.length > 0) {
+            setRoom({
+              id: available[0].id,
+              room_number: available[0].room_number,
+              price: available[0].rent_price,
+              deposit: available[0].deposit,
+              floor: available[0].floor,
+              type: available[0].type,
+              building_name: available[0].building_name,
+              image: available[0].image
+            });
+          } else {
+            navigate('/tenant/scan');
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        navigate('/tenant/scan');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchRoom();
+  }, [roomFromState, navigate]);
+
+  useEffect(() => {
+    if (currentUser) {
+      setFormData(f => ({
+        ...f,
+        guest_name: f.guest_name || currentUser.name || '',
+        guest_email: f.guest_email || currentUser.email || '',
+        guest_phone: f.guest_phone || currentUser.phone || '',
+      }));
+    }
+  }, [currentUser]);
+
+  if (loading) return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-50 dark:bg-[#020617]">
+      <div className="relative">
+        <div className="w-10 h-10 border-[3px] border-blue-200 dark:border-blue-800 rounded-full" />
+        <div className="absolute inset-0 w-10 h-10 border-[3px] border-blue-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+      <p className="text-slate-400 dark:text-slate-500 text-xs font-semibold animate-pulse">Loading booking form...</p>
+    </div>
+  );
 
   if (!room) return null;
 
   const rentAmount = Number(room.price) || 0;
-  const depositAmount = rentAmount; // Standard 1 month deposit
+  const depositAmount = Number(room.deposit) || rentAmount;
   const totalDue = rentAmount + depositAmount;
 
   const handleProceed = () => {
-    navigate('/tenant/payment', { 
-        state: { 
-            bookingData: {
-                room_id: room.id,
-                room_number: room.room_number,
-                check_in_date: formData.checkIn,
-                guests: formData.guests,
-                total_price: totalDue,
-                rent_amount: rentAmount,
-                deposit_amount: depositAmount
-            }
-        } 
+    navigate('/tenant/payment', {
+      state: {
+        bookingData: {
+          room_id: room.id,
+          room_number: room.room_number,
+          floor: room.floor,
+          check_in_date: formData.check_in_date,
+          check_out_date: formData.check_out_date,
+          guests: formData.guests,
+          guest_name: formData.guest_name,
+          guest_email: formData.guest_email,
+          guest_phone: formData.guest_phone,
+          total_price: totalDue,
+          rent_amount: rentAmount,
+          deposit_amount: depositAmount
+        }
+      }
     });
   };
 
+  const inputClass = "w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/50 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800 dark:text-slate-200 font-semibold text-sm transition-all placeholder:text-slate-300 dark:placeholder:text-slate-600";
+
   return (
-    <div className="bg-slate-50 dark:bg-slate-900 min-h-screen p-5 transition-colors pb-20">
-      <div className="flex items-center gap-4 mb-6">
-        <button onClick={() => navigate(-1)} className="w-10 h-10 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 shadow-sm">
-            <ChevronLeft size={20} />
+    <div className="max-w-5xl mx-auto min-h-screen p-5 lg:p-8 pb-10">
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-6 animate-fade-in-down">
+        <button onClick={() => navigate(-1)} className="w-10 h-10 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 shadow-premium border border-slate-100 dark:border-slate-700/50 hover:text-blue-500 transition-colors">
+          <ChevronLeft size={18} />
         </button>
-        <h1 className="text-2xl font-black text-slate-800 dark:text-white uppercase tracking-tight">Book Room {room.room_number}</h1>
+        <div>
+          <h1 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">{t('BookRoom')} {room.room_number}</h1>
+          <p className="text-slate-400 dark:text-slate-500 text-xs font-medium">{room.building_name || 'Property'}</p>
+        </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-6 space-y-6 transition-colors">
-        
-        {/* Check-in Date */}
-        <div className="space-y-2">
-          <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest leading-none">Check-in Date</label>
-          <div className="relative">
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-600">
-              <Calendar size={20} />
-            </div>
-            <input 
-              type="date" 
-              value={formData.checkIn}
-              onChange={e => setFormData({ ...formData, checkIn: e.target.value })}
-              className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 text-slate-800 dark:text-slate-200 font-bold transition-all"
+      {/* Dates & Guests */}
+      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-premium border border-slate-100 dark:border-slate-700/50 p-5 space-y-5 animate-fade-in-up stagger-1">
+        <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-widest flex items-center gap-2">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center">
+            <Calendar size={12} className="text-blue-500" />
+          </div>
+          {t('BookingDates') || 'Booking Dates'}
+        </h3>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Check-in Date */}
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 tracking-widest ml-1">{t('CheckInDate')}</label>
+            <input
+              type="date"
+              required
+              value={formData.check_in_date}
+              onChange={e => setFormData({ ...formData, check_in_date: e.target.value })}
+              className={inputClass}
+            />
+          </div>
+
+          {/* Check-out Date */}
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 tracking-widest ml-1">{t('CheckOut') || 'Check-out Date'}</label>
+            <input
+              type="date"
+              required
+              value={formData.check_out_date}
+              onChange={e => setFormData({ ...formData, check_out_date: e.target.value })}
+              className={inputClass}
             />
           </div>
         </div>
 
         {/* Guest Count */}
         <div className="space-y-2">
-          <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest leading-none">Number of Guests</label>
-          <div className="relative">
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-600">
-              <Users size={20} />
-            </div>
-            <select 
-              value={formData.guests}
-              onChange={e => setFormData({ ...formData, guests: parseInt(e.target.value) })}
-              className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 text-slate-800 dark:text-slate-200 font-bold transition-all appearance-none"
-            >
-              {[1, 2, 3, 4].map(num => (
-                <option key={num} value={num} className="dark:bg-slate-800">{num} {num === 1 ? 'Guest' : 'Guests'}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Duration */}
-        <div className="space-y-3">
-          <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest leading-none">Lease Duration</label>
-          <div className="grid grid-cols-2 gap-3">
-            {[6, 12].map(months => (
+          <label className="text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 tracking-widest ml-1 flex items-center gap-2">
+            <Users size={12} className="text-violet-500" />
+            {t('NumberOfGuests')}
+          </label>
+          <div className="grid grid-cols-4 gap-2">
+            {[1, 2, 3, 4].map(num => (
               <button
-                key={months}
-                onClick={e => { e.preventDefault(); setFormData({ ...formData, duration: months.toString() }) }}
-                className={`py-4 rounded-2xl font-black uppercase tracking-widest text-[10px] border transition-all ${
-                  formData.duration === months.toString()
-                    ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/30'
-                    : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'
+                key={num}
+                type="button"
+                onClick={() => setFormData({ ...formData, guests: num })}
+                className={`py-3 rounded-xl text-sm font-bold border-2 transition-all duration-200 ${
+                  formData.guests === num
+                    ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20'
+                    : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-500 hover:border-blue-300 dark:hover:border-blue-700'
                 }`}
               >
-                {months} Months
+                {num}
               </button>
             ))}
           </div>
         </div>
-
       </div>
 
-      <div className="mt-6 bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-6 transition-colors overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-50 dark:bg-emerald-500/5 rounded-bl-[100px] -z-0"></div>
-        <h3 className="font-black text-slate-800 dark:text-white flex items-center gap-2 mb-6 uppercase tracking-widest text-xs relative">
-          <DollarSign size={18} className="text-emerald-500" /> Payment Summary
+      {/* Guest Info */}
+      <div className="mt-5 bg-white dark:bg-slate-800 rounded-2xl shadow-premium border border-slate-100 dark:border-slate-700/50 p-5 space-y-4 animate-fade-in-up stagger-2">
+        <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-widest flex items-center gap-2">
+          <div className="w-6 h-6 rounded-lg bg-violet-50 dark:bg-violet-500/10 flex items-center justify-center">
+            <User size={12} className="text-violet-500" />
+          </div>
+          {t('GuestInfo') || 'Guest Information'}
         </h3>
-        
-        <div className="space-y-4 text-sm relative">
-          <div className="flex justify-between text-slate-500 dark:text-slate-400 font-bold">
-            <span>First Month Rent</span>
-            <span className="text-slate-800 dark:text-white">${rentAmount.toLocaleString()}</span>
+
+        {/* Guest Name */}
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 tracking-widest ml-1">{t('FullName') || 'Full Name'}</label>
+          <div className="relative">
+            <User size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              required
+              value={formData.guest_name}
+              onChange={e => setFormData({ ...formData, guest_name: e.target.value })}
+              placeholder="John Doe"
+              className={`${inputClass} pl-10`}
+            />
           </div>
-          <div className="flex justify-between text-slate-500 dark:text-slate-400 font-bold">
-            <span>Security Deposit (1 month)</span>
-            <span className="text-slate-800 dark:text-white">${depositAmount.toLocaleString()}</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Email */}
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 tracking-widest ml-1">{t('Email') || 'Email'}</label>
+            <div className="relative">
+              <Mail size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="email"
+                value={formData.guest_email}
+                onChange={e => setFormData({ ...formData, guest_email: e.target.value })}
+                placeholder="john@example.com"
+                className={`${inputClass} pl-10`}
+              />
+            </div>
           </div>
-          <div className="pt-5 border-t border-slate-100 dark:border-slate-700/50 flex justify-between items-center">
-            <span className="font-black text-slate-800 dark:text-white uppercase tracking-widest text-xs">Total Due Today</span>
-            <span className="text-3xl font-black text-blue-600 dark:text-blue-400 tracking-tighter">${totalDue.toLocaleString()}</span>
+
+          {/* Phone */}
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 tracking-widest ml-1">{t('Phone') || 'Phone'}</label>
+            <div className="relative">
+              <Phone size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="tel"
+                value={formData.guest_phone}
+                onChange={e => setFormData({ ...formData, guest_phone: e.target.value })}
+                placeholder="+855 12 345 678"
+                className={`${inputClass} pl-10`}
+              />
+            </div>
           </div>
         </div>
       </div>
 
-      <button 
+      {/* Payment Summary */}
+      <div className="mt-5 bg-white dark:bg-slate-800 rounded-2xl shadow-premium border border-slate-100 dark:border-slate-700/50 p-5 overflow-hidden relative animate-fade-in-up stagger-3">
+        <div className="absolute top-0 right-0 w-28 h-28 bg-emerald-50 dark:bg-emerald-500/5 rounded-bl-[80px] -z-0" />
+        <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 mb-5 text-sm relative z-10">
+          <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center">
+            <DollarSign size={14} className="text-emerald-500" />
+          </div>
+          {t('PaymentSummary')}
+        </h3>
+
+        <div className="space-y-3 relative z-10">
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-slate-500 dark:text-slate-400 font-medium">{t('FirstMonthRent')}</span>
+            <span className="text-slate-800 dark:text-white font-bold">${rentAmount.toLocaleString()}</span>
+          </div>
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-slate-500 dark:text-slate-400 font-medium">{t('SecurityDeposit')}</span>
+            <span className="text-slate-800 dark:text-white font-bold">${depositAmount.toLocaleString()}</span>
+          </div>
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-700/50 flex justify-between items-center">
+            <span className="font-bold text-slate-800 dark:text-white text-sm">{t('TotalDueToday')}</span>
+            <span className="text-3xl font-black text-blue-600 dark:text-blue-400 tracking-tight">${totalDue.toLocaleString()}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Security Badge */}
+      <div className="flex items-center gap-2 mt-4 px-1 animate-fade-in-up stagger-4">
+        <Shield size={12} className="text-emerald-500" />
+        <p className="text-[10px] text-slate-400 font-medium">Secure booking with full refund policy</p>
+      </div>
+
+      {/* Submit */}
+      <button
         onClick={handleProceed}
-        className="mt-8 w-full bg-blue-600 text-white font-black uppercase tracking-widest py-5 rounded-3xl shadow-xl shadow-blue-600/30 active:scale-95 transition-all flex items-center justify-center gap-3"
+        className="mt-4 w-full bg-gradient-to-r from-blue-600 to-blue-500 text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/25 active:scale-[0.98] flex items-center justify-center gap-2 text-sm hover:shadow-2xl hover:shadow-blue-500/30 transition-all animate-fade-in-up stagger-5"
       >
-        <span>Proceed to Payment</span> <ArrowRight size={20} />
+        <span>{t('ProceedToPayment')}</span> <ArrowRight size={18} />
       </button>
     </div>
   );

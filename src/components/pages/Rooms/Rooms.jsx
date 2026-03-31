@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { QrCode, Download, DoorOpen, Plus, Pencil, Trash2, Image as ImageIcon, X, Eye } from 'lucide-react';
+import { QrCode, Download, DoorOpen, Plus, Pencil, Trash2, Image as ImageIcon, X, Eye, MapPin, DollarSign, Layers, Bed } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import Modal from '../../ui/Modal/Modal';
 import config from '../../../config/config';
@@ -8,7 +8,7 @@ import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 
-const emptyForm = { building_id: '', room_number: '', rent_price: '', status: 'available' };
+const emptyForm = { building_id: '', room_number: '', rent_price: '', deposit: '', floor: '', type: 'small', status: 'available' };
 
 export default function Rooms() {
   const { t } = useLanguage();
@@ -67,6 +67,9 @@ export default function Rooms() {
       building_id: room.building_id,
       room_number: room.room_number,
       rent_price: room.rent_price,
+      deposit: room.deposit,
+      floor: room.floor,
+      type: room.type,
       status: room.status,
       image: room.image
     });
@@ -144,123 +147,160 @@ export default function Rooms() {
     setQrModal(room);
   };
 
-  return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-5 transition-colors">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-          <div>
-            <h2 className="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
-              <DoorOpen size={24} className="text-blue-600" /> {t('Rooms')}
-            </h2>
-            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">{t('TotalRoomsDesc') || 'Manage room inventory and access.'}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex bg-slate-50 dark:bg-slate-900 p-1 rounded-xl">
-              {['All', 'Available', 'Occupied', 'Maintenance'].map(f => (
-                <button 
-                  key={f} 
-                  onClick={() => setFilter(f)}
-                  className={`text-xs px-4 py-2 rounded-lg font-bold transition-all ${filter === f ? 'bg-white dark:bg-slate-800 text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
-                >
-                  {f === 'All' ? t('OverallOccupancy') : t(`Status${f}`)}
-                </button>
-              ))}
-            </div>
-              {hasPermission('Rooms.Create') && (
-                <button
-                  onClick={openAdd}
-                  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-blue-600/20 active:scale-95"
-                >
-                  <Plus size={18} /> {t('AddRoom')}
-                </button>
-              )}
-          </div>
-        </div>
+  const getStatusConfig = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'available': return { bg: 'bg-emerald-50 dark:bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-200/60 dark:border-emerald-500/20', dot: 'bg-emerald-500' };
+      case 'occupied': return { bg: 'bg-rose-50 dark:bg-rose-500/10', text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-200/60 dark:border-rose-500/20', dot: 'bg-rose-500' };
+      case 'maintenance': return { bg: 'bg-amber-50 dark:bg-amber-500/10', text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-200/60 dark:border-amber-500/20', dot: 'bg-amber-500' };
+      default: return { bg: 'bg-slate-50 dark:bg-slate-500/10', text: 'text-slate-600 dark:text-slate-400', border: 'border-slate-200/60 dark:border-slate-500/20', dot: 'bg-slate-400' };
+    }
+  };
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-left">
-                <th className="py-4 px-4 font-bold uppercase tracking-wider text-[10px]">{t('RoomNumber')}</th>
-                <th className="py-4 pr-4 font-bold uppercase tracking-wider text-[10px]">{t('Buildings')}</th>
-                <th className="py-4 pr-4 font-bold uppercase tracking-wider text-[10px]">{t('Amount')} / mo</th>
-                <th className="py-4 font-bold uppercase tracking-wider text-[10px]">{t('Status')}</th>
-                <th className="py-4 font-bold uppercase tracking-wider text-[10px] text-right">{t('Actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">
-              {loading ? (
-                <tr><td colSpan="5" className="py-10 text-center text-slate-400 font-medium">{t('Loading')}</td></tr>
-              ) : filteredData.length === 0 ? (
-                <tr><td colSpan="5" className="py-10 text-center text-slate-400 font-medium">{t('NoData')}</td></tr>
-              ) : filteredData.map((room) => (
-                <tr key={room.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors group">
-                  <td className="py-5 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex-shrink-0">
-                        {room.image ? (
-                          <img src={`${config.IMAGE_BASE_URL}/${room.image}`} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-slate-400">
-                            <ImageIcon size={18} />
-                          </div>
-                        )}
-                      </div>
-                      <Link to={`/rooms/${room.id}`} className="font-black text-slate-800 dark:text-slate-200 text-base hover:text-blue-600 transition-colors">
-                        {room.room_number}
-                      </Link>
-                    </div>
-                  </td>
-                  <td className="py-5 pr-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-blue-500" />
-                      <span className="font-semibold text-slate-600 dark:text-slate-400">{room.building_name}</span>
-                    </div>
-                  </td>
-                  <td className="py-5 pr-4 font-black text-slate-800 dark:text-slate-200">${room.rent_price}</td>
-                  <td className="py-5"><StatusBadge status={room.status} /></td>
-                  <td className="py-5 text-right">
-                    <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Link 
-                        to={`/rooms/${room.id}`}
-                        className="p-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl hover:bg-blue-100 transition-colors shadow-sm"
-                        title={t('Detail') || 'Detail'}
-                      >
-                        <Eye size={16} />
-                      </Link>
-                      <button 
-                        onClick={() => generateQR(room)}
-                        className="p-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl hover:bg-blue-100 transition-colors shadow-sm"
-                        title="Get QR"
-                      >
-                        <QrCode size={16} />
-                      </button>
-                      {hasPermission('Rooms.Update') && (
-                        <button 
-                          onClick={() => openEdit(room)}
-                          className="p-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-xl hover:bg-emerald-100 transition-colors shadow-sm"
-                          title={t('Edit')}
-                        >
-                          <Pencil size={16} />
-                        </button>
-                      )}
-                      {hasPermission('Rooms.Remove') && (
-                        <button 
-                          onClick={() => setDelItem(room)}
-                          className="p-2 bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 rounded-xl hover:bg-rose-100 transition-colors shadow-sm"
-                          title={t('Delete')}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+  const getTypeConfig = (type) => {
+    switch (type) {
+      case 'large': return 'bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400';
+      case 'medium': return 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400';
+      default: return 'bg-slate-50 dark:bg-slate-500/10 text-slate-600 dark:text-slate-400';
+    }
+  };
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto pb-10 px-2">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-2 tracking-tight">
+            <DoorOpen size={28} className="text-blue-600" /> {t('Rooms')}
+          </h2>
+          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">{t('TotalRoomsDesc') || 'Manage room inventory and access.'}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+            {['All', 'Available', 'Occupied', 'Maintenance'].map(f => (
+              <button 
+                key={f} 
+                onClick={() => setFilter(f)}
+                className={`text-xs px-4 py-2 rounded-lg font-bold transition-all ${filter === f ? 'bg-white dark:bg-slate-700 text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
+              >
+                {f === 'All' ? t('OverallOccupancy') : t(`Status${f}`)}
+              </button>
+            ))}
+          </div>
+            {hasPermission('Rooms.Create') && (
+              <button
+                onClick={openAdd}
+                className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-blue-500/25 active:scale-95"
+              >
+                <Plus size={18} /> {t('AddRoom')}
+              </button>
+            )}
         </div>
       </div>
+
+      {/* Cards Grid */}
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-20 gap-4">
+          <div className="relative">
+            <div className="w-10 h-10 border-[3px] border-blue-200 dark:border-blue-800 rounded-full" />
+            <div className="absolute inset-0 w-10 h-10 border-[3px] border-blue-600 border-t-transparent rounded-full animate-spin" />
+          </div>
+          <p className="text-xs text-slate-400 font-semibold">{t('Loading')}</p>
+        </div>
+      ) : filteredData.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center text-slate-300 dark:text-slate-600 mb-4">
+            <DoorOpen size={36} />
+          </div>
+          <p className="text-sm text-slate-400 font-semibold">{t('NoData')}</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {filteredData.map((room, index) => {
+            const statusConfig = getStatusConfig(room.status);
+            return (
+              <div
+                key={room.id}
+                className={`group bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 overflow-hidden shadow-premium hover:shadow-premium-lg transition-all duration-300 animate-fade-in-up stagger-${Math.min(index + 1, 6)}`}
+              >
+                {/* Room Image */}
+                <div className="relative h-36 overflow-hidden">
+                  {room.image ? (
+                    <img src={`${config.IMAGE_BASE_URL}/${room.image}`} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-800 flex items-center justify-center text-slate-300 dark:text-slate-600">
+                      <ImageIcon size={32} />
+                    </div>
+                  )}
+                  <div className="absolute top-3 left-3">
+                    <div className={`flex items-center gap-1 px-2 py-1 rounded-lg border backdrop-blur-sm ${statusConfig.bg} ${statusConfig.border}`}>
+                      <div className={`w-1.5 h-1.5 rounded-full ${statusConfig.dot}`} />
+                      <span className={`text-[10px] font-bold capitalize ${statusConfig.text}`}>{room.status}</span>
+                    </div>
+                  </div>
+                  <div className="absolute top-3 right-3">
+                    <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase backdrop-blur-sm ${getTypeConfig(room.type)}`}>
+                      {room.type || 'small'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Card Content */}
+                <div className="p-4">
+                  <Link to={`/rooms/${room.id}`} className="text-lg font-black text-slate-800 dark:text-white hover:text-blue-600 transition-colors">
+                    Room {room.room_number}
+                  </Link>
+                  <div className="flex items-center gap-1.5 mt-1 text-xs text-slate-400 dark:text-slate-500 font-medium">
+                    <MapPin size={11} /> {room.building_name || '—'}
+                  </div>
+
+                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/50">
+                    <div>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">{t('Amount')}/mo</p>
+                      <p className="text-base font-black text-blue-600 dark:text-blue-400">${Number(room.rent_price || 0).toLocaleString()}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">{t('Deposit')}</p>
+                      <p className="text-sm font-bold text-slate-600 dark:text-slate-300">${Number(room.deposit || 0).toLocaleString()}</p>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/50">
+                    <Link 
+                      to={`/rooms/${room.id}`}
+                      className="flex-1 flex items-center justify-center gap-1 py-2 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg text-[10px] font-bold hover:bg-blue-100 dark:hover:bg-blue-500/20 transition-colors"
+                    >
+                      <Eye size={12} /> {t('Detail') || 'Detail'}
+                    </Link>
+                    <button 
+                      onClick={() => generateQR(room)}
+                      className="flex-1 flex items-center justify-center gap-1 py-2 bg-slate-50 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 rounded-lg text-[10px] font-bold hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                    >
+                      <QrCode size={12} /> QR
+                    </button>
+                    {hasPermission('Rooms.Update') && (
+                      <button 
+                        onClick={() => openEdit(room)}
+                        className="flex-1 flex items-center justify-center gap-1 py-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-lg text-[10px] font-bold hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors"
+                      >
+                        <Pencil size={12} /> {t('Edit')}
+                      </button>
+                    )}
+                    {hasPermission('Rooms.Remove') && (
+                      <button 
+                        onClick={() => setDelItem(room)}
+                        className="py-2 px-2.5 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Edit Modal */}
       <Modal isOpen={editModal} onClose={() => setEditModal(false)} title={editing ? t('EditRoom') : t('AddNewRoom')}>
@@ -301,6 +341,41 @@ export default function Rooms() {
                 onChange={e => setForm(f => ({ ...f, rent_price: e.target.value }))}
                 className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
               />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Deposit') || 'Deposit'}</label>
+              <input
+                type="number"
+                placeholder="Security deposit"
+                value={form.deposit}
+                onChange={e => setForm(f => ({ ...f, deposit: e.target.value }))}
+                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Floor') || 'Floor'}</label>
+              <input
+                type="number"
+                placeholder="e.g. 1"
+                value={form.floor}
+                onChange={e => setForm(f => ({ ...f, floor: e.target.value }))}
+                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Type') || 'Type'}</label>
+              <select
+                value={form.type}
+                onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
+                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none"
+              >
+                <option value="small">{t('Small') || 'Small'}</option>
+                <option value="medium">{t('Medium') || 'Medium'}</option>
+                <option value="large">{t('Large') || 'Large'}</option>
+              </select>
             </div>
           </div>
 
@@ -354,7 +429,7 @@ export default function Rooms() {
               {t('Cancel')}
             </button>
             <button type="submit"
-              className="px-8 py-3 rounded-xl bg-blue-600 text-white text-sm font-black hover:bg-blue-700 shadow-xl shadow-blue-600/20 active:scale-95 transition-all">
+              className="px-8 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm font-black hover:from-blue-500 hover:to-blue-400 shadow-xl shadow-blue-500/25 active:scale-95 transition-all">
               {editing ? t('Update') : t('Create')}
             </button>
           </div>
