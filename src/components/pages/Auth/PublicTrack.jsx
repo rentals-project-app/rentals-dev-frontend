@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Search, ChevronLeft, MapPin, Calendar, Clock, CheckCircle2, AlertCircle, Building2, Contact, Hash } from 'lucide-react';
 import config from '../../../config/config';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 export default function PublicTrack() {
   const navigate = useNavigate();
+  const { language } = useLanguage();
   const [bookingId, setBookingId] = useState('');
   const [contactInfo, setContactInfo] = useState('');
   const [loading, setLoading] = useState(false);
@@ -161,7 +164,7 @@ export default function PublicTrack() {
                                 <div className="flex items-center justify-between mb-1.5">
                                     <h4 className="text-lg font-black text-slate-800 dark:text-slate-100 uppercase tracking-tight">{step.status}</h4>
                                     <span className="text-[10px] font-black text-slate-400 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-100 dark:border-slate-700">
-                                        {new Date(step.created_at).toLocaleDateString()}
+                                        {formatDateDDMMYY(step.created_at, language)}
                                     </span>
                                 </div>
                                 <p className="text-slate-500 dark:text-slate-400 text-sm font-medium leading-relaxed">{step.notes}</p>

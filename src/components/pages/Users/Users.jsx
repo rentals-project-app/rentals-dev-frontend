@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { UserPlus, Pencil, Trash2, Eye, EyeOff, Search, IdCard } from 'lucide-react';
 import Modal from '../../ui/Modal/Modal';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
@@ -48,7 +49,7 @@ const FormActions = ({ saving, text, cancel, color="blue" }) => (
 const BLANK_USER = { name: '', email: '', password: '', phone: '', status: 'active', address: '', id_card: '', emergency_contact: '', gender: 'other', date_of_birth: '', preview_url: '', avatar: null, roles: [] };
 
 export default function Users() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { hasPermission } = useUser();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -240,7 +241,7 @@ export default function Users() {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
-              {[ ['Phone', activeUser.phone], ['IdCard', activeUser.id_card], ['Gender', activeUser.gender ? t(`Gender${activeUser.gender.charAt(0).toUpperCase() + activeUser.gender.slice(1)}`) : ''], ['DateOfBirth', activeUser.date_of_birth ? new Date(activeUser.date_of_birth).toLocaleDateString() : ''] ].map(([l, v]) => (
+              {[ ['Phone', activeUser.phone], ['IdCard', activeUser.id_card], ['Gender', activeUser.gender ? t(`Gender${activeUser.gender.charAt(0).toUpperCase() + activeUser.gender.slice(1)}`) : ''], ['DateOfBirth', activeUser.date_of_birth ? formatDateDDMMYY(activeUser.date_of_birth, language) : ''] ].map(([l, v]) => (
                 <div key={l}><p className="text-slate-400 text-xs mb-1">{t(l)}</p><p className="font-medium dark:text-slate-200">{v || '–'}</p></div>
               ))}
               <div className="col-span-2"><p className="text-slate-400 text-xs mb-1">{t('Address')}</p><p className="font-medium dark:text-slate-200 whitespace-pre-wrap">{activeUser.address || '–'}</p></div>

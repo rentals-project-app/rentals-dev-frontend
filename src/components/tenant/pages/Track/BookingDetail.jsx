@@ -7,11 +7,14 @@ import {
 } from 'lucide-react';
 import config from '../../../../config/config';
 import { useNotification } from '../../../../context/NotificationContext';
+import { useLanguage } from '../../../../i18n/LanguageContext';
+import { formatDateDDMMYY } from '../../../../utils/dateUtils';
 
 export default function BookingDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { notify } = useNotification();
+  const { language } = useLanguage();
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -172,7 +175,7 @@ export default function BookingDetail() {
                 </div>
                 <div className="pt-0.5">
                   <h4 className={`text-sm font-bold tracking-tight ${step.completed ? 'text-slate-800 dark:text-white' : 'text-slate-300 dark:text-slate-600'}`}>{step.title}</h4>
-                  {step.date && <p className="text-[10px] font-medium text-slate-400 mt-0.5">{new Date(step.date).toLocaleDateString()}</p>}
+                  {step.date && <p className="text-[10px] font-medium text-slate-400 mt-0.5">{formatDateDDMMYY(step.date, language)}</p>}
                 </div>
               </div>
             ))}
@@ -186,7 +189,7 @@ export default function BookingDetail() {
               <Calendar size={18} />
             </div>
             <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400 mb-1">Check-in</p>
-            <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{new Date(booking.check_in_date).toLocaleDateString()}</p>
+            <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{formatDateDDMMYY(booking.check_in_date, language)}</p>
           </div>
           <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium">
             <div className="w-10 h-10 bg-emerald-50 dark:bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-500 mb-3">

@@ -18,11 +18,12 @@ import {
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 
 export default function RoomDetail() {
   const { id } = useParams();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { notify } = useNotification();
   const navigate = useNavigate();
   const [room, setRoom] = useState(null);
@@ -145,7 +146,7 @@ export default function RoomDetail() {
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Created At</p>
                 <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200 font-black">
                   <Calendar size={16} className="text-violet-500" />
-                  <span>{new Date(room.created_at).toLocaleDateString()}</span>
+                  <span>{formatDateDDMMYY(room.created_at, language)}</span>
                 </div>
               </div>
             </div>
@@ -190,7 +191,7 @@ export default function RoomDetail() {
                         </div>
                      </div>
                      <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
-                        <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Active Since {new Date(tenant.start_date).toLocaleDateString()}</span>
+                        <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Active Since {formatDateDDMMYY(tenant.start_date, language)}</span>
                         <Link to={`/tenants/${tenant.id}`} className="p-1.5 bg-white dark:bg-slate-800 text-slate-400 hover:text-blue-600 border border-slate-100 dark:border-slate-700 rounded-lg shadow-sm transition-all">
                             <ArrowRight size={14} />
                         </Link>

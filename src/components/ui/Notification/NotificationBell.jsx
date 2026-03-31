@@ -3,10 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Check, Info, AlertTriangle, XCircle, CheckCircle2, ExternalLink } from 'lucide-react';
 import { useNotification } from '../../../context/NotificationContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
 
 export default function NotificationBell() {
   const { notifications, unreadCount, markAsRead, markAllAsRead, clearNotifications } = useNotification();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
@@ -101,7 +102,7 @@ export default function NotificationBell() {
                         {notif.message}
                       </p>
                       <p className="text-[10px] text-slate-400 mt-1">
-                        {new Date(notif.created_at).toLocaleDateString()} {new Date(notif.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {formatDateDDMMYY(notif.created_at, language)} {new Date(notif.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
                   </div>

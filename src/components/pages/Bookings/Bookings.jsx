@@ -3,12 +3,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 import Modal from '../../ui/Modal/Modal';
 
 export default function Bookings() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { notify } = useNotification();
   const { hasPermission } = useUser();
   const navigate = useNavigate();
@@ -266,7 +267,7 @@ export default function Bookings() {
                     {booking.guest_name || booking.user_name || t('Guest')}
                   </td>
                   <td className="px-6 py-6 text-slate-500 dark:text-slate-400 font-bold">
-                    {new Date(booking.check_in_date).toLocaleDateString()}
+                    {formatDateDDMMYY(booking.check_in_date, language)}
                   </td>
                   <td className="px-6 py-6 text-slate-500 dark:text-slate-400 font-bold">
                     {booking.guests} {t('Person') || 'Person'}

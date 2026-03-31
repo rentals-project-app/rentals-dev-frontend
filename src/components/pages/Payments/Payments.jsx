@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 import Modal from '../../ui/Modal/Modal';
@@ -35,7 +36,7 @@ const getMethodIcon = (method) => {
 };
 
 export default function Payments() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { notify } = useNotification();
   const { hasPermission } = useUser();
   const [list, setList] = useState([]);
@@ -211,7 +212,7 @@ export default function Payments() {
                       </span>
                     </td>
                     <td className="px-4 py-4 text-center text-xs font-bold text-slate-500">
-                      {new Date(p.payment_date).toLocaleDateString()}
+                      {formatDateDDMMYY(p.payment_date, language)}
                     </td>
                     <td className="px-4 py-4 text-center">
                       <span className="text-[10px] font-bold uppercase bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 px-2.5 py-1 rounded-full">

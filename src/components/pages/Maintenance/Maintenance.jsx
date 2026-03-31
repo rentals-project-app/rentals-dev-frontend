@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Wrench, Search, AlertTriangle, AlertCircle, Info, MoreVertical, CheckCircle2, PlayCircle, Clock, Users, Plus, X } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 import Modal from '../../ui/Modal/Modal';
@@ -9,7 +10,7 @@ import config from '../../../config/config';
 const emptyForm = { title: '', description: '', priority: 'low', room_id: '', tenant_id: '' };
 
 export default function Maintenance() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { notify } = useNotification();
   const { hasPermission } = useUser();
   const [list, setList] = useState([]);
@@ -215,7 +216,7 @@ export default function Maintenance() {
                   </td>
                   <td className="py-6 pr-4">
                     <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-black text-xs uppercase italic">
-                       <Clock size={12} /> {new Date(req.created_at).toLocaleDateString()}
+                       <Clock size={12} /> {formatDateDDMMYY(req.created_at, language)}
                     </div>
                   </td>
                   <td className="py-6 pr-4">

@@ -3,11 +3,14 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Clock, CheckCircle2, AlertCircle, MapPin, Calendar, Info, Box, Sparkles } from 'lucide-react';
 import config from '../../../../config/config';
 import { useNotification } from '../../../../context/NotificationContext';
+import { useLanguage } from '../../../../i18n/LanguageContext';
+import { formatDateDDMMYY, formatDateTime } from '../../../../utils/dateUtils';
 
 export default function TrackDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { notify } = useNotification();
+  const { language } = useLanguage();
   const [booking, setBooking] = useState(null);
   const [tracks, setTracks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -104,7 +107,7 @@ export default function TrackDetail() {
                 {booking.status}
               </span>
               <div className="flex items-center gap-1 text-[11px] text-slate-400 font-medium">
-                <Calendar size={11} /> {new Date(booking.check_in_date).toLocaleDateString()}
+                <Calendar size={11} /> {formatDateDDMMYY(booking.check_in_date, language)}
               </div>
             </div>
           </div>
@@ -144,7 +147,7 @@ export default function TrackDetail() {
                       {track.status}
                     </h4>
                     <span className="text-[10px] font-medium text-slate-400 tabular-nums">
-                      {new Date(track.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      {formatDateTime(track.created_at, language)}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">

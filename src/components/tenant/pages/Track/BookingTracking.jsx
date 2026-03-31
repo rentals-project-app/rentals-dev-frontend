@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { Clock, CheckCircle2, XCircle, ChevronRight, Inbox, QrCode, RefreshCw, History, ArrowUpRight } from 'lucide-react';
 import config from '../../../../config/config';
 import { useNotification } from '../../../../context/NotificationContext';
+import { useLanguage } from '../../../../i18n/LanguageContext';
+import { formatDateDDMMYY } from '../../../../utils/dateUtils';
 import ConfirmModal from '../../../../components/ui/Modal/ConfirmModal';
 
 export default function BookingTracking() {
   const navigate = useNavigate();
+  const { language } = useLanguage();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -201,7 +204,7 @@ export default function BookingTracking() {
                   <div className="grid grid-cols-2 gap-3 mb-3">
                     <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-700/50">
                       <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mb-1">Check-in</p>
-                      <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{new Date(booking.check_in_date).toLocaleDateString()}</p>
+                      <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{formatDateDDMMYY(booking.check_in_date, language)}</p>
                     </div>
                     <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-700/50">
                       <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mb-1">Amount</p>

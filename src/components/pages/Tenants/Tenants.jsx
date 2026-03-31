@@ -4,6 +4,7 @@ import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import Modal from '../../ui/Modal/Modal';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 
@@ -22,7 +23,7 @@ function Avatar({ name, size = 'md' }) {
 const emptyForm = { tenant_id: '', room_id: '', start_date: '', end_date: '', deposit: '' };
 
 export default function Tenants() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { notify } = useNotification();
   const { hasPermission } = useUser();
   const [list, setList] = useState([]);
@@ -222,7 +223,7 @@ export default function Tenants() {
                 <div className="px-5 pt-4">
                   <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
                     <Clock size={12} className="text-slate-400" />
-                    {new Date(t_item.start_date).toLocaleDateString('en-GB')} — {new Date(t_item.end_date).toLocaleDateString('en-GB')}
+                    {formatDateDDMMYY(t_item.start_date, language)} — {formatDateDDMMYY(t_item.end_date, language)}
                   </div>
                 </div>
 

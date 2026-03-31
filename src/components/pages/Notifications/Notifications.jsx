@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Bell, Send, Trash2, Info, CheckCircle2, AlertTriangle, XCircle, Radio, Users, Shield, Globe } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import config from '../../../config/config';
 
@@ -24,7 +25,7 @@ const getTypeStyle = (type) => {
 const BLANK = { title: '', message: '', type: 'info', target_role: '' };
 
 export default function Notifications() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { notify, notifications, markAsRead, markAllAsRead, clearNotifications } = useNotification();
 
   const [form, setForm] = useState(BLANK);
@@ -273,7 +274,7 @@ export default function Notifications() {
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{n.message}</p>
                       <p className="text-[10px] text-slate-400 mt-1.5">
-                        {new Date(n.created_at).toLocaleDateString()} {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {formatDateDDMMYY(n.created_at, language)} {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
                   </div>

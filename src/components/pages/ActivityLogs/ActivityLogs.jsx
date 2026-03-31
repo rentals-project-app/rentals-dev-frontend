@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Activity, Search, Trash2, RefreshCw, Clock, LogIn, LogOut, UserPlus, ShieldCheck, Eye, Edit3, X, Zap, Filter } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { formatDateShortYear } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
@@ -13,7 +14,7 @@ const FILTERS = [
 ];
 
 export default function ActivityLogs() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { notify } = useNotification();
   const { hasPermission } = useUser();
   const [list, setList] = useState([]);
@@ -92,7 +93,7 @@ export default function ActivityLogs() {
     if (diffMin < 60) return `${diffMin}m ago`;
     if (diffHr < 24) return `${diffHr}h ago`;
     if (diffDay < 7) return `${diffDay}d ago`;
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return formatDateShortYear(dateStr, language);
   };
 
   const getActionMeta = (action) => {
@@ -129,7 +130,8 @@ export default function ActivityLogs() {
   const grouped = {};
   filtered.forEach(item => {
     const d = new Date(item.created_at);
-    const key = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const dateLocale = language === 'kh' ? 'km-KH' : 'en-US';
+    const key = d.toLocaleDateString(dateLocale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
     if (!grouped[key]) grouped[key] = [];
     grouped[key].push(item);
   });

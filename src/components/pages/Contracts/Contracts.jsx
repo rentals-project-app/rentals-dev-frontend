@@ -3,11 +3,12 @@ import { FileText, Download, Eye, Search, Filter, Plus, Edit2, Trash2, Calendar,
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { formatDateDDMMYY, formatDateShortYear } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import Modal from '../../ui/Modal/Modal';
 
 export default function Contracts() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { notify } = useNotification();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -228,9 +229,9 @@ export default function Contracts() {
                     <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">{c.building_name}</div>
                   </td>
                   <td className="py-6 px-4 font-black text-slate-700 dark:text-slate-300 text-xs uppercase tracking-tight">
-                    {new Date(c.start_date).toLocaleDateString()}
+                    {formatDateDDMMYY(c.start_date, language)}
                     <span className="text-slate-300 dark:text-slate-600 mx-2">→</span>
-                    {new Date(c.end_date).toLocaleDateString()}
+                    {formatDateDDMMYY(c.end_date, language)}
                   </td>
                   <td className="py-6 px-4">
                     <div className="font-black text-slate-800 dark:text-slate-200 text-lg tracking-tighter leading-none mb-1">
@@ -403,11 +404,11 @@ export default function Contracts() {
             <div className="grid grid-cols-3 gap-8 text-left">
               <div>
                 <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Commencement Date</div>
-                <div className="font-black text-lg">{new Date(printableData.start_date).toLocaleDateString(undefined, { dateStyle: 'long' })}</div>
+                <div className="font-black text-lg">{formatDateShortYear(printableData.start_date, language)}</div>
               </div>
               <div>
                 <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Expiration Date</div>
-                <div className="font-black text-lg">{new Date(printableData.end_date).toLocaleDateString(undefined, { dateStyle: 'long' })}</div>
+                <div className="font-black text-lg">{formatDateShortYear(printableData.end_date, language)}</div>
               </div>
               <div>
                 <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Security Collateral</div>

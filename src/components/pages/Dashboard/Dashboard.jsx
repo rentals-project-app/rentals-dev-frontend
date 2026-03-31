@@ -9,6 +9,7 @@ import {
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
 
 /* ── Helpers ────────────────────────────────────────────────────────────── */
 
@@ -21,21 +22,6 @@ const getGreetingKey = () => {
 };
 
 const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-const khmerDigits = ['០','១','២','៣','៤','៥','៦','៧','៨','៩'];
-
-const toKhmerNum = (num) => String(num).replace(/\d/g, d => khmerDigits[d]);
-
-const formatDateDDMMYY = (dateStr, lang) => {
-  const d = new Date(dateStr);
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yy = String(d.getFullYear()).slice(-2);
-  if (lang === 'kh') {
-    return `${toKhmerNum(dd)}/${toKhmerNum(mm)}/${toKhmerNum(yy)}`;
-  }
-  return `${dd}/${mm}/${yy}`;
-};
 
 const formatTimeAgo = (dateStr, lang = 'en') => {
   const d = new Date(dateStr);
