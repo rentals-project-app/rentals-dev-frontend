@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, LogIn, ArrowRight, Building2, Clock } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
+import { useUser } from '../../../context/UserContext';
+import { useLanguage } from '../../../i18n/LanguageContext';
+import { useNotification } from '../../../context/NotificationContext';
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 48 48" width="22" height="22">
@@ -11,9 +14,6 @@ const GoogleIcon = () => (
     <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
   </svg>
 );
-import { useUser } from '../../../context/UserContext';
-import { useLanguage } from '../../../i18n/LanguageContext';
-import { useNotification } from '../../../context/NotificationContext';
 
 const Login = () => {
   const { login, googleLogin } = useUser();
@@ -162,22 +162,17 @@ const Login = () => {
                 </div>
               </div>
               <div className="flex justify-center w-full">
-                <GoogleLogin
-                  onSuccess={handleGoogleSuccess}
-                  onError={() => setError('Google authentication was cancelled or failed')}
-                  render={(renderProps) => (
-                    <button
-                      onClick={renderProps.onClick}
-                      disabled={renderProps.disabled || loading}
-                      className="w-full flex items-center justify-center gap-3 py-3.5 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:shadow-lg hover:shadow-blue-500/5 dark:hover:shadow-blue-500/10 hover:border-slate-300 dark:hover:border-white/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 group disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-                    >
-                      <div className="w-9 h-9 rounded-full bg-white shadow-md shadow-slate-200/50 dark:shadow-none flex items-center justify-center flex-shrink-0">
-                        <GoogleIcon />
-                      </div>
-                      <span className="text-sm font-bold text-slate-600 dark:text-slate-300 group-hover:text-slate-800 dark:group-hover:text-white transition-colors">Continue with Google</span>
-                    </button>
-                  )}
-                />
+                <div className="w-full py-1 px-1 rounded-2xl bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-emerald-500/10 dark:from-blue-500/5 dark:via-purple-500/5 dark:to-emerald-500/5 border border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 hover:shadow-lg hover:shadow-blue-500/5 dark:hover:shadow-blue-500/10 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200">
+                  <GoogleLogin
+                    onSuccess={handleGoogleSuccess}
+                    onError={() => setError('Google authentication was cancelled or failed')}
+                    theme="outline"
+                    size="large"
+                    text="continue_with"
+                    shape="rectangular"
+                    width="100%"
+                  />
+                </div>
               </div>
             </div>
           </form>
