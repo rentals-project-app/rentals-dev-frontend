@@ -26,7 +26,12 @@ const ResetPassword = () => {
 
   // Password matching logic
   const isMatch = password && confirmPassword && password === confirmPassword;
-  const isStrong = password.length >= 6;
+  const hasMinLength = password.length >= 6;
+  const hasUpperCase = /[A-Z]/.test(password);
+  const hasLowerCase = /[a-z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const isStrong = hasMinLength && hasUpperCase && hasLowerCase && hasNumber;
+  const strengthScore = [hasMinLength, hasUpperCase, hasLowerCase, hasNumber].filter(Boolean).length;
 
   useEffect(() => {
     if (!location.state?.email || !location.state?.sessionToken) {
@@ -119,7 +124,7 @@ const ResetPassword = () => {
   const handleResetPassword = async (e) => {
     e.preventDefault();
     if (!isMatch) return setError("Passwords don't match");
-    if (!isStrong) return setError('Password must be at least 6 characters');
+    if (!isStrong) return setError('Password must be 6+ characters with uppercase, lowercase, and number');
 
     setLoading(true);
     setError('');
@@ -275,10 +280,19 @@ const ResetPassword = () => {
                       </button>
                     </div>
                     {password && (
-                      <div className="flex gap-1 mt-2 px-1">
-                        <div className={`h-1 flex-1 rounded-full ${isStrong ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                        <div className={`h-1 flex-1 rounded-full ${password.length > 8 ? 'bg-emerald-500' : 'bg-white/10'}`} />
-                        <div className={`h-1 flex-1 rounded-full ${password.length > 10 ? 'bg-emerald-500' : 'bg-white/10'}`} />
+                      <div className="mt-2 space-y-1.5 px-1">
+                        <div className="flex gap-1">
+                          <div className={`h-1 flex-1 rounded-full transition-colors ${strengthScore >= 1 ? (strengthScore === 4 ? 'bg-emerald-500' : 'bg-amber-500') : 'bg-white/10'}`} />
+                          <div className={`h-1 flex-1 rounded-full transition-colors ${strengthScore >= 2 ? (strengthScore === 4 ? 'bg-emerald-500' : 'bg-amber-500') : 'bg-white/10'}`} />
+                          <div className={`h-1 flex-1 rounded-full transition-colors ${strengthScore >= 3 ? (strengthScore === 4 ? 'bg-emerald-500' : 'bg-amber-500') : 'bg-white/10'}`} />
+                          <div className={`h-1 flex-1 rounded-full transition-colors ${strengthScore >= 4 ? 'bg-emerald-500' : 'bg-white/10'}`} />
+                        </div>
+                        <div className="space-y-0.5 text-[10px] font-bold">
+                          <p className={hasMinLength ? 'text-emerald-500' : 'text-slate-500'}>{hasMinLength ? '✓' : '○'} 6+ characters</p>
+                          <p className={hasUpperCase ? 'text-emerald-500' : 'text-slate-500'}>{hasUpperCase ? '✓' : '○'} Uppercase letter</p>
+                          <p className={hasLowerCase ? 'text-emerald-500' : 'text-slate-500'}>{hasLowerCase ? '✓' : '○'} Lowercase letter</p>
+                          <p className={hasNumber ? 'text-emerald-500' : 'text-slate-500'}>{hasNumber ? '✓' : '○'} Number</p>
+                        </div>
                       </div>
                     )}
                   </div>

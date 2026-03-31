@@ -86,8 +86,18 @@ export default function TenantSettings() {
   };
 
   const handleChangePassword = async () => {
-    if (!formData.newPassword || formData.newPassword.length < 6) {
+    const pw = formData.newPassword;
+    if (!pw || pw.length < 6) {
       return notify('Password must be at least 6 characters', 'error');
+    }
+    if (!/[A-Z]/.test(pw)) {
+      return notify('Password must contain an uppercase letter', 'error');
+    }
+    if (!/[a-z]/.test(pw)) {
+      return notify('Password must contain a lowercase letter', 'error');
+    }
+    if (!/[0-9]/.test(pw)) {
+      return notify('Password must contain a number', 'error');
     }
     if (formData.newPassword !== formData.confirmPassword) {
       return notify('Passwords do not match', 'error');
@@ -97,7 +107,7 @@ export default function TenantSettings() {
       const res = await fetch(`${config.API_BASE_URL}/auth/change-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
-        body: JSON.stringify({ currentPassword: formData.currentPassword, newPassword: formData.newPassword }),
+        body: JSON.stringify({ currentPassword: formData.currentPassword, newPassword: formData.newPassword, confirmPassword: formData.confirmPassword }),
       });
       if (res.ok) {
         notify('Password changed successfully!');

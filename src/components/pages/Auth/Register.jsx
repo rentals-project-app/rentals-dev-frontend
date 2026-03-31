@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, User, Eye, EyeOff, UserPlus, ArrowLeft, Building2, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, UserPlus, ArrowLeft, Building2, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useUser } from '../../../context/UserContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
@@ -23,10 +23,22 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
+  const password = formData.password;
+  const hasMinLength = password.length >= 6;
+  const hasUpperCase = /[A-Z]/.test(password);
+  const hasLowerCase = /[a-z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const isStrong = hasMinLength && hasUpperCase && hasLowerCase && hasNumber;
+  const strengthScore = [hasMinLength, hasUpperCase, hasLowerCase, hasNumber].filter(Boolean).length;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (formData.password !== formData.confirmPassword) {
       notify(t('PasswordsDoNotMatch') || 'Passwords do not match', 'error');
+      return;
+    }
+    if (!isStrong) {
+      notify('Password must be 6+ characters with uppercase, lowercase, and number', 'error');
       return;
     }
 
@@ -60,7 +72,6 @@ const Register = () => {
 
   const handleGoogleSuccess = async (credentialResponse) => {
     setLoading(true);
-    setError('');
     try {
       const result = await googleLogin(credentialResponse.credential);
       if (result.success) {
@@ -151,10 +162,33 @@ const Register = () => {
                     value={formData.password}
                     onChange={(e) => setFormData({...formData, password: e.target.value})}
                     placeholder="••••••••"
-                    className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-slate-100/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none dark:text-white transition-all font-medium text-sm"
+                    className={`w-full pl-11 pr-4 py-3.5 rounded-2xl bg-slate-100/50 dark:bg-slate-800/50 border transition-all font-medium text-sm focus:ring-4 focus:outline-none dark:text-white ${
+                      password ? (isStrong ? 'border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/10' : 'border-amber-500 focus:border-amber-500 focus:ring-amber-500/10') : 'border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-blue-500/10'
+                    }`}
                     required
                   />
+                  {password && (
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                      {isStrong ? <ShieldCheck size={18} className="text-emerald-500" /> : <Lock size={18} className="text-amber-500" />}
+                    </div>
+                  )}
                 </div>
+                {password && (
+                  <div className="mt-2 space-y-1.5">
+                    <div className="flex gap-1">
+                      <div className={`h-1 flex-1 rounded-full transition-colors ${strengthScore >= 1 ? (strengthScore === 4 ? 'bg-emerald-500' : 'bg-amber-500') : 'bg-white/10'}`} />
+                      <div className={`h-1 flex-1 rounded-full transition-colors ${strengthScore >= 2 ? (strengthScore === 4 ? 'bg-emerald-500' : 'bg-amber-500') : 'bg-white/10'}`} />
+                      <div className={`h-1 flex-1 rounded-full transition-colors ${strengthScore >= 3 ? (strengthScore === 4 ? 'bg-emerald-500' : 'bg-amber-500') : 'bg-white/10'}`} />
+                      <div className={`h-1 flex-1 rounded-full transition-colors ${strengthScore >= 4 ? 'bg-emerald-500' : 'bg-white/10'}`} />
+                    </div>
+                    <div className="space-y-0.5 text-[10px] font-bold">
+                      <p className={hasMinLength ? 'text-emerald-500' : 'text-slate-500'}>{hasMinLength ? '✓' : '○'} 6+ characters</p>
+                      <p className={hasUpperCase ? 'text-emerald-500' : 'text-slate-500'}>{hasUpperCase ? '✓' : '○'} Uppercase letter</p>
+                      <p className={hasLowerCase ? 'text-emerald-500' : 'text-slate-500'}>{hasLowerCase ? '✓' : '○'} Lowercase letter</p>
+                      <p className={hasNumber ? 'text-emerald-500' : 'text-slate-500'}>{hasNumber ? '✓' : '○'} Number</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -166,9 +200,16 @@ const Register = () => {
                     value={formData.confirmPassword}
                     onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
                     placeholder="••••••••"
-                    className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-slate-100/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none dark:text-white transition-all font-medium text-sm"
+                    className={`w-full pl-11 pr-10 py-3.5 rounded-2xl bg-slate-100/50 dark:bg-slate-800/50 border transition-all font-medium text-sm focus:ring-4 focus:outline-none dark:text-white ${
+                      formData.confirmPassword ? (formData.password === formData.confirmPassword ? 'border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/10' : 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/10') : 'border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-blue-500/10'
+                    }`}
                     required
                   />
+                  {formData.confirmPassword && (
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                      {formData.password === formData.confirmPassword ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Eye size={18} className="text-rose-500" />}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -209,15 +250,17 @@ const Register = () => {
                 </div>
               </div>
               <div className="flex justify-center w-full">
-                <GoogleLogin
-                  onSuccess={handleGoogleSuccess}
-                  onError={() => setError('Google authentication was cancelled or failed')}
-                  theme="filled_black"
-                  size="large"
-                  text="signup_with"
-                  shape="rectangular"
-                  width="100%"
-                />
+                <div className="w-full py-1 px-1 rounded-2xl bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-emerald-500/10 dark:from-blue-500/5 dark:via-purple-500/5 dark:to-emerald-500/5 border border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 hover:shadow-lg hover:shadow-blue-500/5 dark:hover:shadow-blue-500/10 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200">
+                  <GoogleLogin
+                    onSuccess={handleGoogleSuccess}
+                    onError={() => notify('Google authentication was cancelled or failed', 'error')}
+                    theme="outline"
+                    size="large"
+                    text="signup_with"
+                    shape="rectangular"
+                    width="100%"
+                  />
+                </div>
               </div>
             </div>
           </form>
