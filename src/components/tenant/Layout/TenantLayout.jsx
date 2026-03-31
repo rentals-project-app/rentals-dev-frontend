@@ -22,7 +22,7 @@ export default function TenantLayout() {
   ];
 
   return (
-    <div className="bg-slate-50 dark:bg-[#020617] min-h-screen flex flex-col relative overflow-hidden">
+    <div className="bg-slate-50 dark:bg-[#020617] min-h-screen relative overflow-hidden">
       {/* Ambient Background Gradients */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute -top-40 -right-40 w-96 h-96 bg-blue-400/5 dark:bg-blue-500/5 rounded-full blur-3xl" />
@@ -30,8 +30,81 @@ export default function TenantLayout() {
         <div className="absolute bottom-20 right-1/4 w-80 h-80 bg-cyan-400/3 dark:bg-cyan-500/3 rounded-full blur-3xl" />
       </div>
 
-      {/* Top Bar - Minimal */}
-      <header className="fixed top-0 left-0 right-0 z-40 shrink-0">
+      {/* Left Sidebar - Desktop Only */}
+      <aside className="hidden lg:flex fixed top-0 left-0 bottom-0 w-64 z-40 flex-col">
+        <div className="glass dark:glass-dark h-full flex flex-col border-r border-slate-200/50 dark:border-slate-700/50 shadow-premium">
+          {/* Sidebar Logo */}
+          <div className="flex items-center gap-3 px-5 h-16 shrink-0">
+            <div className="relative">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <Building2 size={16} className="text-white" />
+              </div>
+              <div className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white dark:border-slate-900">
+                <Sparkles size={6} className="text-white absolute top-0.5 left-0.5" />
+              </div>
+            </div>
+            <div>
+              <span className="font-extrabold text-slate-900 dark:text-white text-sm tracking-tight">Rentals</span>
+              <span className="text-blue-500 font-extrabold text-sm"> Portal</span>
+            </div>
+          </div>
+
+          {/* Navigation Links */}
+          <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+            {navItems.map(({ to, end, icon: Icon, label }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 relative group ${
+                    isActive
+                      ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                      : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-700 dark:hover:text-slate-300'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-blue-500 rounded-r-full" />
+                    )}
+                    <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
+                    <span className="text-sm font-bold">{label}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Sidebar Footer - User */}
+          <div className="px-4 py-4 border-t border-slate-200/50 dark:border-slate-700/50">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white font-bold text-sm overflow-hidden shadow-lg shadow-blue-500/20 ring-2 ring-white/20 dark:ring-slate-700/50 shrink-0">
+                {userAvatar ? (
+                  <img src={userAvatar} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  userInitial
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{currentUser?.name || t('Tenant')}</p>
+                <p className="text-[10px] text-slate-400 font-medium truncate">{currentUser?.email}</p>
+              </div>
+              <button
+                onClick={logout}
+                className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-all duration-200 shrink-0"
+                title="Logout"
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Top Bar - Mobile Only */}
+      <header className="lg:hidden fixed top-0 left-0 right-0 z-40 shrink-0">
         <div className="glass dark:glass-dark shadow-premium">
           <div className="max-w-7xl mx-auto flex items-center justify-between px-6 h-14">
             {/* Logo */}
@@ -72,13 +145,20 @@ export default function TenantLayout() {
         </div>
       </header>
 
+      {/* Top Bar - Desktop Only (with sidebar offset) */}
+      <header className="hidden lg:flex fixed top-0 left-64 right-0 z-40 h-16 items-center justify-end px-6">
+        <div className="flex items-center gap-3">
+          <NotificationBell />
+        </div>
+      </header>
+
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto pt-14 pb-20 relative z-10">
+      <main className="flex-1 overflow-y-auto pt-14 pb-20 lg:pt-16 lg:pb-4 lg:pl-64 relative z-10">
         <Outlet />
       </main>
 
-      {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40">
+      {/* Bottom Navigation Bar - Mobile Only */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40">
         <div className="glass dark:glass-dark shadow-premium-lg border-t border-slate-200/50 dark:border-slate-700/50">
           <div className="max-w-7xl mx-auto flex items-center justify-around px-2 py-1.5">
             {navItems.map(({ to, end, icon: Icon, label }) => (
