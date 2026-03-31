@@ -1,10 +1,41 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { UploadCloud, CheckCircle2, Building, CreditCard, ArrowRight, ChevronLeft, Shield, Lock } from 'lucide-react';
+import { UploadCloud, CheckCircle2, Building2, CreditCard, ArrowRight, ChevronLeft, Shield, Lock, Wallet, Copy, CheckCheck } from 'lucide-react';
 import config from '../../../../config/config';
 import { useLanguage } from '../../../../i18n/LanguageContext';
 import { useNotification } from '../../../../context/NotificationContext';
 import { useUser } from '../../../../context/UserContext';
+
+const PAYMENT_METHODS = [
+  {
+    id: 'aba',
+    label: 'ABA Bank',
+    icon: CreditCard,
+    gradient: 'from-blue-500 to-blue-700',
+    account: { bank: 'ABA Bank', name: 'Rentals Dev Co.', number: '000 123 456' }
+  },
+  {
+    id: 'acleda',
+    label: 'ACLEDA Bank',
+    icon: CreditCard,
+    gradient: 'from-green-500 to-emerald-600',
+    account: { bank: 'ACLEDA Bank', name: 'Rentals Dev Co.', number: '987 654 321' }
+  },
+  {
+    id: 'wing',
+    label: 'Wing',
+    icon: Wallet,
+    gradient: 'from-purple-500 to-violet-600',
+    account: { bank: 'Wing', name: 'Rentals Dev Co.', number: '012 345 678' }
+  },
+  {
+    id: 'cash',
+    label: 'Cash',
+    icon: Building2,
+    gradient: 'from-amber-500 to-orange-600',
+    account: null
+  },
+];
 
 export default function PaymentFlow() {
   const navigate = useNavigate();
@@ -13,12 +44,14 @@ export default function PaymentFlow() {
   const { t } = useLanguage();
   const { currentUser } = useUser();
   const bookingFromState = location.state?.bookingData;
+  const fileInputRef = useRef(null);
 
   const [bookingData, setBookingData] = useState(bookingFromState || null);
   const [loading, setLoading] = useState(!bookingFromState);
-  const [method, setMethod] = useState('bank');
-  const [uploaded, setUploaded] = useState(false);
+  const [method, setMethod] = useState('aba');
+  const [slipFile, setSlipFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [copied, setCopied] = useState(null);
 
   useEffect(() => {
     if (bookingFromState) {
@@ -73,51 +106,113 @@ export default function PaymentFlow() {
 
   if (!bookingData) return null;
 
-  const handleUpload = () => {
-    setTimeout(() => {
-      setUploaded(true);
-      notify('Payment slip uploaded successfully');
-    }, 1000);
+  const handleFileSelect = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setSlipFile(file);
+  };
+
+  const handleCopy = (text) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(text);
+      setTimeout(() => setCopied(null), 2000);
+    });
   };
 
   const handleSubmit = async () => {
     try {
       setSubmitting(true);
 
-      const checkOutDate = bookingData.check_out_date || (() => {
-        const d = new Date(bookingData.check_in_date);
-        d.setMonth(d.getMonth() + (bookingData.duration || 12));
-        return d.toISOString().split('T')[0];
-      })();
+      const isInvoicePayment = !!bookingData.invoice_id;
 
-      const payload = {
-        room_id: bookingData.room_id,
-        user_id: currentUser?.id,
-        guest_name: bookingData.guest_name || currentUser?.name || 'Tenant',
-        guest_email: bookingData.guest_email || currentUser?.email,
-        guest_phone: bookingData.guest_phone || currentUser?.phone,
-        check_in_date: bookingData.check_in_date,
-        check_out_date: checkOutDate,
-        total_price: bookingData.total_price,
-        guests: bookingData.guests
-      };
+      const paymentFd = new FormData();
+      paymentFd.append('room_id', bookingData.room_id);
+      paymentFd.append('amount', bookingData.total_price);
+      paymentFd.append('payment_type', 'rent');
+      paymentFd.append('method', method);
+      paymentFd.append('payment_date', new Date().toISOString().split('T')[0]);
+      if (bookingData.invoice_id) {
+        paymentFd.append('invoice_id', bookingData.invoice_id);
+      }
+      if (slipFile) {
+        paymentFd.append('slip', slipFile);
+      }
 
-      const res = await fetch(`${config.API_BASE_URL}/bookings`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify(payload)
-      });
+      if (isInvoicePayment) {
+        // Invoice payment: create payment directly
+        paymentFd.set('note', `Invoice #${bookingData.invoice_id.toString().padStart(5, '0')} payment`);
 
-      const result = await res.json();
+        const paymentRes = await fetch(`${config.API_BASE_URL}/payments`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: paymentFd
+        });
 
-      if (res.ok) {
-        notify('Booking request submitted! Waiting for approval.', 'success');
-        navigate('/tenant/track');
+        const paymentResult = await paymentRes.json();
+
+        if (paymentRes.ok) {
+          notify('Payment recorded successfully!', 'success');
+          navigate('/tenant/invoices');
+        } else {
+          notify(paymentResult.message || 'Payment failed', 'error');
+        }
       } else {
-        notify(result.message || 'Failed to submit booking', 'error');
+        // New booking: create booking first, then payment
+        const checkOutDate = bookingData.check_out_date || (() => {
+          const d = new Date(bookingData.check_in_date);
+          d.setMonth(d.getMonth() + (bookingData.duration || 12));
+          return d.toISOString().split('T')[0];
+        })();
+
+        const bookingPayload = {
+          room_id: bookingData.room_id,
+          user_id: currentUser?.id,
+          guest_name: bookingData.guest_name || currentUser?.name || 'Tenant',
+          guest_email: bookingData.guest_email || currentUser?.email,
+          guest_phone: bookingData.guest_phone || currentUser?.phone,
+          check_in_date: bookingData.check_in_date,
+          check_out_date: checkOutDate,
+          total_price: bookingData.total_price,
+          guests: bookingData.guests
+        };
+
+        const bookingRes = await fetch(`${config.API_BASE_URL}/bookings`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: JSON.stringify(bookingPayload)
+        });
+
+        const bookingResult = await bookingRes.json();
+
+        if (!bookingRes.ok) {
+          notify(bookingResult.message || 'Failed to submit booking', 'error');
+          return;
+        }
+
+        paymentFd.set('note', `Booking #${bookingResult.id} payment`);
+
+        const paymentRes = await fetch(`${config.API_BASE_URL}/payments`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          },
+          body: paymentFd
+        });
+
+        const paymentResult = await paymentRes.json();
+
+        if (paymentRes.ok) {
+          notify('Payment recorded successfully!', 'success');
+          navigate('/tenant/payment');
+        } else {
+          notify('Booking created but payment failed: ' + (paymentResult.message || 'Unknown error'), 'error');
+          navigate('/tenant/track');
+        }
       }
     } catch (err) {
       console.error(err);
@@ -135,8 +230,14 @@ export default function PaymentFlow() {
           <ChevronLeft size={18} />
         </button>
         <div>
-          <h1 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">{t('FinalizePayment')}</h1>
-          <p className="text-slate-400 dark:text-slate-500 text-xs font-medium">Complete your booking payment</p>
+          <h1 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">
+            {bookingData.invoice_id ? t('InvoicePayment') || 'Invoice Payment' : t('FinalizePayment')}
+          </h1>
+          <p className="text-slate-400 dark:text-slate-500 text-xs font-medium">
+            {bookingData.invoice_id
+              ? `Invoice #${bookingData.invoice_id.toString().padStart(5, '0')}`
+              : 'Complete your booking payment'}
+          </p>
         </div>
       </div>
 
@@ -163,10 +264,7 @@ export default function PaymentFlow() {
 
       {/* Payment Methods */}
       <div className="grid grid-cols-2 gap-3 mb-5 animate-fade-in-up stagger-2">
-        {[
-          { id: 'bank', icon: Building, label: t('BankTransfer'), gradient: 'from-blue-500 to-indigo-600' },
-          { id: 'online', icon: CreditCard, label: t('OnlinePay'), gradient: 'from-violet-500 to-purple-600' },
-        ].map(({ id, icon: Icon, label, gradient }) => (
+        {PAYMENT_METHODS.map(({ id, icon: Icon, label, gradient }) => (
           <button
             key={id}
             onClick={() => setMethod(id)}
@@ -184,8 +282,8 @@ export default function PaymentFlow() {
         ))}
       </div>
 
-      {/* Bank Transfer Section */}
-      {method === 'bank' && (
+      {/* Account Details Section */}
+      {PAYMENT_METHODS.find(m => m.id === method)?.account && (
         <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-premium border border-slate-100 dark:border-slate-700/50 p-5 space-y-5 animate-fade-in-up stagger-3">
           <div className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700/50">
             <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
@@ -193,33 +291,50 @@ export default function PaymentFlow() {
               {t('RecipientBankDetails')}
             </h3>
             <div className="space-y-2.5">
-              {[
-                { label: 'Bank', value: 'ABA Bank' },
-                { label: 'Name', value: 'Rentals Dev Co.' },
-                { label: 'Account', value: '000 123 456', mono: true },
-              ].map(({ label, value, mono }) => (
-                <p key={label} className="flex justify-between items-center text-sm">
-                  <span className="text-slate-400 font-medium">{label}</span>
-                  <span className={`font-bold text-slate-800 dark:text-white ${mono ? 'font-mono text-blue-600 dark:text-blue-400' : ''}`}>{value}</span>
-                </p>
-              ))}
+              {Object.entries(PAYMENT_METHODS.find(m => m.id === method).account).map(([key, value]) => {
+                const isNumber = key === 'number';
+                return (
+                  <div key={key} className="flex justify-between items-center text-sm">
+                    <span className="text-slate-400 font-medium capitalize">{key}</span>
+                    <div className="flex items-center gap-2">
+                      <span className={`font-bold text-slate-800 dark:text-white ${isNumber ? 'font-mono text-blue-600 dark:text-blue-400' : ''}`}>{value}</span>
+                      {isNumber && (
+                        <button
+                          onClick={() => handleCopy(value)}
+                          className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-blue-100 dark:hover:bg-blue-900/30 text-slate-400 hover:text-blue-500 transition-all"
+                          title="Copy account number"
+                        >
+                          {copied === value ? <CheckCheck size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           <div className="space-y-2">
             <label className="text-[10px] font-bold uppercase text-slate-400 tracking-widest ml-1">{t('UploadPaymentProof')}</label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileSelect}
+              className="hidden"
+            />
             <button
-              onClick={handleUpload}
+              onClick={() => fileInputRef.current?.click()}
               className={`w-full py-10 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center transition-all duration-300 ${
-                uploaded
+                slipFile
                   ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                   : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-500/5'
               }`}
             >
-              {uploaded ? (
+              {slipFile ? (
                 <>
                   <CheckCircle2 size={28} className="mb-2" />
-                  <span className="font-bold text-sm">{t('SlipUploaded')}</span>
+                  <span className="font-bold text-sm">{slipFile.name}</span>
                 </>
               ) : (
                 <>
@@ -233,14 +348,48 @@ export default function PaymentFlow() {
         </div>
       )}
 
-      {/* Online Payment Section */}
-      {method === 'online' && (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-premium border border-slate-100 dark:border-slate-700/50 p-8 flex flex-col items-center justify-center text-center animate-fade-in-up stagger-3">
-          <div className="w-16 h-16 bg-blue-50 dark:bg-blue-500/10 rounded-2xl flex items-center justify-center text-blue-500 mb-4">
-            <CreditCard size={28} />
+      {/* Cash Payment Section */}
+      {method === 'cash' && (
+        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-premium border border-slate-100 dark:border-slate-700/50 p-5 space-y-5 animate-fade-in-up stagger-3">
+          <div className="bg-amber-50 dark:bg-amber-500/10 p-4 rounded-xl border border-amber-200/60 dark:border-amber-500/20">
+            <div className="flex items-center gap-3 mb-2">
+              <Building2 size={20} className="text-amber-600 dark:text-amber-400" />
+              <p className="text-sm font-bold text-slate-800 dark:text-white">Cash Payment</p>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Pay directly at our office. Our staff will record your payment.</p>
           </div>
-          <p className="text-base font-bold text-slate-800 dark:text-white mb-1">{t('OnlinePay')}</p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 max-w-xs">{t('OnlineGatewayDesc')}</p>
+
+          <div className="space-y-2">
+            <label className="text-[10px] font-bold uppercase text-slate-400 tracking-widest ml-1">{t('UploadPaymentProof')} (optional)</label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileSelect}
+              className="hidden"
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className={`w-full py-10 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center transition-all duration-300 ${
+                slipFile
+                  ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-500/5'
+              }`}
+            >
+              {slipFile ? (
+                <>
+                  <CheckCircle2 size={28} className="mb-2" />
+                  <span className="font-bold text-sm">{slipFile.name}</span>
+                </>
+              ) : (
+                <>
+                  <UploadCloud size={28} className="mb-2" />
+                  <span className="font-bold text-sm">{t('TapToUpload')}</span>
+                  <span className="text-[11px] text-slate-400 mt-1">PNG, JPG or PDF</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       )}
 
@@ -253,7 +402,7 @@ export default function PaymentFlow() {
       {/* Submit Button */}
       <button
         onClick={handleSubmit}
-        disabled={(method === 'bank' && !uploaded) || submitting}
+        disabled={(method !== 'cash' && !slipFile) || submitting}
         className="mt-4 w-full bg-gradient-to-r from-blue-600 to-blue-500 text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/25 active:scale-[0.98] flex items-center justify-center gap-2 text-sm disabled:opacity-50 disabled:grayscale hover:shadow-2xl hover:shadow-blue-500/30 transition-all animate-fade-in-up stagger-5"
       >
         {submitting ? (

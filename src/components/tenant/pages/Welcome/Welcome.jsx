@@ -1,5 +1,6 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, QrCode, ClipboardList, CreditCard, Clock, ArrowRight, Sparkles, Shield, Zap, Star } from 'lucide-react';
+import { Building2, QrCode, ClipboardList, CreditCard, Clock, ArrowRight, Sparkles, Shield, Zap, Star, CalendarDays } from 'lucide-react';
 import { useUser } from '../../../../context/UserContext';
 import { useLanguage } from '../../../../i18n/LanguageContext';
 import config from '../../../../config/config';
@@ -7,9 +8,28 @@ import config from '../../../../config/config';
 export default function Welcome() {
   const navigate = useNavigate();
   const { currentUser } = useUser();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const userAvatar = currentUser?.avatar_url ? `${config.IMAGE_BASE_URL}/${currentUser.avatar_url}` : null;
   const userInitial = currentUser?.name?.charAt(0).toUpperCase() || 'T';
+
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const khmerDays = ['ថ្ងៃអាទិត្យ', 'ថ្ងៃចន្ទ', 'ថ្ងៃអង្គារ', 'ថ្ងៃពុធ', 'ថ្ងៃព្រហស្បតិ៍', 'ថ្ងៃសុក្រ', 'ថ្ងៃសៅរ៍'];
+  const khmerMonths = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+  const khmerNumerals = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+
+  const toKhmerNum = (num) => String(num).split('').map(d => khmerNumerals[d] || d).join('');
+
+  const enTimeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: language !== 'kh' });
+  const timeStr = language === 'kh' ? toKhmerNum(enTimeStr.replace(/ AM| PM/, '')) : enTimeStr;
+  const dateStr = language === 'kh'
+    ? `${khmerDays[now.getDay()]} ទី${toKhmerNum(now.getDate())} ខែ${khmerMonths[now.getMonth()]} ឆ្នាំ${toKhmerNum(now.getFullYear())}`
+    : now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
   const features = [
     { icon: QrCode, label: t('ScanRoom'), desc: t('ScanRoomDesc'), to: '/tenant/scan', color: 'from-blue-500 to-cyan-500', shadow: 'shadow-blue-500/20' },
@@ -59,6 +79,17 @@ export default function Welcome() {
               <p className="text-blue-200/80 text-sm lg:text-base">
                 {t('Hello')}, <span className="text-white font-bold">{currentUser?.name || 'Tenant'}</span>
               </p>
+              {/* Date & Time */}
+              <div className="mt-4 flex flex-wrap items-center gap-4 text-left">
+                <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-xl px-3 py-2 border border-white/10">
+                  <CalendarDays size={14} className="text-blue-300" />
+                  <span className="text-xs font-bold text-white/90">{dateStr}</span>
+                </div>
+                <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-xl px-3 py-2 border border-white/10">
+                  <Clock size={14} className="text-emerald-300" />
+                  <span className="text-sm font-mono font-black text-white">{timeStr}</span>
+                </div>
+              </div>
             </div>
           </div>
 

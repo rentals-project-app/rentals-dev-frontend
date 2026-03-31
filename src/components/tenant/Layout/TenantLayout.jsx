@@ -1,5 +1,5 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import { Home, DoorOpen, ClipboardList, CreditCard, Clock, Building2, LogOut, Settings, Wrench, Sparkles } from 'lucide-react';
+import { Home, DoorOpen, ClipboardList, CreditCard, Clock, Building2, LogOut, Settings, Wrench, Sparkles, Receipt } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
@@ -16,6 +16,7 @@ export default function TenantLayout() {
     { to: '/tenant/scan', icon: DoorOpen, label: t('Rooms') },
     { to: '/tenant/booking', icon: ClipboardList, label: t('BookRoom') },
     { to: '/tenant/payment', icon: CreditCard, label: t('Payments') },
+    { to: '/tenant/invoices', icon: Receipt, label: t('Invoices') },
     { to: '/tenant/track', icon: Clock, label: t('TrackStatus') },
     { to: '/tenant/maintenance', icon: Wrench, label: t('Maintenance') },
     { to: '/tenant/settings', icon: Settings, label: t('Settings') },

@@ -15,12 +15,6 @@ const roomTypeCapacity = {
   large: 4,
 };
 
-const roomTypeSize = {
-  small: '18m²',
-  medium: '28m²',
-  large: '42m²',
-};
-
 const roomTypeAmenities = {
   small: [
     { icon: Wifi, label: 'High-speed WiFi', color: 'text-blue-500', bg: 'bg-blue-50 dark:bg-blue-500/10' },
@@ -93,8 +87,8 @@ export default function RoomDetails() {
   const roomType = room.type?.toLowerCase() || 'medium';
   const amenities = roomTypeAmenities[roomType] || roomTypeAmenities.medium;
   const capacity = roomTypeCapacity[roomType] || 2;
-  // const size = roomTypeSize[roomType] || '28m²';
   const typeLabel = roomTypeLabels[roomType] || 'Room';
+  const statusLabel = isAvailable ? 'Available' : 'Unavailable';
 
   return (
     <div className="bg-slate-50 dark:bg-[#020617] min-h-screen pb-24">
@@ -115,8 +109,8 @@ export default function RoomDetails() {
               ? 'bg-emerald-500/90 backdrop-blur-sm text-white'
               : 'bg-slate-500/90 backdrop-blur-sm text-white'
           }`}>
-            <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            {room.status}
+            <div className={`w-1.5 h-1.5 rounded-full ${isAvailable ? 'bg-white animate-pulse' : 'bg-white/60'}`} />
+            {statusLabel}
           </div>
         </div>
         <div className="absolute bottom-6 left-5 text-white">

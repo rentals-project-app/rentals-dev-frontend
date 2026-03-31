@@ -3,6 +3,7 @@ import {
   CreditCard, Building2, Wallet, Eye, FileText, TrendingUp, ArrowUpRight,
   Plus, X, Upload, Image as ImageIcon, CheckCircle2, DollarSign, Clock
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { formatDateDDMMYY } from '../../../utils/dateUtils';
@@ -203,7 +204,9 @@ export default function Payments() {
                     <td className="px-4 py-4 text-right">
                       <p className="text-base font-black text-slate-800 dark:text-white">${Number(p.amount).toLocaleString()}</p>
                       {p.invoice_id && (
-                        <p className="text-[10px] text-blue-500 font-bold">INV-{p.invoice_id.toString().padStart(5, '0')}</p>
+                        <Link to="/invoices" className="text-[10px] text-blue-500 font-bold hover:underline flex items-center gap-0.5 justify-end">
+                          <FileText size={10} /> INV-{p.invoice_id.toString().padStart(5, '0')}
+                        </Link>
                       )}
                     </td>
                     <td className="px-4 py-4 text-center">

@@ -33,11 +33,13 @@ import QRScan from './components/tenant/pages/Scan/QRScan';
 import Welcome from './components/tenant/pages/Welcome/Welcome';
 import BookingForm from './components/tenant/pages/Booking/BookingForm';
 import PaymentFlow from './components/tenant/pages/Payment/PaymentFlow';
+import TenantPayments from './components/tenant/pages/Payment/TenantPayments';
 import RoomDetails from './components/tenant/pages/Room/RoomDetails';
 import BookingTracking from './components/tenant/pages/Track/BookingTracking';
 import TrackDetail from './components/tenant/pages/Track/TrackDetail';
 import TenantSettings from './components/tenant/pages/Settings/TenantSettings';
 import TenantMaintenance from './components/tenant/pages/Maintenance/TenantMaintenance';
+import TenantInvoices from './components/tenant/pages/Invoices/TenantInvoices';
 
 const ProtectedRoute = ({ children }) => {
   const { currentUser, loading } = useUser();
@@ -171,7 +173,9 @@ function App() {
         <Route path="welcome" element={<Welcome />} />
         <Route path="scan" element={<QRScan />} />
         <Route path="booking" element={<BookingForm />} />
-        <Route path="payment" element={<PaymentFlow />} />
+        <Route path="payment" element={<TenantPayments />} />
+        <Route path="payment/new" element={<PaymentFlow />} />
+        <Route path="invoices" element={<TenantInvoices />} />
         <Route path="room/:id" element={<RoomDetails />} />
         <Route path="track" element={<BookingTracking />} />
         <Route path="track/:id" element={<TrackDetail />} />

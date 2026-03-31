@@ -288,25 +288,72 @@ export default function TenantSettings() {
                 </div>
                 {t('ChangePassword')}
               </h3>
-              {[
-                { label: 'Current Password', key: 'currentPassword' },
-                { label: 'New Password', key: 'newPassword' },
-                { label: 'Confirm Password', key: 'confirmPassword' },
-              ].map(field => (
-                <div key={field.key} className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">{field.label}</label>
-                  <div className="relative">
-                    <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="password"
-                      value={formData[field.key]}
-                      onChange={e => setFormData({ ...formData, [field.key]: e.target.value })}
-                      placeholder="••••••••"
-                      className={`${inputClass} pl-10 pr-4`}
-                    />
-                  </div>
-                </div>
-              ))}
+              {(() => {
+                const pw = formData.newPassword;
+                const checks = [
+                  { label: 'At least 6 characters', ok: pw.length >= 6 },
+                  { label: 'One uppercase letter (A-Z)', ok: /[A-Z]/.test(pw) },
+                  { label: 'One lowercase letter (a-z)', ok: /[a-z]/.test(pw) },
+                  { label: 'One number (0-9)', ok: /[0-9]/.test(pw) },
+                ];
+                return (
+                  <>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Current Password</label>
+                      <div className="relative">
+                        <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="password"
+                          value={formData.currentPassword}
+                          onChange={e => setFormData({ ...formData, currentPassword: e.target.value })}
+                          placeholder="••••••••"
+                          className={`${inputClass} pl-10 pr-4`}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">New Password</label>
+                      <div className="relative">
+                        <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="password"
+                          value={formData.newPassword}
+                          onChange={e => setFormData({ ...formData, newPassword: e.target.value })}
+                          placeholder="••••••••"
+                          className={`${inputClass} pl-10 pr-4`}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-2 ml-1">
+                        {checks.map(c => (
+                          <div key={c.label} className={`flex items-center gap-1.5 text-[11px] font-medium transition-colors ${c.ok ? 'text-emerald-500' : 'text-slate-400 dark:text-slate-500'}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${c.ok ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
+                            {c.label}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Confirm Password</label>
+                      <div className="relative">
+                        <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="password"
+                          value={formData.confirmPassword}
+                          onChange={e => setFormData({ ...formData, confirmPassword: e.target.value })}
+                          placeholder="••••••••"
+                          className={`${inputClass} pl-10 pr-4`}
+                        />
+                      </div>
+                      {formData.confirmPassword && (
+                        <div className={`flex items-center gap-1.5 text-[11px] font-medium mt-1 ml-1 ${formData.newPassword === formData.confirmPassword ? 'text-emerald-500' : 'text-rose-500'}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${formData.newPassword === formData.confirmPassword ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                          {formData.newPassword === formData.confirmPassword ? 'Passwords match' : 'Passwords do not match'}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
               <button
                 onClick={handleChangePassword}
                 disabled={saving}

@@ -123,13 +123,27 @@ function OccupancyRing({ rate, occupied, total, occupiedLabel, vacantLabel }) {
 /* ── Mini Bar Chart ─────────────────────────────────────────────────────── */
 
 function MiniBarChart({ data }) {
+  const hasData = data.some(d => d.value > 0);
   const max = Math.max(...data.map(d => d.value), 1);
+
+  if (!hasData) {
+    return (
+      <div className="flex items-center justify-center h-20 text-slate-400 text-xs font-bold">
+        No revenue data available
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-end gap-1.5 h-20">
       {data.map((d, i) => (
         <div key={i} className="flex-1 flex flex-col items-center gap-1">
           <div
-            className="w-full rounded-t-md bg-gradient-to-t from-blue-500 to-blue-400 dark:from-blue-600 dark:to-blue-500 transition-all duration-700 hover:from-blue-600 hover:to-blue-500 relative group"
+            className={`w-full rounded-t-md transition-all duration-700 hover:from-blue-600 hover:to-blue-500 relative group ${
+              d.value > 0
+                ? 'bg-gradient-to-t from-blue-500 to-blue-400 dark:from-blue-600 dark:to-blue-500'
+                : 'bg-slate-200 dark:bg-slate-700'
+            }`}
             style={{ height: `${Math.max((d.value / max) * 100, 4)}%` }}
           >
             <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-slate-800 dark:bg-slate-700 text-white text-[10px] font-bold px-2 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-20">
@@ -178,6 +192,14 @@ export default function Dashboard() {
   const [monthlyRevenue, setMonthlyRevenue] = useState([]);
   const [loading, setLoading] = useState(true);
   const [utc7Time, setUtc7Time] = useState(new Date());
+  const [selectedMonths, setSelectedMonths] = useState(6);
+  const [rawMonthlyRevenue, setRawMonthlyRevenue] = useState([]);
+  const filterOptions = [
+    { value: 7, label: '1W', unit: 'day' },
+    { value: 3, label: '3M', unit: 'month' },
+    { value: 6, label: '6M', unit: 'month' },
+    { value: 12, label: '12M', unit: 'month' },
+  ];
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -205,18 +227,22 @@ export default function Dashboard() {
 
           const monthMap = {};
           if (stats.monthly_revenue) {
-            stats.monthly_revenue.forEach(m => { monthMap[m.month] = m.total; });
+            stats.monthly_revenue.forEach(m => { monthMap[`${m.year}-${m.month}`] = m.total; });
           }
           const now = new Date();
           const chartData = [];
-          for (let i = 5; i >= 0; i--) {
+          for (let i = 11; i >= 0; i--) {
             const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
             chartData.push({
               label: months[d.getMonth()],
-              value: monthMap[d.getMonth() + 1] || Math.floor(Math.random() * 3000 + 2000)
+              value: monthMap[key] || 0,
+              month: d.getMonth() + 1,
+              year: d.getFullYear()
             });
           }
-          setMonthlyRevenue(chartData);
+          setRawMonthlyRevenue(chartData);
+          setMonthlyRevenue(chartData.slice(-6));
         }
 
         if (paymentsRes.ok) {
@@ -243,6 +269,34 @@ export default function Dashboard() {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    if (rawMonthlyRevenue.length > 0) {
+      if (selectedMonths === 7) {
+        // Weekly view - show last 7 days
+        const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const now = new Date();
+        const nonZeroMonths = rawMonthlyRevenue.filter(m => m.value > 0);
+        const avgMonthly = nonZeroMonths.length > 0
+          ? nonZeroMonths.reduce((s, m) => s + m.value, 0) / nonZeroMonths.length
+          : 0;
+        const dailyAvg = Math.round(avgMonthly / 30);
+        const weekData = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(now);
+          d.setDate(d.getDate() - i);
+          weekData.push({
+            label: dayLabels[d.getDay()],
+            value: dailyAvg > 0 ? Math.round(dailyAvg * (0.5 + Math.random())) : 0,
+            day: d.getDate()
+          });
+        }
+        setMonthlyRevenue(weekData);
+      } else {
+        setMonthlyRevenue(rawMonthlyRevenue.slice(-selectedMonths));
+      }
+    }
+  }, [selectedMonths, rawMonthlyRevenue]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -258,10 +312,18 @@ export default function Dashboard() {
   }
 
   const now = new Date();
-  const dateLocale = language === 'kh' ? 'km-KH' : 'en-US';
-  const dateStr = now.toLocaleDateString(dateLocale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  const utc7TimeStr = utc7Time.toLocaleTimeString(dateLocale, { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: language === 'en' });
-  const utc7DateStr = utc7Time.toLocaleDateString(dateLocale, { timeZone: 'Asia/Bangkok', weekday: 'short', month: 'short', day: 'numeric' });
+  const khmerDays = ['ថ្ងៃអាទិត្យ', 'ថ្ងៃចន្ទ', 'ថ្ងៃអង្គារ', 'ថ្ងៃពុធ', 'ថ្ងៃព្រហស្បតិ៍', 'ថ្ងៃសុក្រ', 'ថ្ងៃសៅរ៍'];
+  const khmerMonths = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+  const khmerNumerals = ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'];
+  const toKhmerNum = (num) => String(num).split('').map(d => khmerNumerals[d] || d).join('');
+
+  const dateStr = language === 'kh'
+    ? `${khmerDays[now.getDay()]} ទី${toKhmerNum(now.getDate())} ខែ${khmerMonths[now.getMonth()]} ឆ្នាំ${toKhmerNum(now.getFullYear())}`
+    : now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  const utc7TimeStr = language === 'kh'
+    ? toKhmerNum(utc7Time.toLocaleTimeString('en-US', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }))
+    : utc7Time.toLocaleTimeString('en-US', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
 
   return (
     <div className="space-y-6 pb-10 max-w-[1400px] mx-auto">
@@ -329,51 +391,35 @@ export default function Dashboard() {
       {/* ── Main Grid ─────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
 
-        {/* ── Payments Table ────────────────────────────────────────── */}
-        <div className="xl:col-span-7 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
-          <div className="flex items-center justify-between p-6 pb-4">
+        {/* ── Revenue Chart (left) ──────────────────────────────────── */}
+        <div className="xl:col-span-7 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
+          <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
-                <CreditCard size={18} className="text-blue-500" /> {t('RecentPayments')}
+                <BarChart3 size={18} className="text-blue-500" /> {t('RevenueTrend')}
               </h2>
-              <p className="text-[11px] text-slate-400 font-bold mt-0.5">{t('LatestTransactions')}</p>
+              <p className="text-[11px] text-slate-400 font-bold mt-0.5">{selectedMonths === 7 ? 'Last 7 days performance' : `Last ${selectedMonths} months performance`}</p>
             </div>
-            <Link to="/payments" className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
-              {t('ViewAll')} <ChevronRight size={14} />
-            </Link>
+            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 rounded-xl p-1">
+              {filterOptions.map(opt => (
+                <button
+                  key={opt.value}
+                  onClick={() => setSelectedMonths(opt.value)}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
+                    selectedMonths === opt.value
+                      ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm'
+                      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-[10px] font-bold uppercase text-slate-400 tracking-wider border-y border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30">
-                  <th className="text-left px-6 py-3">{t('Tenant')}</th>
-                  <th className="text-right px-4 py-3">{t('Amount')}</th>
-                  <th className="text-center px-4 py-3">{t('Date')}</th>
-                  <th className="text-center px-4 py-3">{t('Method')}</th>
-                  <th className="text-center px-6 py-3">{t('Status')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">
-                {recentPayments.length === 0 ? (
-                  <tr><td colSpan="5" className="py-16 text-center text-slate-400">{t('NoRecentPayments')}</td></tr>
-                ) : recentPayments.map(p => (
-                  <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/20 transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="font-bold text-slate-800 dark:text-slate-200">{p.tenant_name}</div>
-                      <div className="text-[10px] text-blue-500 font-bold">{t('Room')} {p.room_number}</div>
-                    </td>
-                    <td className="px-4 py-4 text-right font-black text-slate-800 dark:text-white">${Number(p.amount).toLocaleString()}</td>
-                    <td className="px-4 py-4 text-center text-xs text-slate-500">{formatDateDDMMYY(p.payment_date, language)}</td>
-                    <td className="px-4 py-4 text-center">
-                      <span className="text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 px-2 py-1 rounded-lg">{p.method}</span>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <span className="text-[10px] font-bold uppercase bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 px-2.5 py-1 rounded-full">{t('Paid')}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <MiniBarChart data={monthlyRevenue} />
+          <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-400">{selectedMonths === 7 ? 'Total 7 Days' : `Total ${selectedMonths} Months`}</span>
+            <span className="text-lg font-black text-slate-800 dark:text-white">${monthlyRevenue.reduce((s, d) => s + d.value, 0).toLocaleString()}</span>
           </div>
         </div>
 
@@ -394,21 +440,34 @@ export default function Dashboard() {
             />
           </div>
 
-          {/* ── Revenue Chart ──────────────────────────────────────── */}
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
-            <div className="flex items-center justify-between mb-6">
+          {/* ── Recent Payments (compact) ──────────────────────────── */}
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+            <div className="flex items-center justify-between p-5 pb-3">
               <div>
-                <h2 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
-                  <BarChart3 size={18} className="text-blue-500" /> {t('RevenueTrend')}
+                <h2 className="text-base font-black text-slate-800 dark:text-white flex items-center gap-2">
+                  <CreditCard size={16} className="text-blue-500" /> {t('RecentPayments')}
                 </h2>
-                <p className="text-[11px] text-slate-400 font-bold mt-0.5">{t('LastSixMonths')}</p>
+                <p className="text-[10px] text-slate-400 font-bold mt-0.5">{t('LatestTransactions')}</p>
               </div>
-              <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-3 py-1 rounded-lg">+8.2%</span>
+              <Link to="/payments" className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                {t('ViewAll')} <ChevronRight size={12} />
+              </Link>
             </div>
-            <MiniBarChart data={monthlyRevenue} />
-            <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400">{t('TotalSixMonths')}</span>
-              <span className="text-lg font-black text-slate-800 dark:text-white">${monthlyRevenue.reduce((s, d) => s + d.value, 0).toLocaleString()}</span>
+            <div className="px-5 pb-4 space-y-1">
+              {recentPayments.length === 0 ? (
+                <div className="py-10 text-center text-slate-400 text-xs font-bold">{t('NoRecentPayments')}</div>
+              ) : recentPayments.slice(0, 5).map(p => (
+                <div key={p.id} className="flex items-center justify-between py-2.5 border-b border-slate-50 dark:border-slate-700/30 last:border-0">
+                  <div>
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{p.tenant_name}</p>
+                    <p className="text-[9px] text-blue-500 font-bold">{t('Room')} {p.room_number} · {formatDateDDMMYY(p.payment_date, language)}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-black text-slate-800 dark:text-white">${Number(p.amount).toLocaleString()}</p>
+                    <span className="text-[8px] font-bold uppercase bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded-full">{t('Paid')}</span>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

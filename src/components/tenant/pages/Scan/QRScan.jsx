@@ -56,6 +56,13 @@ export default function QRScan() {
         border: 'border-emerald-200/60 dark:border-emerald-500/20',
         dot: 'bg-emerald-500'
       };
+      case 'booked': return {
+        bg: 'bg-slate-50 dark:bg-slate-500/10',
+        text: 'text-slate-600 dark:text-slate-400',
+        border: 'border-slate-200/60 dark:border-slate-500/20',
+        dot: 'bg-slate-400',
+        label: 'Unavailable'
+      };
       case 'occupied': return {
         bg: 'bg-rose-50 dark:bg-rose-500/10',
         text: 'text-rose-600 dark:text-rose-400',
@@ -211,7 +218,7 @@ export default function QRScan() {
                     <div className="absolute top-2.5 left-2.5">
                       <div className={`flex items-center gap-1 px-2 py-1 rounded-lg border backdrop-blur-sm ${statusConfig.bg} ${statusConfig.border}`}>
                         <div className={`w-1.5 h-1.5 rounded-full ${statusConfig.dot}`} />
-                        <span className={`text-[10px] font-bold capitalize ${statusConfig.text}`}>{room.status}</span>
+                        <span className={`text-[10px] font-bold capitalize ${statusConfig.text}`}>{statusConfig.label || room.status}</span>
                       </div>
                     </div>
                   </div>

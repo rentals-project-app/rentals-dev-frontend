@@ -1,20 +1,25 @@
 import { useState, useEffect } from 'react';
-import { Receipt, DollarSign, Calendar, Search, Filter, CheckCircle2, Clock } from 'lucide-react';
+import { Receipt, DollarSign, Calendar, Search, Filter, CheckCircle2, Clock, CreditCard, Building2, Wallet, Image as ImageIcon, Eye } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import Modal from '../../ui/Modal/Modal';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
+
+const METHOD_LABELS = { cash: 'Cash', bank: 'Bank Transfer', aba: 'ABA', acleda: 'ACLEDA', wing: 'Wing' };
+const METHOD_ICONS = { cash: Wallet, bank: Building2, aba: CreditCard, acleda: CreditCard, wing: CreditCard };
 
 export default function Invoices() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { notify } = useNotification();
   const { hasPermission } = useUser();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [payItem, setPayItem] = useState(null);
+  const [viewSlip, setViewSlip] = useState(null);
 
   const fetchData = async () => {
     try {
@@ -165,6 +170,9 @@ export default function Invoices() {
                     <div className="inline-flex flex-col items-center bg-slate-50 dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-100 dark:border-slate-800">
                       <span className="text-[10px] font-black text-slate-400 leading-none">MONTH</span>
                       <span className="text-base font-black text-slate-800 dark:text-slate-200 tracking-tighter">{inv.month}/{inv.year.toString().slice(-2)}</span>
+                      {inv.status === 'paid' && inv.payment_date && (
+                        <span className="text-[9px] font-bold text-emerald-500 mt-0.5">{formatDateDDMMYY(inv.payment_date, language)}</span>
+                      )}
                     </div>
                   </td>
                   <td className="py-6 pr-4 text-right font-bold text-slate-500 dark:text-slate-400">${inv.rent_amount}</td>
@@ -182,6 +190,22 @@ export default function Invoices() {
                       >
                         <CheckCircle2 size={20} />
                       </button>
+                    )}
+                    {inv.status === 'paid' && inv.payment_id && (
+                      <div className="flex items-center gap-1 justify-end">
+                        <span className="text-[10px] font-bold text-slate-400 bg-slate-50 dark:bg-slate-900 px-2 py-1 rounded-lg">
+                          {METHOD_LABELS[inv.payment_method] || inv.payment_method}
+                        </span>
+                        {inv.slip_url && (
+                          <button
+                            onClick={() => setViewSlip(`${config.IMAGE_BASE_URL}/${inv.slip_url}`)}
+                            className="p-2 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-500/20 transition-all"
+                            title="View Slip"
+                          >
+                            <Eye size={16} />
+                          </button>
+                        )}
+                      </div>
                     )}
                   </td>
                 </tr>
@@ -219,6 +243,15 @@ export default function Invoices() {
               {t('Confirm') || 'Confirm'}
             </button>
           </div>
+        </div>
+      </Modal>
+
+      {/* View Slip Modal */}
+      <Modal isOpen={!!viewSlip} onClose={() => setViewSlip(null)} title="Payment Slip" size="max-w-lg">
+        <div className="p-4">
+          {viewSlip && (
+            <img src={viewSlip} alt="Payment Slip" className="w-full rounded-xl border border-slate-200 dark:border-slate-700" />
+          )}
         </div>
       </Modal>
     </div>

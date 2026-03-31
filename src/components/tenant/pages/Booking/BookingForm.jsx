@@ -92,7 +92,7 @@ export default function BookingForm() {
   const totalDue = rentAmount + depositAmount;
 
   const handleProceed = () => {
-    navigate('/tenant/payment', {
+    navigate('/tenant/payment/new', {
       state: {
         bookingData: {
           room_id: room.id,

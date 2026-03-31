@@ -150,6 +150,7 @@ export default function Rooms() {
   const getStatusConfig = (status) => {
     switch (status?.toLowerCase()) {
       case 'available': return { bg: 'bg-emerald-50 dark:bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-200/60 dark:border-emerald-500/20', dot: 'bg-emerald-500' };
+      case 'booked': return { bg: 'bg-blue-50 dark:bg-blue-500/10', text: 'text-blue-600 dark:text-blue-400', border: 'border-blue-200/60 dark:border-blue-500/20', dot: 'bg-blue-500' };
       case 'occupied': return { bg: 'bg-rose-50 dark:bg-rose-500/10', text: 'text-rose-600 dark:text-rose-400', border: 'border-rose-200/60 dark:border-rose-500/20', dot: 'bg-rose-500' };
       case 'maintenance': return { bg: 'bg-amber-50 dark:bg-amber-500/10', text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-200/60 dark:border-amber-500/20', dot: 'bg-amber-500' };
       default: return { bg: 'bg-slate-50 dark:bg-slate-500/10', text: 'text-slate-600 dark:text-slate-400', border: 'border-slate-200/60 dark:border-slate-500/20', dot: 'bg-slate-400' };
@@ -176,7 +177,7 @@ export default function Rooms() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-            {['All', 'Available', 'Occupied', 'Maintenance'].map(f => (
+            {['All', 'Available', 'Booked', 'Occupied', 'Maintenance'].map(f => (
               <button 
                 key={f} 
                 onClick={() => setFilter(f)}
@@ -382,7 +383,7 @@ export default function Rooms() {
           <div className="space-y-1.5">
             <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Status')}</label>
             <div className="flex gap-2">
-              {['available', 'occupied', 'maintenance'].map(s => (
+              {['available', 'booked', 'occupied', 'maintenance'].map(s => (
                 <button
                   key={s}
                   type="button"
