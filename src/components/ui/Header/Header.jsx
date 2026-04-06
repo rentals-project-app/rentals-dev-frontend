@@ -38,7 +38,7 @@ export default function Header() {
   const userRole = currentUser?.roles?.[0] || 'Member';
 
   return (
-    <header className="h-16 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between px-4 md:px-6 flex-shrink-0 sticky top-0 z-50 transition-colors">
+    <header className="h-16 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between px-4 md:px-6 flex-shrink-0 sticky top-0 z-50 transition-colors print:hidden">
       {/* Left – Title */}
       <div className="flex items-center gap-3">
         <h1 className="text-lg font-semibold text-slate-800 dark:text-white">{title}</h1>
@@ -59,10 +59,10 @@ export default function Header() {
         {/* Language Switcher */}
         <button 
           onClick={() => setLanguage(language === 'en' ? 'kh' : 'en')}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 transition-colors font-medium text-sm border border-slate-200 dark:border-slate-600"
+          className="flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-[10px]"
         >
-          <Globe size={16} className="text-blue-500" />
-          <span className="hidden xs:block">{language === 'en' ? 'EN' : 'KH'}</span>
+          <span className={`px-2.5 py-1 rounded-md transition-all ${language !== 'en' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}>KH</span>
+          <span className={`px-2.5 py-1 rounded-md transition-all ${language === 'en' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}>EN</span>
         </button>
 
         {/* Theme Switcher */}

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FileText, Download, Eye, Search, Filter, Plus, Edit2, Trash2, Calendar, User, Home, DollarSign } from 'lucide-react';
+import { FileText, Download, Eye, Search, Filter, Plus, Edit2, Trash2, Calendar, User, Home, DollarSign, Building2, Clock, Activity, ShieldAlert, CalendarDays, Wallet } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
@@ -21,6 +21,7 @@ export default function Contracts() {
   const [rooms, setRooms] = useState([]);
   const [users, setUsers] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [delItem, setDelItem] = useState(null);
   
   const [formData, setFormData] = useState({
     room_id: '',
@@ -143,8 +144,9 @@ export default function Contracts() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to terminate this tenancy? The room will be set back to available.')) return;
+  const handleDelete = async () => {
+    if (!delItem) return;
+    const id = delItem;
     try {
       const res = await fetch(`${config.API_BASE_URL}/tenancies/${id}`, {
         method: 'DELETE',
@@ -152,6 +154,7 @@ export default function Contracts() {
       });
       if (res.ok) {
         notify('Tenancy terminated', 'success');
+        setDelItem(null);
         fetchData();
       }
     } catch (err) {
@@ -167,7 +170,8 @@ export default function Contracts() {
   );
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-20 print:hidden">
+    <>
+      <div className="space-y-6 max-w-7xl mx-auto pb-20 print:hidden">
       <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700 p-8 transition-all">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
           <div>
@@ -234,31 +238,36 @@ export default function Contracts() {
                     {formatDateDDMMYY(c.end_date, language)}
                   </td>
                   <td className="py-6 px-4">
-                    <div className="font-black text-slate-800 dark:text-slate-200 text-lg tracking-tighter leading-none mb-1">
-                      ${Number(c.deposit).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    <div className="font-black text-blue-600 dark:text-blue-400 text-lg tracking-tighter leading-none mb-1">
+                      ${Number(Number(c.rent_price || 0) + Number(c.deposit || 0)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </div>
-                    <div className="text-[10px] font-black text-emerald-500 uppercase tracking-widest leading-none">Security Deposit</div>
+                    <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mt-1">
+                      Total Initial
+                    </div>
+                    <div className="text-[9px] font-medium text-slate-400 mt-0.5">
+                      (Rent: ${Number(c.rent_price || 0).toLocaleString()} + Dep: ${Number(c.deposit || 0).toLocaleString()})
+                    </div>
                   </td>
                   <td className="py-6 px-4"><StatusBadge status={c.status} /></td>
                   <td className="py-6 px-4 text-right">
-                    <div className="flex items-center justify-end gap-2 group-hover:translate-x-0 translate-x-4 opacity-0 group-hover:opacity-100 transition-all">
+                    <div className="flex items-center justify-end gap-1.5 group-hover:translate-x-0 translate-x-4 opacity-0 group-hover:opacity-100 transition-all">
                       <button 
                         onClick={() => handleOpenEdit(c)}
-                        className="p-3 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-2xl hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-colors shadow-sm" title="Edit Terms"
+                        className="p-1.5 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-md hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-colors" title="Edit Terms"
                       >
-                        <Edit2 size={18} />
+                        <Edit2 size={14} />
                       </button>
                       <button 
-                        onClick={() => handleDelete(c.id)}
-                        className="p-3 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-2xl hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors shadow-sm" title="Terminate"
+                        onClick={() => setDelItem(c.id)}
+                        className="p-1.5 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-md hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors" title="Terminate"
                       >
-                        <Trash2 size={18} />
+                        <Trash2 size={14} />
                       </button>
                       <button 
                         onClick={() => handleDownload(c)}
-                        className="p-3 bg-slate-900 text-white rounded-2xl hover:bg-slate-800 transition-colors shadow-xl shadow-black/10" title="Download Archive"
+                        className="p-1.5 bg-slate-900 text-white rounded-md hover:bg-slate-800 transition-colors" title="Download Archive"
                       >
-                        <Download size={18} />
+                        <Download size={14} />
                       </button>
                     </div>
                   </td>
@@ -272,173 +281,306 @@ export default function Contracts() {
       <Modal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
-        title={isEditMode ? 'Modify Lease Terms' : 'Register New Tenancy'}
+        title={isEditMode ? t('ModifyLeaseTerms') || 'Modify Lease Terms' : t('RegisterNewTenancy') || 'Register New Tenancy'}
+        size="max-w-4xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5"><Home size={12}/> Property Asset</label>
-              <select 
-                required
-                disabled={isEditMode}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all disabled:opacity-50"
-                value={formData.room_id}
-                onChange={e => setFormData({ ...formData, room_id: e.target.value })}
-              >
-                <option value="">Select Room</option>
-                {rooms.map(r => (
-                  <option key={r.id} value={r.id}>RM {r.room_number} - {r.building_name}</option>
-                ))}
-              </select>
+        <form onSubmit={handleSubmit} className="space-y-8 px-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+            {/* Property & Tenant */}
+            <div className="space-y-6">
+              <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+                <Building2 size={12} className="text-blue-500" /> Contract Parties
+              </label>
+              
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Property Asset</label>
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                      <Home size={18} />
+                    </div>
+                    <select 
+                      required
+                      disabled={isEditMode}
+                      className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none cursor-pointer disabled:opacity-50"
+                      value={formData.room_id}
+                      onChange={e => setFormData({ ...formData, room_id: e.target.value })}
+                    >
+                      <option value="">Select Room</option>
+                      {rooms.map(r => (
+                        <option key={r.id} value={r.id}>RM {r.room_number} - {r.building_name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Primary Resident</label>
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                      <User size={18} />
+                    </div>
+                    <select 
+                      required
+                      disabled={isEditMode}
+                      className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none cursor-pointer disabled:opacity-50"
+                      value={formData.tenant_id}
+                      onChange={e => setFormData({ ...formData, tenant_id: e.target.value })}
+                    >
+                      <option value="">Select Tenant</option>
+                      {users.map(u => (
+                        <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5"><User size={12}/> Primary Resident</label>
-              <select 
-                required
-                disabled={isEditMode}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all disabled:opacity-50"
-                value={formData.tenant_id}
-                onChange={e => setFormData({ ...formData, tenant_id: e.target.value })}
-              >
-                <option value="">Select Tenant</option>
-                {users.map(u => (
-                  <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
-                ))}
-              </select>
+
+            {/* Terms & Financials */}
+            <div className="space-y-6">
+              <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+                <CalendarDays size={12} className="text-blue-500" /> Lease & Standing
+              </label>
+
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Effective Date</label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-500 pointer-events-none">
+                        <Calendar size={16} />
+                      </div>
+                      <input 
+                        type="date"
+                        required
+                        className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-black"
+                        value={formData.start_date}
+                        onChange={e => setFormData({ ...formData, start_date: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Expiry Date</label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-rose-500 pointer-events-none">
+                        <Clock size={16} />
+                      </div>
+                      <input 
+                        type="date"
+                        required
+                        className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-black"
+                        value={formData.end_date}
+                        onChange={e => setFormData({ ...formData, end_date: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Collateral</label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500 pointer-events-none">
+                        <DollarSign size={18} />
+                      </div>
+                      <input 
+                        type="number"
+                        step="0.01"
+                        required
+                        className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-black"
+                        value={formData.deposit}
+                        onChange={e => setFormData({ ...formData, deposit: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Standing</label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-500 pointer-events-none">
+                        <Activity size={18} />
+                      </div>
+                      <select 
+                        required
+                        className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none cursor-pointer"
+                        value={formData.status}
+                        onChange={e => setFormData({ ...formData, status: e.target.value })}
+                      >
+                        <option value="active">Active</option>
+                        <option value="expired">Expired</option>
+                        <option value="terminated">Terminated</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5"><Calendar size={12}/> Effective Date</label>
-              <input 
-                type="date"
-                required
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                value={formData.start_date}
-                onChange={e => setFormData({ ...formData, start_date: e.target.value })}
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5"><Calendar size={12}/> Re-evaluation Date</label>
-              <input 
-                type="date"
-                required
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                value={formData.end_date}
-                onChange={e => setFormData({ ...formData, end_date: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5"><DollarSign size={12}/> Security Collateral</label>
-              <input 
-                type="number"
-                step="0.01"
-                required
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                value={formData.deposit}
-                onChange={e => setFormData({ ...formData, deposit: e.target.value })}
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-1.5">Current Standing</label>
-              <select 
-                required
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                value={formData.status}
-                onChange={e => setFormData({ ...formData, status: e.target.value })}
-              >
-                <option value="active">Active</option>
-                <option value="expired">Expired</option>
-                <option value="terminated">Terminated</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="pt-4">
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-700 flex gap-4">
+             <button 
+              type="button" 
+              onClick={() => setIsModalOpen(false)}
+              className="flex-1 py-4 text-sm font-black rounded-2xl bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-all font-bold"
+            >
+              {t('Cancel')}
+            </button>
             <button 
               type="submit"
               disabled={submitting}
-              className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black uppercase tracking-widest py-4 rounded-2xl shadow-xl shadow-black/10 transition-all active:scale-[0.98] disabled:opacity-50"
+              className="flex-[2] py-4 bg-slate-900 dark:bg-blue-600 dark:hover:bg-blue-700 hover:bg-slate-800 text-white font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-black/10 transition-all active:scale-[0.98] disabled:opacity-50"
             >
-              {submitting ? 'Archiving Terms...' : (isEditMode ? 'Commit Modifications' : 'Execute Agreement')}
+              {submitting ? 'Processing...' : (isEditMode ? 'Commit Terms' : 'Execute Agreement')}
             </button>
           </div>
         </form>
       </Modal>
 
+      {/* Delete Confirmation Modal */}
+      <Modal isOpen={!!delItem} onClose={() => setDelItem(null)} title={t('TerminateLease') || 'Terminate Lease'}>
+        <div className="text-center p-2">
+          <div className="w-20 h-20 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-6 text-rose-600 dark:text-rose-400 border-4 border-white dark:border-slate-800 shadow-xl">
+            <ShieldAlert size={40} />
+          </div>
+          <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">{t('TerminateLease') || 'Terminate Lease'}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-[280px] mx-auto font-medium">
+            Are you sure you want to terminate this tenancy? This action will set the room back to available immediately.
+          </p>
+          <div className="flex gap-3">
+            <button 
+              onClick={() => setDelItem(null)}
+              className="flex-1 py-4 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold rounded-2xl transition-all"
+            >
+              {t('Cancel')}
+            </button>
+            <button 
+              onClick={handleDelete}
+              className="flex-[1.5] py-4 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-xl shadow-rose-600/20 active:scale-95 transition-all"
+            >
+              {t('Terminate')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      </div>
+
       {/* Printable Contract Template */}
+      <style type="text/css" media="print">
+        {`@page { margin: 0; }`}
+      </style>
       {printableData && (
-        <div className="hidden print:block p-12 bg-white text-slate-900 font-serif leading-relaxed h-full min-h-screen">
-          <div className="flex justify-between items-start border-b-2 border-slate-900 pb-8 mb-12">
+        <div className="hidden print:block bg-white text-slate-950 font-serif leading-relaxed mx-auto" style={{ width: '210mm', minHeight: '297mm', padding: '12mm' }}>
+          
+          <div className="text-center mb-4 border-b-4 border-slate-900 pb-2">
+            <h1 className="text-2xl font-black mb-2 tracking-wide">កិច្ចសន្យាជួលផ្ទះល្វែង / បន្ទប់</h1>
+            <h2 className="text-xl font-bold uppercase tracking-widest text-slate-700">Residential Lease Agreement</h2>
+            <div className="mt-4 inline-block px-4 py-1 border border-slate-300 rounded-sm">
+                <p className="text-[10px] font-bold tracking-widest uppercase text-slate-500">Contract Ref: LC-{printableData.id.toString().padStart(4, '0')}</p>
+            </div>
+          </div>
+
+          <div className="space-y-4 text-sm">
+            {/* Parties */}
+            <div className="space-y-1.5">
+                <h3 className="font-bold underline decoration-2 underline-offset-4 text-[13px] uppercase">១. ភាគីនៃកិច្ចសន្យា (Parties to the Agreement)</h3>
+                
+                <div className="grid grid-cols-2 gap-4 pl-4">
+                    <div className="border p-2 rounded-sm border-slate-300 bg-slate-50">
+                        <h4 className="font-bold mb-1 uppercase text-[8px] tracking-widest text-slate-500">ភាគីក (Party A - Landlord)</h4>
+                        <p className="font-bold text-sm leading-none mb-0.5">RENTALS-DEV MANAGEMENT</p>
+                        <p className="italic text-slate-600 text-[9px]">Premium Property Management Co.</p>
+                        <p className="text-[9px] mt-1 leading-tight">Tel: 023 999 888<br/>Email: management@rentals.dev</p>
+                    </div>
+                    <div className="border p-2 rounded-sm border-slate-300">
+                        <h4 className="font-bold mb-1 uppercase text-[8px] tracking-widest text-slate-500">ភាគីខ (Party B - Tenant)</h4>
+                        <p className="font-bold text-sm leading-none mb-0.5">{printableData.tenant_name}</p>
+                        <p className="italic text-slate-600 text-[9px]">Resident / Lessee</p>
+                        <p className="text-[9px] mt-1 leading-tight">Tel: {printableData.tenant_phone || 'N/A'}<br/>Email: {printableData.tenant_email || 'N/A'}</p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Property */}
             <div>
-              <h1 className="text-4xl font-black tracking-tighter uppercase mb-1 underline decoration-4 decoration-blue-600">Lease Agreement</h1>
-              <p className="text-sm font-bold tracking-widest uppercase text-slate-500">Official Digital Record • #LC-{printableData.id.toString().padStart(4, '0')}</p>
+                <h3 className="font-bold underline decoration-2 underline-offset-4 text-base uppercase mb-3">២. គោលដៅជួល (Property Description)</h3>
+                <p className="pl-4 leading-relaxed">
+                    ភាគី(ក) យល់ព្រមឲ្យភាគី(ខ) ជួលបន្ទប់លេខ <span className="font-bold font-sans">RM {printableData.room_number}</span> 
+                    ស្ថិតនៅអគារ <span className="font-bold">"{printableData.building_name}"</span> ដើម្បីប្រើប្រាស់ជាកន្លែងស្នាក់នៅ។
+                    <br/><span className="italic text-slate-600 text-xs mt-1 block">Party A agrees to lease Room {printableData.room_number} located in building "{printableData.building_name}" to Party B for residential purposes.</span>
+                </p>
             </div>
-            <div className="text-right">
-              <div className="text-2xl font-black leading-none mb-1">RENTALS-DEV</div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Premium Property Management</div>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-12 mb-12">
+            {/* Terms & Financials */}
             <div>
-              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 mb-4">Resident Party</h2>
-              <div className="text-xl font-black mb-1">{printableData.tenant_name}</div>
-              <div className="text-sm text-slate-600 font-medium">{printableData.tenant_email}</div>
-              <div className="text-sm text-slate-600 font-medium">{printableData.tenant_phone}</div>
+                <h3 className="font-bold underline decoration-2 underline-offset-4 text-base uppercase mb-3">៣. រយៈពេលចាប់ផ្តើម និងតម្លៃ (Term & Payment)</h3>
+                <ul className="pl-4 space-y-3 list-disc list-inside">
+                    <li>
+                        <strong>រយៈពេលជួល (Lease Term):</strong> ចាប់ពីថ្ងៃទី (From) {formatDateShortYear(printableData.start_date, language)} 
+                        ដល់ថ្ងៃទី (To) {formatDateShortYear(printableData.end_date, language)}។
+                    </li>
+                    <li>
+                        <strong>តម្លៃជួលប្រចាំខែ (Monthly Rent):</strong> <span className="font-bold text-blue-700">${Number(printableData.rent_price || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span> / ខែ (per month)។
+                        <br/><span className="italic text-slate-600 text-xs ml-5">Party B agrees to pay a monthly rent of ${Number(printableData.rent_price || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}.</span>
+                    </li>
+                    <li>
+                        <strong>ប្រាក់កក់ (Security Deposit):</strong> ភាគី(ខ) ត្រូវកក់ប្រាក់ចំនួន <span className="font-bold text-emerald-700">${Number(printableData.deposit).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span> ជាមុន។
+                        <br/><span className="italic text-slate-600 text-xs ml-5">Party B agrees to pay a security deposit of ${Number(printableData.deposit).toLocaleString(undefined, { minimumFractionDigits: 2 })}.</span>
+                    </li>
+                    <li className="pt-2 mt-2 border-t border-slate-200 border-dashed">
+                        <strong>សរុបទឹកប្រាក់ត្រូវបង់ដំបូង (Total Initial Payment):</strong> <span className="font-bold text-rose-600 text-base">${Number(Number(printableData.rent_price || 0) + Number(printableData.deposit || 0)).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                        <br/><span className="italic text-slate-600 text-xs ml-5">Total amount to be paid upon signing (First month rent + Security deposit).</span>
+                    </li>
+                </ul>
+            </div>
+
+            {/* Terms */}
+            <div>
+                <h3 className="font-bold underline decoration-2 underline-offset-4 text-base uppercase mb-3">៤. លក្ខខណ្ឌផ្សេងៗ (Terms and Conditions)</h3>
+                <div className="pl-4 space-y-4">
+                    <div>
+                        <p>១. អ្នកជួលមិនត្រូវប្រើប្រាស់ទីតាំងនេះសម្រាប់សកម្មភាពខុសច្បាប់ឡើយ។</p>
+                        <p className="italic text-slate-600 text-xs">1. The tenant shall not use the premises for any illegal activities.</p>
+                    </div>
+                    <div>
+                        <p>២. ការថែទាំធម្មតា និងការសម្អាតបន្ទប់គឺជាការទទួលខុសត្រូវរបស់អ្នកជួល។</p>
+                        <p className="italic text-slate-600 text-xs">2. Regular maintenance and room cleaning are the responsibility of the tenant.</p>
+                    </div>
+                    <div>
+                        <p>៣. កិច្ចសន្យានេះត្រូវបានធ្វើឡើងជាទម្រង់ឌីជីថល និងមានសុពលភាពច្បាប់នៅពេលភាគីទាំងសងខាងបានចុះហត្ថលេខា។</p>
+                        <p className="italic text-slate-600 text-xs">3. This contract is executed digitally and is legally binding upon signature by both parties.</p>
+                    </div>
+                </div>
+            </div>
+
+          </div>
+
+          {/* Signatures */}
+          <div className="mt-8 pt-4 border-t-2 border-slate-900 grid grid-cols-2 gap-12 text-center break-inside-avoid">
+            <div>
+                <p className="font-bold mb-1">ភាគីក / Party A (Landlord)</p>
+                <div className="h-16 flex items-end justify-center border-b border-dashed border-slate-400 mx-8">
+                    <span className="font-serif text-3xl italic text-slate-300 opacity-50 block mb-2 uppercase">Official Seal</span>
+                </div>
+                <p className="mt-2 font-bold text-xs">RENTALS-DEV MANAGEMENT</p>
+                <p className="text-[10px] text-slate-500 uppercase mt-1">Date: .......................................</p>
             </div>
             <div>
-              <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 mb-4">Property Description</h2>
-              <div className="text-xl font-black mb-1 leading-none uppercase tracking-tighter text-blue-800">Room {printableData.room_number}</div>
-              <div className="text-sm text-slate-600 font-bold uppercase">{printableData.building_name}</div>
-              <div className="text-xs text-slate-500 italic mt-2">Designated residential unit within the property assets.</div>
+                <p className="font-bold mb-1">ភាគីខ / Party B (Tenant)</p>
+                <div className="h-16 flex items-end justify-center border-b border-dashed border-slate-400 mx-8">
+                </div>
+                <p className="mt-4 font-bold text-xs uppercase">{printableData.tenant_name}</p>
+                <p className="text-[10px] text-slate-500 uppercase mt-1">Date: .......................................</p>
             </div>
           </div>
 
-          <div className="bg-slate-50 p-8 rounded-3xl mb-12 border border-slate-100">
-            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 mb-6">Agreement Particulars</h2>
-            <div className="grid grid-cols-3 gap-8 text-left">
-              <div>
-                <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Commencement Date</div>
-                <div className="font-black text-lg">{formatDateShortYear(printableData.start_date, language)}</div>
-              </div>
-              <div>
-                <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Expiration Date</div>
-                <div className="font-black text-lg">{formatDateShortYear(printableData.end_date, language)}</div>
-              </div>
-              <div>
-                <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Security Collateral</div>
-                <div className="font-black text-lg text-emerald-600">${Number(printableData.deposit).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-6 mb-20 text-sm font-medium text-slate-700 leading-relaxed italic text-left">
-            <p>1. This agreement confirms the occupation of the specified premises by the resident party under the terms established by the property management.</p>
-            <p>2. The resident agrees to maintain the property in its current condition and adhere to all building regulations and safety protocols.</p>
-            <p>3. This digital document serves as a verified archive of the lease arrangement stored within the digital management system.</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-24 pt-12 text-left">
-            <div className="border-t border-slate-300 pt-4">
-              <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Authorized Signature (Management)</div>
-              <div className="mt-8 font-serif text-3xl italic text-slate-300 opacity-50">Authorized Digital Seal</div>
-            </div>
-            <div className="border-t border-slate-300 pt-4">
-              <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Resident Signature</div>
-              <div className="mt-8 h-8"></div>
-            </div>
-          </div>
-
-          <div className="mt-20 pt-10 text-[9px] font-bold text-slate-300 uppercase tracking-widest text-center">
-            Electronically Generated Document • No Physical Signature Required for Archival Purposes
+          <div className="mt-6 text-center">
+            <p className="text-[9px] text-slate-400 uppercase tracking-widest">
+                Print generated on {new Date().toLocaleDateString()} • Electronically verified
+            </p>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

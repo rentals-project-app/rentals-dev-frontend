@@ -1,4 +1,4 @@
-import { CalendarCheck, Search, Filter, MoreVertical, Check, X, User, Plus, Clock } from 'lucide-react';
+import { CalendarCheck, Search, Filter, MoreVertical, Check, X, User, Plus, Clock, Trash2, DoorOpen, Building2, Mail, Phone, Users, CalendarDays, Wallet } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import config from '../../../config/config';
@@ -17,6 +17,7 @@ export default function Bookings() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [delItem, setDelItem] = useState(null);
   const [rooms, setRooms] = useState([]);
   const [formData, setFormData] = useState({
     room_id: '',
@@ -111,6 +112,23 @@ export default function Bookings() {
     } catch (err) { console.error(err); notify(t('UpdateFailed'), 'error'); }
   };
 
+  const handleDeleteBooking = async () => {
+    if (!delItem) return;
+    try {
+      const res = await fetch(`${config.API_BASE_URL}/bookings/${delItem.id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (res.ok) {
+        notify(t('BookingDeleted') || 'Booking deleted.');
+        fetchData();
+        setDelItem(null);
+      } else {
+        notify(t('DeleteFailed') || 'Failed to delete booking', 'error');
+      }
+    } catch (err) { console.error(err); notify(t('DeleteFailed') || 'Failed to delete booking', 'error'); }
+  };
+
   const getStatusBadge = (status) => {
     const s = status.toLowerCase();
     switch(s) {
@@ -153,89 +171,144 @@ export default function Bookings() {
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
         title={t('AddBooking') || 'Add New Booking'}
+        size="max-w-4xl"
       >
-        <form onSubmit={handleAddBooking} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-black uppercase text-slate-400 tracking-widest">{t('Room') || 'Room'}</label>
-              <select 
-                required
-                className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                value={formData.room_id}
-                onChange={(e) => setFormData({...formData, room_id: e.target.value})}
-              >
-                <option value="">{t('SelectRoom') || 'Select Room'}</option>
-                {rooms.map(room => (
-                  <option key={room.id} value={room.id}>RM {room.room_number} - {room.building_name}</option>
-                ))}
-              </select>
+        <form onSubmit={handleAddBooking} className="space-y-8 px-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+            {/* Guest Information */}
+            <div className="space-y-6">
+              <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+                <User size={12} className="text-blue-500" /> Guest Details
+              </label>
+              
+              <div className="space-y-4">
+                <div className="relative group">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                    <User size={18} />
+                  </div>
+                  <input 
+                    type="text" 
+                    required
+                    placeholder={t('FullName') || "Guest Full Name"}
+                    className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold placeholder:font-medium"
+                    value={formData.guest_name}
+                    onChange={(e) => setFormData({...formData, guest_name: e.target.value})}
+                  />
+                </div>
+
+                <div className="relative group">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                    <Mail size={18} />
+                  </div>
+                  <input 
+                    type="email" 
+                    placeholder={t('Email') || "Email Address"}
+                    className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold placeholder:font-medium"
+                    value={formData.guest_email}
+                    onChange={(e) => setFormData({...formData, guest_email: e.target.value})}
+                  />
+                </div>
+
+                <div className="relative group">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                    <Phone size={18} />
+                  </div>
+                  <input 
+                    type="tel" 
+                    placeholder={t('Phone') || "Phone Number"}
+                    className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold placeholder:font-medium"
+                    value={formData.guest_phone}
+                    onChange={(e) => setFormData({...formData, guest_phone: e.target.value})}
+                  />
+                </div>
+              </div>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-black uppercase text-slate-400 tracking-widest">{t('CheckIn') || 'Check-in'}</label>
-              <input 
-                type="date" 
-                required
-                className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                value={formData.check_in_date}
-                onChange={(e) => setFormData({...formData, check_in_date: e.target.value})}
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-black uppercase text-slate-400 tracking-widest">{t('CheckOut') || 'Check-out'}</label>
-              <input 
-                type="date" 
-                required
-                className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                value={formData.check_out_date}
-                onChange={(e) => setFormData({...formData, check_out_date: e.target.value})}
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-black uppercase text-slate-400 tracking-widest">{t('Guests') || 'Guests'}</label>
-              <input 
-                type="number" 
-                min="1"
-                className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                value={formData.guests}
-                onChange={(e) => setFormData({...formData, guests: e.target.value})}
-              />
+
+            {/* Reservation Details */}
+            <div className="space-y-6">
+              <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+                <DoorOpen size={12} className="text-blue-500" /> Stay Information
+              </label>
+
+              <div className="space-y-4">
+                <div className="relative group">
+                   <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                    <Building2 size={18} />
+                  </div>
+                  <select 
+                    required
+                    className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none cursor-pointer"
+                    value={formData.room_id}
+                    onChange={(e) => setFormData({...formData, room_id: e.target.value})}
+                  >
+                    <option value="">{t('SelectRoom') || 'Select Room'}...</option>
+                    {rooms.map(room => (
+                      <option key={room.id} value={room.id}>RM {room.room_number} - {room.building_name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Check-in</label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-500 pointer-events-none">
+                        <CalendarDays size={16} />
+                      </div>
+                      <input 
+                        type="date" 
+                        required
+                        className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-black"
+                        value={formData.check_in_date}
+                        onChange={(e) => setFormData({...formData, check_in_date: e.target.value})}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Check-out</label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-rose-500 pointer-events-none">
+                        <Clock size={16} />
+                      </div>
+                      <input 
+                        type="date" 
+                        required
+                        className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-black"
+                        value={formData.check_out_date}
+                        onChange={(e) => setFormData({...formData, check_out_date: e.target.value})}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="relative group">
+                   <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                    <Users size={18} />
+                  </div>
+                  <input 
+                    type="number" 
+                    min="1"
+                    placeholder={t('Guests') || "Number of Guests"}
+                    className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
+                    value={formData.guests}
+                    onChange={(e) => setFormData({...formData, guests: e.target.value})}
+                  />
+                </div>
+              </div>
             </div>
           </div>
-          <div className="space-y-1">
-            <label className="text-xs font-black uppercase text-slate-400 tracking-widest">{t('FullName') || 'Guest Full Name'}</label>
-            <input 
-              type="text" 
-              required
-              placeholder="John Doe"
-              className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-              value={formData.guest_name}
-              onChange={(e) => setFormData({...formData, guest_name: e.target.value})}
-            />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-black uppercase text-slate-400 tracking-widest">{t('Email') || 'Email'}</label>
-              <input 
-                type="email" 
-                className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                value={formData.guest_email}
-                onChange={(e) => setFormData({...formData, guest_email: e.target.value})}
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-black uppercase text-slate-400 tracking-widest">{t('Phone') || 'Phone'}</label>
-              <input 
-                type="tel" 
-                className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                value={formData.guest_phone}
-                onChange={(e) => setFormData({...formData, guest_phone: e.target.value})}
-              />
-            </div>
-          </div>
-          <div className="pt-4">
+
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-700 flex gap-4">
+             <button 
+              type="button" 
+              onClick={() => setIsModalOpen(false)}
+              className="flex-1 py-4 text-sm font-black rounded-2xl bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-all font-bold"
+            >
+              {t('Cancel')}
+            </button>
             <button 
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-widest py-4 rounded-2xl shadow-lg shadow-blue-500/20 transition-all active:scale-[0.98]"
+              className="flex-[2] py-4 bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-blue-500/20 transition-all active:scale-[0.98]"
             >
               {t('CreateBooking') || 'Create Reservation'}
             </button>
@@ -281,29 +354,32 @@ export default function Bookings() {
                     <div className="flex justify-end items-center gap-2">
                       <button 
                         onClick={() => navigate(`/track/${booking.id}`)} 
-                        className="p-2 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-100 rounded-xl transition-all shadow-sm active:scale-90" 
+                        className="p-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-100 rounded-md transition-all shadow-sm active:scale-90" 
                         title={t('ViewTimeline')}
                       >
-                        <Clock size={18} />
+                        <Clock size={14} />
                       </button>
                       {booking.status === 'pending' && hasPermission('Booking.Update') && (
                         <>
-                          <button onClick={() => handleStatusChange(booking.id, 'Confirmed')} className="p-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 rounded-xl transition-all shadow-sm active:scale-90" title={t('Confirm')}>
-                            <Check size={18} />
+                          <button onClick={() => handleStatusChange(booking.id, 'Confirmed')} className="p-1 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 rounded-md transition-all shadow-sm active:scale-90" title={t('Confirm')}>
+                            <Check size={14} />
                           </button>
-                          <button onClick={() => handleStatusChange(booking.id, 'Cancelled')} className="p-2 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 rounded-xl transition-all shadow-sm active:scale-90" title={t('Cancel')}>
-                            <X size={18} />
+                          <button onClick={() => handleStatusChange(booking.id, 'Cancelled')} className="p-1 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 rounded-md transition-all shadow-sm active:scale-90" title={t('Cancel')}>
+                            <X size={14} />
                           </button>
                         </>
                       )}
                       {booking.status === 'confirmed' && hasPermission('Booking.Update') && (
-                        <button onClick={() => handleStatusChange(booking.id, 'Checked-in')} className="px-4 py-2 bg-blue-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-500/20 transition-all active:scale-95">
+                        <button onClick={() => handleStatusChange(booking.id, 'Checked-in')} className="px-3 py-1.5 bg-blue-600 text-white text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-blue-700 shadow-sm shadow-blue-500/20 transition-all active:scale-95">
                           {t('CheckIn')}
                         </button>
                       )}
-                      <button className="p-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl transition-colors">
-                        <MoreVertical size={18} />
-                      </button>
+                      {hasPermission('Booking.Remove') && (
+                         <button onClick={() => setDelItem(booking)} className="p-1 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 rounded-md transition-all shadow-sm active:scale-90" title={t('Delete') || 'Delete'}>
+                           <Trash2 size={14} />
+                         </button>
+                      )}
+
                     </div>
                   </td>
                 </tr>
@@ -315,6 +391,30 @@ export default function Bookings() {
           )}
         </div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      <Modal isOpen={!!delItem} onClose={() => setDelItem(null)} title={t('DeleteBooking') || 'Delete Booking'}>
+        <div className="text-center p-2">
+          <div className="w-20 h-20 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-6 text-rose-600 dark:text-rose-400 border-4 border-white dark:border-slate-800 shadow-xl">
+            <Trash2 size={40} />
+          </div>
+          <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">{t('DeleteBooking') || 'Delete Booking'}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-[280px] mx-auto font-medium">
+            {t('DeleteBookingConfirm') || 'Are you sure you want to delete this booking? This action cannot be undone.'}
+          </p>
+          <div className="flex gap-3">
+            <button onClick={() => setDelItem(null)}
+              className="flex-1 py-4 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-black rounded-2xl transition-all">
+              {t('Cancel')}
+            </button>
+            <button onClick={handleDeleteBooking}
+              className="flex-[1.5] py-4 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-xl shadow-rose-600/20 active:scale-95 transition-all">
+              {t('Delete')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
     </div>
   );
 }

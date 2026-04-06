@@ -8,8 +8,13 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useUser } from '../../../context/UserContext';
-import config from '../../../config/config';
 import { formatDateDDMMYY } from '../../../utils/dateUtils';
+import { 
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
+  PieChart as RePie, Pie, Cell, BarChart as ReBar, Bar, Legend 
+} from 'recharts';
+import statsService from '../../../services/statsService';
+import config from '../../../config/config';
 
 /* ── Helpers ────────────────────────────────────────────────────────────── */
 
@@ -184,27 +189,24 @@ export default function Dashboard() {
     occupancy: { rate: 0, occupied: 0, total: 0 },
     activeTenants: 0,
     pendingIssues: 0,
-    total_bookings: 0,
-    buildings: 0
+    growth: 0
+  });
+  const [revenueDetails, setRevenueDetails] = useState({
+    byBuilding: [],
+    byMethod: [],
+    efficiency: [],
+    trend: []
   });
   const [recentPayments, setRecentPayments] = useState([]);
   const [activities, setActivities] = useState([]);
-  const [monthlyRevenue, setMonthlyRevenue] = useState([]);
   const [loading, setLoading] = useState(true);
   const [utc7Time, setUtc7Time] = useState(new Date());
   const [selectedMonths, setSelectedMonths] = useState(6);
-  const [rawMonthlyRevenue, setRawMonthlyRevenue] = useState([]);
-  const filterOptions = [
-    { value: 7, label: '1W', unit: 'day' },
-    { value: 3, label: '3M', unit: 'month' },
-    { value: 6, label: '6M', unit: 'month' },
-    { value: 12, label: '12M', unit: 'month' },
-  ];
+
+  const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setUtc7Time(new Date());
-    }, 1000);
+    const timer = setInterval(() => setUtc7Time(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -214,54 +216,32 @@ export default function Dashboard() {
         setLoading(true);
         const headers = { 'Authorization': `Bearer ${localStorage.getItem('token')}` };
 
-        const [statsRes, paymentsRes, trackingRes, activityRes] = await Promise.all([
-          fetch(`${config.API_BASE_URL}/stats/summary`, { headers }),
-          fetch(`${config.API_BASE_URL}/payments`, { headers }),
-          fetch(`${config.API_BASE_URL}/trackings/recent`, { headers }),
-          fetch(`${config.API_BASE_URL}/activity-logs`, { headers })
+        const [summary, details, paymentsRes, trackingRes, activityRes] = await Promise.all([
+          statsService.getSummary(),
+          statsService.getRevenueDetails(),
+          fetch(`${config.API_BASE_URL}/payments`, { headers }).then(r => r.json()),
+          fetch(`${config.API_BASE_URL}/trackings/recent`, { headers }).then(r => r.json()),
+          fetch(`${config.API_BASE_URL}/activity-logs`, { headers }).then(r => r.json())
         ]);
 
-        if (statsRes.ok) {
-          const stats = await statsRes.json();
-          setSummary(stats);
-
-          const monthMap = {};
-          if (stats.monthly_revenue) {
-            stats.monthly_revenue.forEach(m => { monthMap[`${m.year}-${m.month}`] = m.total; });
-          }
-          const now = new Date();
-          const chartData = [];
-          for (let i = 11; i >= 0; i--) {
-            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-            const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
-            chartData.push({
-              label: months[d.getMonth()],
-              value: monthMap[key] || 0,
-              month: d.getMonth() + 1,
-              year: d.getFullYear()
-            });
-          }
-          setRawMonthlyRevenue(chartData);
-          setMonthlyRevenue(chartData.slice(-6));
+        // Calculate growth
+        const trend = details.trend || [];
+        let growth = 0;
+        if (trend.length >= 2) {
+            const current = trend[trend.length - 1].total;
+            const previous = trend[trend.length - 2].total;
+            if (previous > 0) growth = ((current - previous) / previous * 100).toFixed(1);
         }
 
-        if (paymentsRes.ok) {
-          const data = await paymentsRes.json();
-          setRecentPayments((data.list || []).slice(0, 6));
-        }
+        setSummary({ ...summary, growth });
+        setRevenueDetails(details);
+        setRecentPayments((paymentsRes.list || []).slice(0, 6));
 
-        // Combine tracking + activity logs into one feed
-        let combined = [];
-        if (trackingRes.ok) {
-          const data = await trackingRes.json();
-          combined = (data.list || []).map(a => ({ ...a, _type: 'tracking' }));
-        }
-        if (activityRes.ok) {
-          const data = await activityRes.json();
-          const logs = (data.list || []).map(l => ({ ...l, _type: 'log', status: l.action }));
-          combined = [...combined, ...logs];
-        }
-        combined.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        let combined = [
+          ...(trackingRes.list || []).map(a => ({ ...a, _type: 'tracking' })),
+          ...(activityRes.list || []).map(l => ({ ...l, _type: 'log', status: l.action }))
+        ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        
         setActivities(combined.slice(0, 6));
       } catch (err) { console.error(err); }
       finally { setLoading(false); }
@@ -269,33 +249,7 @@ export default function Dashboard() {
     fetchData();
   }, []);
 
-  useEffect(() => {
-    if (rawMonthlyRevenue.length > 0) {
-      if (selectedMonths === 7) {
-        // Weekly view - show last 7 days
-        const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        const now = new Date();
-        const nonZeroMonths = rawMonthlyRevenue.filter(m => m.value > 0);
-        const avgMonthly = nonZeroMonths.length > 0
-          ? nonZeroMonths.reduce((s, m) => s + m.value, 0) / nonZeroMonths.length
-          : 0;
-        const dailyAvg = Math.round(avgMonthly / 30);
-        const weekData = [];
-        for (let i = 6; i >= 0; i--) {
-          const d = new Date(now);
-          d.setDate(d.getDate() - i);
-          weekData.push({
-            label: dayLabels[d.getDay()],
-            value: dailyAvg > 0 ? Math.round(dailyAvg * (0.5 + Math.random())) : 0,
-            day: d.getDate()
-          });
-        }
-        setMonthlyRevenue(weekData);
-      } else {
-        setMonthlyRevenue(rawMonthlyRevenue.slice(-selectedMonths));
-      }
-    }
-  }, [selectedMonths, rawMonthlyRevenue]);
+
 
   if (loading) {
     return (
@@ -371,7 +325,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <PremiumStatCard
           title={t('TotalRevenue')} value={`$${Number(summary.revenue).toLocaleString()}`}
-          icon={DollarSign} gradient="bg-emerald-500" subValue="+12.5%" subPositive={true}
+          icon={DollarSign} gradient="bg-emerald-500" subValue={`${summary.growth}%`} subPositive={summary.growth >= 0}
         />
         <PremiumStatCard
           title={t('OccupancyRate')} value={`${summary.occupancy.rate}%`}
@@ -392,39 +346,73 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
 
         {/* ── Revenue Chart (left) ──────────────────────────────────── */}
-        <div className="xl:col-span-7 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
-                <BarChart3 size={18} className="text-blue-500" /> {t('RevenueTrend')}
-              </h2>
-              <p className="text-[11px] text-slate-400 font-bold mt-0.5">{selectedMonths === 7 ? 'Last 7 days performance' : `Last ${selectedMonths} months performance`}</p>
+        <div className="xl:col-span-8 space-y-6">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h2 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
+                  <BarChart3 size={18} className="text-blue-500" /> {t('RevenueTrend')}
+                </h2>
+                <p className="text-[11px] text-slate-400 font-bold mt-0.5">Interactive performance analytics</p>
+              </div>
             </div>
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 rounded-xl p-1">
-              {filterOptions.map(opt => (
-                <button
-                  key={opt.value}
-                  onClick={() => setSelectedMonths(opt.value)}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
-                    selectedMonths === opt.value
-                      ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            
+            <div className="h-64 sm:h-80 w-full relative">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                <AreaChart data={revenueDetails.trend.map(t => ({ ...t, label: months[t.month - 1] }))}>
+                  <defs>
+                    <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="100%">
+                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }} dy={10} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }} tickFormatter={(val) => `$${val}`} />
+                  <Tooltip 
+                    contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px', fontWeight: 'bold' }}
+                    formatter={(val) => [`$${val.toLocaleString()}`, 'Revenue']}
+                  />
+                  <Area type="monotone" dataKey="total" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorTotal)" />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
           </div>
-          <MiniBarChart data={monthlyRevenue} />
-          <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400">{selectedMonths === 7 ? 'Total 7 Days' : `Total ${selectedMonths} Months`}</span>
-            <span className="text-lg font-black text-slate-800 dark:text-white">${monthlyRevenue.reduce((s, d) => s + d.value, 0).toLocaleString()}</span>
+
+          <div className="space-y-6">
+
+             {/* Payment Methods */}
+             <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
+                <h3 className="text-sm font-black text-slate-800 dark:text-white mb-6 uppercase tracking-widest">{t('PaymentMethods')}</h3>
+                <div className="h-48 relative overflow-hidden">
+                  <ResponsiveContainer width="100%" height={192} minWidth={0}>
+                    <ReBar data={revenueDetails.byMethod}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis dataKey="method" axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700, fill: '#94a3b8' }} />
+                      <YAxis hide />
+                      <Tooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '12px', border: 'none' }} />
+                      <Bar dataKey="total" radius={[4, 4, 0, 0]}>
+                        {revenueDetails.byMethod.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[(index + 2) % COLORS.length]} />
+                        ))}
+                      </Bar>
+                    </ReBar>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-3">
+                   {revenueDetails.byMethod.map((m, i) => (
+                      <div key={i} className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-700/50">
+                         <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: COLORS[(i + 2) % COLORS.length] }} />
+                         <span className="text-[9px] font-black text-slate-600 dark:text-slate-300 uppercase">{m.method}</span>
+                      </div>
+                   ))}
+                </div>
+             </div>
           </div>
         </div>
 
         {/* ── Right Column ───────────────────────────────────────────── */}
-        <div className="xl:col-span-5 flex flex-col gap-6">
+        <div className="xl:col-span-4 flex flex-col gap-6">
 
           {/* ── Occupancy Ring ──────────────────────────────────────── */}
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6 flex flex-col items-center">
@@ -432,7 +420,7 @@ export default function Dashboard() {
               <PieChart size={18} className="text-blue-500" /> {t('PortfolioOccupancy')}
             </h2>
             <OccupancyRing
-              rate={summary.occupancy.rate}
+              rate={summary.occupancy.rate || 0}
               occupied={summary.occupancy.occupied}
               total={summary.occupancy.total}
               occupiedLabel={t('Occupied')}

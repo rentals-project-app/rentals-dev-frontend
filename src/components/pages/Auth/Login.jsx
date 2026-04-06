@@ -170,7 +170,7 @@ const Login = () => {
                     size="large"
                     text="continue_with"
                     shape="rectangular"
-                    width="100%"
+                    width="300"
                   />
                 </div>
               </div>

@@ -12,6 +12,7 @@ export default function QRScan() {
   const [search, setSearch] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
+  const [buildingFilter, setBuildingFilter] = useState(null);
 
   const fetchRooms = async () => {
     try {
@@ -35,12 +36,25 @@ export default function QRScan() {
   const simulateScan = async () => {
     setIsScanning(true);
     try {
-      const available = rooms.filter(r => r.status?.toLowerCase() === 'available');
-      const roomId = available.length > 0 ? available[0].id : (rooms[0]?.id || 1);
+      // Logic for simulation: 70% chance room, 30% chance building
+      const isBuilding = Math.random() > 0.7;
+      
       setTimeout(() => {
         setIsScanning(false);
         setShowScanner(false);
-        navigate(`/tenant/room/${roomId}`);
+        
+        if (isBuilding) {
+          // Find a building with a QR code in the rooms list
+          const buildingWithQR = rooms.find(r => r.building_qr_code)?.building_qr_code;
+          if (buildingWithQR) {
+            setBuildingFilter(buildingWithQR);
+            setSearch(''); // Clear search when scan building
+          }
+        } else {
+          const available = rooms.filter(r => r.status?.toLowerCase() === 'available');
+          const roomId = available.length > 0 ? available[0].id : (rooms[0]?.id || 1);
+          navigate(`/tenant/room/${roomId}`);
+        }
       }, 1500);
     } catch (err) {
       setIsScanning(false);
@@ -84,11 +98,15 @@ export default function QRScan() {
     }
   };
 
-  const filtered = rooms.filter(r =>
-    !search ||
-    r.room_number?.toLowerCase().includes(search.toLowerCase()) ||
-    r.building_name?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = rooms.filter(r => {
+    const matchesSearch = !search ||
+      r.room_number?.toLowerCase().includes(search.toLowerCase()) ||
+      r.building_name?.toLowerCase().includes(search.toLowerCase());
+    
+    const matchesBuilding = !buildingFilter || r.building_qr_code === buildingFilter;
+    
+    return matchesSearch && matchesBuilding;
+  });
 
   return (
     <div className="max-w-5xl mx-auto min-h-screen pb-10">
@@ -164,7 +182,6 @@ export default function QRScan() {
           </div>
         </div>
       )}
-
       {/* Search */}
       <div className="px-5 mt-5 animate-fade-in-up stagger-2">
         <div className="relative">
@@ -178,6 +195,26 @@ export default function QRScan() {
           />
         </div>
       </div>
+
+      {/* Active Filter */}
+      {buildingFilter && (
+        <div className="px-5 mt-4 animate-fade-in">
+          <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20 rounded-xl p-3 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+              <Sparkles size={16} />
+              <span className="text-xs font-bold uppercase tracking-wider">
+                Showing rooms for building: {rooms.find(r => r.building_qr_code === buildingFilter)?.building_name || buildingFilter}
+              </span>
+            </div>
+            <button 
+              onClick={() => setBuildingFilter(null)}
+              className="text-[10px] font-black text-blue-600 dark:text-blue-400 hover:underline uppercase tracking-widest"
+            >
+              Clear Filter
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Rooms Grid */}
       <div className="px-5 mt-5 animate-fade-in-up stagger-3">

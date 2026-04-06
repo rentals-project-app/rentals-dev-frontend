@@ -57,7 +57,7 @@ export default function ActivityLogs() {
       });
       if (res.ok) {
         setList(prev => prev.filter(l => l.id !== id));
-        notify('Activity log deleted');
+        notify(t('ActivityLogDeleted'));
       }
     } catch (err) {
       console.error(err);
@@ -73,7 +73,7 @@ export default function ActivityLogs() {
       });
       if (res.ok) {
         setList([]);
-        notify('All activity logs cleared');
+        notify(t('AllActivityLogsCleared'));
       }
     } catch (err) {
       console.error(err);
@@ -208,7 +208,7 @@ export default function ActivityLogs() {
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search activity..."
+                placeholder={t('SearchActivity')}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 w-52"
@@ -222,7 +222,7 @@ export default function ActivityLogs() {
             <button
               onClick={fetchData}
               className="p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-500 hover:text-blue-600 hover:border-blue-300 transition-colors"
-              title="Refresh"
+              title={t('Refresh')}
             >
               <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
             </button>
@@ -230,7 +230,7 @@ export default function ActivityLogs() {
               <button
                 onClick={handleClearAll}
                 className="p-2 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors"
-                title="Clear All"
+                title={t('ClearAll')}
               >
                 <Trash2 size={18} />
               </button>
@@ -242,7 +242,7 @@ export default function ActivityLogs() {
         {loading ? (
           <div className="py-20 text-center">
             <div className="w-10 h-10 border-3 border-blue-500/20 rounded-full animate-spin mx-auto mb-3" style={{ borderTopColor: '#3b82f6' }} />
-            <p className="text-sm text-slate-400 font-bold">Loading activities...</p>
+            <p className="text-sm text-slate-400 font-bold">{t('LoadingActivities')}</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-20 text-center">

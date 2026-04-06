@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { QrCode, Download, DoorOpen, Plus, Pencil, Trash2, Image as ImageIcon, X, Eye, MapPin, DollarSign, Layers, Bed } from 'lucide-react';
+import { QrCode, Download, DoorOpen, Plus, Pencil, Trash2, Image as ImageIcon, X, Eye, MapPin, DollarSign, Layers, Bed, Heart, Building2, Hash, Activity, ShieldCheck, Calendar } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import Modal from '../../ui/Modal/Modal';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
+import { useFavorites } from '../../../context/FavoritesContext';
 
 const emptyForm = { building_id: '', room_number: '', rent_price: '', deposit: '', floor: '', type: 'small', status: 'available' };
 
@@ -14,6 +15,7 @@ export default function Rooms() {
   const { t } = useLanguage();
   const { notify } = useNotification();
   const { hasPermission } = useUser();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [data, setData] = useState([]);
   const [buildings, setBuildings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -23,8 +25,8 @@ export default function Rooms() {
   const [delItem, setDelItem] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [filter, setFilter] = useState('All');
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(null);
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [previewUrls, setPreviewUrls] = useState([]);
 
   const fetchData = async () => {
     try {
@@ -56,8 +58,8 @@ export default function Rooms() {
   const openAdd = () => {
     setEditing(null);
     setForm(emptyForm);
-    setSelectedFile(null);
-    setPreviewUrl(null);
+    setSelectedFiles([]);
+    setPreviewUrls([]);
     setEditModal(true);
   };
 
@@ -71,10 +73,10 @@ export default function Rooms() {
       floor: room.floor,
       type: room.type,
       status: room.status,
-      image: room.image
+      cover_image: room.cover_image
     });
-    setSelectedFile(null);
-    setPreviewUrl(room.image ? `${config.IMAGE_BASE_URL}/${room.image}` : null);
+    setSelectedFiles([]);
+    setPreviewUrls(room.cover_image ? [{ url: `${config.IMAGE_BASE_URL}/${room.cover_image}`, isExisting: true }] : []);
     setEditModal(true);
   };
 
@@ -94,17 +96,30 @@ export default function Rooms() {
   };
 
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setSelectedFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
+    const files = Array.from(e.target.files);
+    if (files.length > 0) {
+      setSelectedFiles(prev => [...prev, ...files]);
+      const newPreviews = files.map(file => ({
+        url: URL.createObjectURL(file),
+        file: file,
+        isExisting: false
+      }));
+      setPreviewUrls(prev => [...prev, ...newPreviews]);
     }
   };
-
-  const removeImage = () => {
-    setSelectedFile(null);
-    setPreviewUrl(null);
-    setForm(f => ({ ...f, image: null }));
+  
+  const removeImage = (index) => {
+    const preview = previewUrls[index];
+    if (!preview.isExisting) {
+      // Find the file in selectedFiles and remove it
+      setSelectedFiles(prev => prev.filter(f => f !== preview.file));
+    }
+    setPreviewUrls(prev => prev.filter((_, i) => i !== index));
+    
+    // If it was the main image, handle it (simplified for now)
+    if (preview.isExisting) {
+      setForm(f => ({ ...f, cover_image: null }));
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -118,9 +133,10 @@ export default function Rooms() {
             formData.append(key, form[key]);
         }
     });
-    if (selectedFile) {
-      formData.append('image', selectedFile);
-    }
+
+    selectedFiles.forEach(file => {
+      formData.append('images', file);
+    });
 
     try {
       const res = await fetch(url, {
@@ -139,6 +155,28 @@ export default function Rooms() {
           notify(err.message || 'Error', 'error');
       }
     } catch (err) { console.error(err); notify('Connection failed', 'error'); }
+  };
+
+  const handleSetCover = async (imageName) => {
+    try {
+      const res = await fetch(`${config.API_BASE_URL}/rooms/${editing}/set-cover`, {
+        method: 'PUT',
+        headers: { 
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ image: imageName })
+      });
+      if (res.ok) {
+        setForm(f => ({ ...f, cover_image: imageName }));
+        // Also update local state to reflect change immediately in the list
+        setData(prev => prev.map(r => r.id === editing ? { ...r, cover_image: imageName } : r));
+        notify(t('CoverImageUpdated') || 'Main image updated');
+      } else {
+        const err = await res.json();
+        notify(err.message || 'Error', 'error');
+      }
+    } catch (err) { console.error(err); notify('Error updating cover', 'error'); }
   };
 
   const filteredData = data.filter(r => filter === 'All' || r.status.toLowerCase() === filter.toLowerCase());
@@ -225,8 +263,8 @@ export default function Rooms() {
               >
                 {/* Room Image */}
                 <div className="relative h-36 overflow-hidden">
-                  {room.image ? (
-                    <img src={`${config.IMAGE_BASE_URL}/${room.image}`} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  {room.cover_image ? (
+                    <img src={`${config.IMAGE_BASE_URL}/${room.cover_image}`} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-800 flex items-center justify-center text-slate-300 dark:text-slate-600">
                       <ImageIcon size={32} />
@@ -238,7 +276,18 @@ export default function Rooms() {
                       <span className={`text-[10px] font-bold capitalize ${statusConfig.text}`}>{room.status}</span>
                     </div>
                   </div>
-                  <div className="absolute top-3 right-3">
+
+                  {/* Favorite Toggle */}
+                  <div className="absolute top-3 right-3 scale-90 -translate-y-1 opacity-0 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                    <button 
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleFavorite(room.id); }}
+                      className={`w-9 h-9 rounded-xl backdrop-blur-md border border-white/20 flex items-center justify-center shadow-lg transition-all transform active:scale-90 ${isFavorite(room.id) ? 'bg-rose-500 text-white' : 'bg-white/20 text-white hover:bg-white/40'}`}
+                    >
+                      <Heart size={18} fill={isFavorite(room.id) ? "currentColor" : "none"} />
+                    </button>
+                  </div>
+
+                  <div className="absolute top-3 right-3 pointer-events-none group-hover:hidden transition-all">
                     <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase backdrop-blur-sm ${getTypeConfig(room.type)}`}>
                       {room.type || 'small'}
                     </span>
@@ -304,134 +353,184 @@ export default function Rooms() {
       )}
 
       {/* Edit Modal */}
-      <Modal isOpen={editModal} onClose={() => setEditModal(false)} title={editing ? t('EditRoom') : t('AddNewRoom')}>
+      <Modal 
+        isOpen={editModal} 
+        onClose={() => setEditModal(false)} 
+        title={editing ? t('EditRoom') : t('AddNewRoom')}
+        size="max-w-4xl"
+      >
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Buildings')}</label>
-            <select
-              required
-              value={form.building_id}
-              onChange={e => setForm(f => ({ ...f, building_id: e.target.value }))}
-              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
-            >
-              <option value="">{t('Buildings')}...</option>
-              {buildings.map(b => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </select>
-          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+            {/* Left Column: Room Basis */}
+            <div className="space-y-5">
+              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+                <DoorOpen size={12} className="text-blue-500" /> {t('RoomDetails') || 'Room Specifications'}
+              </label>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('RoomNumber')}</label>
-              <input
-                required
-                placeholder="e.g. 101"
-                value={form.room_number}
-                onChange={e => setForm(f => ({ ...f, room_number: e.target.value }))}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Amount')} / mo</label>
-              <input
-                required
-                type="number"
-                placeholder="Monthly price"
-                value={form.rent_price}
-                onChange={e => setForm(f => ({ ...f, rent_price: e.target.value }))}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Deposit') || 'Deposit'}</label>
-              <input
-                type="number"
-                placeholder="Security deposit"
-                value={form.deposit}
-                onChange={e => setForm(f => ({ ...f, deposit: e.target.value }))}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Floor') || 'Floor'}</label>
-              <input
-                type="number"
-                placeholder="e.g. 1"
-                value={form.floor}
-                onChange={e => setForm(f => ({ ...f, floor: e.target.value }))}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Type') || 'Type'}</label>
-              <select
-                value={form.type}
-                onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none"
-              >
-                <option value="small">{t('Small') || 'Small'}</option>
-                <option value="medium">{t('Medium') || 'Medium'}</option>
-                <option value="large">{t('Large') || 'Large'}</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Status')}</label>
-            <div className="flex gap-2">
-              {['available', 'booked', 'occupied', 'maintenance'].map(s => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setForm(f => ({ ...f, status: s }))}
-                  className={`flex-1 py-3 rounded-xl border font-bold text-xs uppercase tracking-wider transition-all ${form.status === s ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500 hover:border-blue-400'}`}
-                >
-                  {s.toUpperCase()}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('RoomImage') || 'Room Image'}</label>
-            <div className="relative group">
-              {previewUrl ? (
-                <div className="relative w-full h-40 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-sm transition-all group-hover:border-blue-400">
-                  <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
-                  <button 
-                    type="button" 
-                    onClick={removeImage}
-                    className="absolute top-2 right-2 p-1.5 bg-rose-600 text-white rounded-lg shadow-lg hover:bg-rose-700 transition-all transform hover:scale-110"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              ) : (
-                <label className="flex flex-col items-center justify-center w-full h-40 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-900 hover:border-blue-400 transition-all cursor-pointer group">
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700 text-slate-400 group-hover:text-blue-500 group-hover:scale-110 transition-all mb-3">
-                    <ImageIcon size={24} />
+              <div className="space-y-4">
+                <div className="relative group">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                    <Building2 size={18} />
                   </div>
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-all">
-                    {t('UploadImage') || 'Upload Room Photo'}
-                  </span>
-                  <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
-                </label>
-              )}
+                  <select
+                    required
+                    value={form.building_id}
+                    onChange={e => setForm(f => ({ ...f, building_id: e.target.value }))}
+                    className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none cursor-pointer"
+                  >
+                    <option value="">{t('SelectBuilding') || 'Select Building'}</option>
+                    {buildings.map(b => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors">
+                      <Hash size={18} />
+                    </div>
+                    <input
+                      required
+                      placeholder="Room #"
+                      value={form.room_number}
+                      onChange={e => setForm(f => ({ ...f, room_number: e.target.value }))}
+                      className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
+                    />
+                  </div>
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors">
+                      <Layers size={18} />
+                    </div>
+                    <input
+                      type="number"
+                      placeholder="Floor"
+                      value={form.floor}
+                      onChange={e => setForm(f => ({ ...f, floor: e.target.value }))}
+                      className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="relative group">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                    <Bed size={18} />
+                  </div>
+                  <select
+                    value={form.type}
+                    onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
+                    className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none cursor-pointer"
+                  >
+                    <option value="small">{t('Small') || 'Small Room'}</option>
+                    <option value="medium">{t('Medium') || 'Medium Room'}</option>
+                    <option value="large">{t('Large') || 'Large Room'}</option>
+                  </select>
+                </div>
+
+                <div className="space-y-3">
+                  <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+                    <ShieldCheck size={12} className="text-blue-500" /> Availability Status
+                  </label>
+                  <div className="flex gap-2">
+                    {['available', 'booked', 'occupied', 'maintenance'].map(s => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setForm(f => ({ ...f, status: s }))}
+                        className={`flex-1 py-3 rounded-xl border font-black text-[10px] uppercase tracking-wider transition-all ${form.status === s ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-slate-50/50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-500 hover:border-blue-400'}`}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Pricing & Images */}
+            <div className="space-y-5">
+              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+                <DollarSign size={12} className="text-blue-500" /> Financial Settings
+              </label>
+
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors">
+                      <DollarSign size={18} />
+                    </div>
+                    <input
+                      required
+                      type="number"
+                      placeholder="Rent / mo"
+                      value={form.rent_price}
+                      onChange={e => setForm(f => ({ ...f, rent_price: e.target.value }))}
+                      className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
+                    />
+                  </div>
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors">
+                      <ShieldCheck size={18} />
+                    </div>
+                    <input
+                      type="number"
+                      placeholder="Deposit"
+                      value={form.deposit}
+                      onChange={e => setForm(f => ({ ...f, deposit: e.target.value }))}
+                      className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <label className="text-[11px] font-bold text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+                    <ImageIcon size={12} className="text-blue-500" /> Property Gallery
+                  </label>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[160px] overflow-y-auto pr-1 custom-scrollbar">
+                    {previewUrls.map((preview, idx) => (
+                      <div key={idx} className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all group hover:border-blue-400 ${preview.url.includes(form.cover_image) ? 'border-blue-600 shadow-md scale-95' : 'border-slate-100 dark:border-slate-700'}`}>
+                        <img src={preview.url} alt="" className="w-full h-full object-cover" />
+                        <button 
+                          type="button" 
+                          onClick={() => removeImage(idx)}
+                          className="absolute top-1 right-1 p-1 bg-rose-600 text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X size={10} />
+                        </button>
+                        {preview.isExisting && (
+                          <button 
+                            type="button" 
+                            onClick={() => handleSetCover(preview.url.split('/').pop())}
+                            className={`absolute bottom-1 left-1 right-1 py-1 rounded bg-white/90 dark:bg-slate-800/90 text-[8px] font-black uppercase tracking-tighter ${preview.url.includes(form.cover_image) ? 'text-blue-600' : 'text-slate-400 opacity-0 group-hover:opacity-100'}`}
+                          >
+                            {preview.url.includes(form.cover_image) ? 'COVER' : 'SET COVER'}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <label className="flex flex-col items-center justify-center aspect-square rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/10 cursor-pointer transition-all">
+                      <Plus size={16} className="text-slate-400" />
+                      <input type="file" className="hidden" accept="image/*" multiple onChange={handleFileChange} />
+                    </label>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4">
-            <button type="button" onClick={() => setEditModal(false)}
-              className="px-6 py-3 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-700">
+            <button 
+              type="button" 
+              onClick={() => setEditModal(false)}
+              className="px-6 py-3 rounded-2xl text-sm font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors"
+            >
               {t('Cancel')}
             </button>
-            <button type="submit"
-              className="px-8 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm font-black hover:from-blue-500 hover:to-blue-400 shadow-xl shadow-blue-500/25 active:scale-95 transition-all">
-              {editing ? t('Update') : t('Create')}
+            <button 
+              type="submit"
+              className="px-10 py-3 rounded-2xl bg-blue-600 text-white text-sm font-black hover:bg-blue-700 shadow-xl shadow-blue-600/20 active:scale-95 transition-all"
+            >
+              {editing ? t('Update') : (t('AddRoom') || 'Create Room')}
             </button>
           </div>
         </form>

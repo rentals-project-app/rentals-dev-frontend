@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { UserPlus, Pencil, Trash2, Eye, EyeOff, Search, IdCard } from 'lucide-react';
+import { UserPlus, Pencil, Trash2, Eye, EyeOff, Search, IdCard, User, Mail, Lock, Phone, ShieldCheck, Activity, Calendar, MapPin, HeartPulse, UserCircle } from 'lucide-react';
 import Modal from '../../ui/Modal/Modal';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { formatDateDDMMYY } from '../../../utils/dateUtils';
@@ -29,22 +29,32 @@ const StatusBadge = ({ status }) => {
   return <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${map[status] || 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'}`}>{status}</span>;
 };
 
-const inputCls = 'w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition';
-const Field = ({ label, required, hint, children, ...props }) => (
-  <div>
-    <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-      {label} {required && '*'} {hint && <span className="text-slate-400">{hint}</span>}
+const inputCls = 'w-full pl-12 pr-4 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-bold placeholder:font-medium';
+const Field = ({ label, icon: Icon, required, hint, children, ...props }) => (
+  <div className="space-y-2">
+    <label className="block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">
+      {label} {required && '*'} {hint && <span className="text-slate-400/60 lowercase italic">({hint})</span>}
     </label>
-    {children || <input required={required} className={inputCls} {...props} />}
+    <div className="relative group">
+      {Icon && (
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+          <Icon size={18} />
+        </div>
+      )}
+      {children || <input required={required} className={inputCls} {...props} />}
+    </div>
   </div>
 );
 
-const FormActions = ({ saving, text, cancel, color="blue" }) => (
-  <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-700 mt-2">
-    <button type="button" onClick={cancel} className="px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition">Cancel</button>
-    <button type="submit" disabled={saving} className={`px-4 py-2 text-sm rounded-xl bg-${color}-600 hover:bg-${color}-700 disabled:opacity-60 text-white font-medium shadow-sm transition`}>{saving ? 'Saving...' : text}</button>
-  </div>
-);
+const FormActions = ({ saving, text, cancel, color="blue" }) => {
+  const { t } = useLanguage();
+  return (
+    <div className="flex justify-end gap-3 pt-6 border-t border-slate-100 dark:border-slate-700">
+      <button type="button" onClick={cancel} className="px-6 py-3 text-sm font-bold rounded-2xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">{t('Cancel')}</button>
+      <button type="submit" disabled={saving} className={`px-10 py-3 text-sm rounded-2xl bg-${color}-600 hover:bg-${color}-700 disabled:opacity-60 text-white font-black shadow-xl shadow-${color}-600/20 active:scale-95 transition-all`}>{saving ? t('Saving') : text}</button>
+    </div>
+  );
+};
 
 const BLANK_USER = { name: '', email: '', password: '', phone: '', status: 'active', address: '', id_card: '', emergency_contact: '', gender: 'other', date_of_birth: '', preview_url: '', avatar: null, roles: [] };
 
@@ -150,7 +160,7 @@ export default function Users() {
       close();
       fetchUsers();
     }
-    catch { notify('Failed to delete user.', 'error'); }
+    catch { notify(t('FailedToDeleteUser'), 'error'); }
   };
 
   const filtered = users.filter(u => `${u.name} ${u.email} ${u.id_card}`.toLowerCase().includes(search.toLowerCase()));
@@ -204,9 +214,7 @@ export default function Users() {
                     <td className="py-3 px-3 text-right text-slate-400">
                       <div className="inline-flex gap-1">
                         <button onClick={() => openAppModal('view', u)} title={t('ViewProfile')} className="p-1.5 rounded-lg text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition"><Eye size={15} /></button>
-                        {hasPermission('Users.Update') && (
-                          <button onClick={() => openAppModal('profile', u)} title={t('EditProfile')} className="p-1.5 rounded-lg text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 transition"><IdCard size={15} /></button>
-                        )}
+
                         {hasPermission('Users.Update') && (
                           <button onClick={() => openAppModal('edit', u)} title={t('EditUser')} className="p-1.5 rounded-lg text-blue-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition"><Pencil size={15} /></button>
                         )}
@@ -223,65 +231,127 @@ export default function Users() {
         )}
       </div>
 
-      <Modal isOpen={modal === 'view'} onClose={close} title={t('ViewProfile')}>
+      <Modal isOpen={modal === 'view'} onClose={close} title={t('ViewProfile')} size="max-w-4xl">
         {activeUser && (
-          <div className="space-y-6 max-h-[70vh] overflow-y-auto px-1">
-            <div className="flex items-center gap-4 border-b border-slate-100 dark:border-slate-700 pb-4">
-              <Avatar name={activeUser.name} url={activeUser.avatar_url ? `${config.IMAGE_BASE_URL}/${activeUser.avatar_url}` : null} size="w-16 h-16" text="text-xl" />
-              <div>
-                <h3 className="text-lg font-bold text-slate-800 dark:text-white">{activeUser.name}</h3>
-                <p className="text-sm text-slate-500">{activeUser.email}</p>
-                <div className="flex gap-2 mt-1.5 items-center">
+          <div className="space-y-8 px-1">
+            <div className="flex flex-col md:flex-row md:items-center gap-6 p-6 bg-slate-50 dark:bg-slate-900/50 rounded-[2rem] border border-slate-100 dark:border-slate-700">
+              <Avatar name={activeUser.name} url={activeUser.avatar_url ? `${config.IMAGE_BASE_URL}/${activeUser.avatar_url}` : null} size="w-20 h-20" text="text-2xl" />
+              <div className="flex-1">
+                <div className="flex items-center gap-3">
+                  <h3 className="text-2xl font-black text-slate-800 dark:text-white">{activeUser.name}</h3>
                   <StatusBadge status={activeUser.status} />
+                </div>
+                <p className="text-sm font-bold text-slate-500 mt-1 flex items-center gap-2"><Mail size={14} className="text-blue-500" /> {activeUser.email}</p>
+                <div className="flex flex-wrap gap-2 mt-3">
                   {(activeUser.roles ? activeUser.roles.split(',') : []).map(rId => {
                     const r = rolesList.find(rl => rl.id == rId);
-                    return r ? <span key={rId} className="text-[10px] bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400 px-1.5 py-0.5 rounded shadow-sm uppercase font-bold">{r.name}</span> : null;
+                    return r ? <span key={rId} className="text-[10px] bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400 px-2 py-1 rounded-lg uppercase font-black tracking-wider">{r.name}</span> : null;
                   })}
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
-              {[ ['Phone', activeUser.phone], ['IdCard', activeUser.id_card], ['Gender', activeUser.gender ? t(`Gender${activeUser.gender.charAt(0).toUpperCase() + activeUser.gender.slice(1)}`) : ''], ['DateOfBirth', activeUser.date_of_birth ? formatDateDDMMYY(activeUser.date_of_birth, language) : ''] ].map(([l, v]) => (
-                <div key={l}><p className="text-slate-400 text-xs mb-1">{t(l)}</p><p className="font-medium dark:text-slate-200">{v || '–'}</p></div>
-              ))}
-              <div className="col-span-2"><p className="text-slate-400 text-xs mb-1">{t('Address')}</p><p className="font-medium dark:text-slate-200 whitespace-pre-wrap">{activeUser.address || '–'}</p></div>
-              <div className="col-span-2"><p className="text-slate-400 text-xs mb-1">{t('EmergencyContact')}</p><p className="font-medium dark:text-slate-200">{activeUser.emergency_contact || '–'}</p></div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Core Info */}
+              <div className="space-y-6">
+                <h4 className="text-[11px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-2">
+                  <User size={12} className="text-blue-500" /> Personal Details
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[ 
+                    ['Phone', activeUser.phone, Phone], 
+                    ['IdCard', activeUser.id_card, IdCard], 
+                    ['Gender', activeUser.gender ? t(`Gender${activeUser.gender.charAt(0).toUpperCase() + activeUser.gender.slice(1)}`) : '', UserCircle], 
+                    ['DateOfBirth', activeUser.date_of_birth ? formatDateDDMMYY(activeUser.date_of_birth, language) : '', Calendar] 
+                  ].map(([l, v, Icon]) => (
+                    <div key={l} className="p-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700">
+                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5"><Icon size={10} /> {t(l)}</p>
+                      <p className="text-sm font-black text-slate-800 dark:text-slate-200">{v || '–'}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Extended Info */}
+              <div className="space-y-6">
+                 <h4 className="text-[11px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-2">
+                  <HeartPulse size={12} className="text-rose-500" /> Additional Context
+                </h4>
+                <div className="space-y-4">
+                  <div className="p-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5"><MapPin size={10} /> {t('Address')}</p>
+                    <p className="text-sm font-bold text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{activeUser.address || '–'}</p>
+                  </div>
+                  <div className="p-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5"><Phone size={10} /> {t('EmergencyContact')}</p>
+                    <p className="text-sm font-bold text-slate-600 dark:text-slate-300">{activeUser.emergency_contact || '–'}</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         )}
       </Modal>
 
-      <Modal isOpen={modal === 'add' || modal === 'edit'} onClose={close} title={modal === 'add' ? t('AddNewUser') : t('EditUser')}>
-        <form onSubmit={e => handleSave(e, false)} className="space-y-4 px-1">
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t('FullName')} required value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder="John Doe" />
-            <Field label={t('Email')} required type="email" value={form.email} onChange={e=>setForm(f=>({...f,email:e.target.value}))} placeholder="john@example.com" />
-            {modal === 'add' && (
-              <Field label={t('Password')} required={modal==='add'} hint={modal==='add'?'':t('PasswordHint')}>
-                <div className="relative">
-                  <input required={modal==='add'} type={showPw?'text':'password'} value={form.password} onChange={e=>setForm(f=>({...f,password:e.target.value}))} className={`${inputCls} pr-10`} placeholder="••••••••" />
-                  <button type="button" onClick={()=>setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{showPw?<EyeOff size={15}/>:<Eye size={15}/>}</button>
+      <Modal isOpen={modal === 'add' || modal === 'edit'} onClose={close} title={modal === 'add' ? t('AddNewUser') : t('EditUser')} size="max-w-4xl">
+        <form onSubmit={e => handleSave(e, false)} className="space-y-8 px-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+            {/* Identity Column */}
+            <div className="space-y-6">
+              <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+                <User size={12} className="text-blue-500" /> Account Security
+              </label>
+              
+              <div className="space-y-4">
+                <Field label={t('FullName')} icon={User} required value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder={t('EnterFullName')} />
+                <Field label={t('Email')} icon={Mail} required type="email" value={form.email} onChange={e=>setForm(f=>({...f,email:e.target.value}))} placeholder={t('ExampleEmail')} />
+                
+                {modal === 'add' && (
+                  <Field label={t('Password')} icon={Lock} required={modal==='add'} hint={modal==='add'?'':t('PasswordHint')}>
+                    <div className="relative group">
+                      <input required={modal==='add'} type={showPw?'text':'password'} value={form.password} onChange={e=>setForm(f=>({...f,password:e.target.value}))} className={`${inputCls} pr-12`} placeholder="••••••••" />
+                      <button type="button" onClick={()=>setShowPw(!showPw)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-500 transition-colors">{showPw?<EyeOff size={18}/>:<Eye size={18}/>}</button>
+                    </div>
+                  </Field>
+                )}
+                
+                <Field label={t('Phone')} icon={Phone} value={form.phone} onChange={e=>setForm(f=>({...f,phone:e.target.value}))} placeholder="555-0100" />
+              </div>
+            </div>
+
+            {/* Profile Column */}
+            <div className="space-y-6">
+              <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+                <ShieldCheck size={12} className="text-blue-500" /> Access & Roles
+              </label>
+
+              <div className="space-y-4">
+                <Field label={t('Status')} icon={Activity}>
+                  <select value={form.status} onChange={e=>setForm(f=>({...f,status:e.target.value}))} className={`${inputCls} appearance-none cursor-pointer`}><option value="active">{t('StatusActive')}</option><option value="inactive">{t('StatusInactive')}</option><option value="banned">{t('StatusBanned')}</option></select>
+                </Field>
+                
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('AssignRoles')}</label>
+                  <div className="flex flex-wrap gap-2">
+                    {rolesList.map(role => (
+                      <label key={role.id} className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 cursor-pointer transition-all ${form.roles.includes(role.id) ? 'bg-blue-50 border-blue-600 text-blue-600 dark:bg-blue-900/20 dark:border-blue-500 dark:text-blue-400' : 'bg-slate-50 border-slate-100 text-slate-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-400'}`}>
+                        <input type="checkbox" className="hidden" checked={form.roles.includes(role.id)} onChange={e => {
+                          const roles = e.target.checked ? [...form.roles, role.id] : form.roles.filter(id => id !== role.id);
+                          setForm(f => ({ ...f, roles }));
+                        }} />
+                        <ShieldCheck size={14} className={form.roles.includes(role.id) ? 'text-blue-600' : 'text-slate-300'} />
+                        <span className="text-xs font-black uppercase tracking-wider">{role.name}</span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
-              </Field>
-            )}
-            <Field label={t('Phone')} value={form.phone} onChange={e=>setForm(f=>({...f,phone:e.target.value}))} placeholder="555-0100" />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t('Status')}>
-              <select value={form.status} onChange={e=>setForm(f=>({...f,status:e.target.value}))} className={inputCls}><option value="active">{t('StatusActive')}</option><option value="inactive">{t('StatusInactive')}</option><option value="banned">{t('StatusBanned')}</option></select>
-            </Field>
-            <div>
-              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">{t('AssignRoles')}</label>
-              <div className="flex flex-wrap gap-2">
-                {rolesList.map(role => (
-                  <label key={role.id} className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-all ${form.roles.includes(role.id) ? 'bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-400' : 'bg-slate-50 border-slate-100 text-slate-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-400'}`}>
-                    <input type="checkbox" className="hidden" checked={form.roles.includes(role.id)} onChange={e => {
-                      const roles = e.target.checked ? [...form.roles, role.id] : form.roles.filter(id => id !== role.id);
-                      setForm(f => ({ ...f, roles }));
-                    }} />
-                    <span className="text-xs font-semibold uppercase">{role.name}</span>
-                  </label>
-                ))}
+
+                <div className="grid grid-cols-2 gap-4 pt-2">
+                   <Field label={t('Gender')} icon={UserCircle}>
+                    <select value={form.gender} onChange={e=>setForm(f=>({...f,gender:e.target.value}))} className={`${inputCls} appearance-none cursor-pointer`}><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
+                  </Field>
+                  <Field label={t('DOB')} icon={Calendar} type="date" value={form.date_of_birth} onChange={e=>setForm(f=>({...f,date_of_birth:e.target.value}))} />
+                </div>
               </div>
             </div>
           </div>
@@ -289,45 +359,28 @@ export default function Users() {
         </form>
       </Modal>
 
-      <Modal isOpen={modal === 'profile'} onClose={close} title={t('EditProfile')}>
-        <form onSubmit={e => handleSave(e, true)} className="space-y-4 px-1">
-          <div className="flex items-center gap-4 py-2 mb-2">
-            <Avatar name={activeUser?.name} url={form.preview_url || (activeUser?.avatar_url ? `${config.IMAGE_BASE_URL}/${activeUser.avatar_url}` : null)} size="w-16 h-16" text="text-xl" />
-            <div>
-              <label className="inline-block text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 px-3 py-1.5 rounded-lg cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition">
-                Upload Avatar
-                <input type="file" accept="image/*" className="hidden" onChange={e => {
-                  const file = e.target.files[0];
-                  if (file) {
-                    if (form.preview_url) URL.revokeObjectURL(form.preview_url);
-                    setForm(f => ({ ...f, avatar: file, preview_url: URL.createObjectURL(file) }));
-                  }
-                }} />
-              </label>
-              <p className="text-xs text-slate-400 mt-1">JPG, PNG or WEBP (Max 5MB)</p>
-            </div>
-          </div>
-
-          <Field label={t('Address')}><textarea value={form.address} onChange={e=>setForm(f=>({...f,address:e.target.value}))} className={inputCls} rows={2} placeholder="123 Main St" /></Field>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t('IdCard')} value={form.id_card} onChange={e=>setForm(f=>({...f,id_card:e.target.value}))} placeholder="ID12345678" />
-            <Field label={t('DateOfBirth')} type="date" value={form.date_of_birth} onChange={e=>setForm(f=>({...f,date_of_birth:e.target.value}))} />
-            <Field label={t('Gender')}>
-              <select value={form.gender} onChange={e=>setForm(f=>({...f,gender:e.target.value}))} className={inputCls}><option value="male">{t('GenderMale')}</option><option value="female">{t('GenderFemale')}</option><option value="other">{t('GenderOther')}</option></select>
-            </Field>
-            <Field label={t('EmergencyContact')} value={form.emergency_contact} onChange={e=>setForm(f=>({...f,emergency_contact:e.target.value}))} placeholder="555-0999" />
-          </div>
-          <FormActions saving={saving} cancel={close} text={t('SaveChanges')} color="amber" />
-        </form>
-      </Modal>
-
       <Modal isOpen={modal === 'delete'} onClose={close} title={t('DeleteUser')}>
-        <div className="text-center">
-          <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-3"><Trash2 size={22} className="text-rose-600 dark:text-rose-400" /></div>
-          <p className="text-sm text-slate-500 mb-5">{t('DeleteUserConfirm')}</p>
-          <div className="flex gap-2 justify-center">
-            <button onClick={close} className="px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">Cancel</button>
-            <button onClick={handleDelete} className="px-4 py-2 text-sm rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium shadow-sm">{t('Delete')}</button>
+        <div className="text-center p-2">
+          <div className="w-20 h-20 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-6 text-rose-600 dark:text-rose-400 border-4 border-white dark:border-slate-800 shadow-xl">
+            <Trash2 size={40} />
+          </div>
+          <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">{t('DeleteUser')}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-[280px] mx-auto font-medium">
+            {t('DeleteUserConfirm')}
+          </p>
+          <div className="flex gap-3">
+            <button 
+              onClick={close} 
+              className="flex-1 py-4 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold rounded-2xl transition-all"
+            >
+              Cancel
+            </button>
+            <button 
+              onClick={handleDelete} 
+              className="flex-[1.5] py-4 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-xl shadow-rose-600/20 active:scale-95 transition-all"
+            >
+              {t('Delete')}
+            </button>
           </div>
         </div>
       </Modal>

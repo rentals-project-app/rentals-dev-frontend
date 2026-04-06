@@ -8,6 +8,7 @@ import {
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
+import logo from '../../../assets/logo.png';
 
 const navItems = [
   { to: '/dashboard',       labelKey: 'Dashboard',      Icon: LayoutDashboard, permKey: 'Dashboard.View' },
@@ -19,8 +20,8 @@ const navItems = [
   { to: '/invoices',        labelKey: 'Invoices',       Icon: Receipt,         permKey: 'Invoice.View' },
   { to: '/contracts',       labelKey: 'Contracts',      Icon: FileText,        permKey: 'Contract.View' },
   { to: '/maintenance',     labelKey: 'Maintenance',    Icon: Wrench,          permKey: 'Maintenance.View' },
-  // { to: '/scan',            labelKey: 'Scan',           Icon: QrCode,          permKey: 'Scan.View' },
-  // { to: '/track',           labelKey: 'Track',          Icon: Activity,        permKey: 'Track.View' },
+  { to: '/scan',            labelKey: 'Scan',           Icon: QrCode,          permKey: 'Scan.View' },
+  { to: '/track',           labelKey: 'Track',          Icon: Activity,        permKey: 'Track.View' },
   { to: '/notifications',   labelKey: 'Notifications',  Icon: Bell,            permKey: 'Notifications.View' },
   {
     isGroup: true,
@@ -28,6 +29,7 @@ const navItems = [
     Icon: ShieldCheck,
     items: [
       { to: '/tenants',     labelKey: 'Tenants',     Icon: Users,       permKey: 'Tenants.View' },
+      { to: '/owners',      labelKey: 'PropertyOwners', Icon: Users,    permKey: 'Users.View' },
       { to: '/users',       labelKey: 'Users',       Icon: UserCog,     permKey: 'Users.View' },
       { to: '/roles',       labelKey: 'Roles',       Icon: ShieldCheck, permKey: 'Roles.View' },
       { to: '/permissions', labelKey: 'Permissions', Icon: KeyRound,    permKey: 'Permissions.View' },
@@ -105,12 +107,12 @@ function SidebarPanel({ onClose, isMobile }) {
     <div className="flex flex-col h-full">
 
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-4 border-b border-slate-100 dark:border-slate-700 flex-shrink-0">
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center flex-shrink-0">
-            <Building2 size={16} className="text-white" />
+      <div className="flex items-center justify-between px-4 py-5 border-b border-slate-100 dark:border-slate-700 flex-shrink-0">
+        <div className="flex items-center gap-3 overflow-hidden group hover:opacity-90 transition-opacity">
+          <div className="w-14 h-14 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 flex items-center justify-center flex-shrink-0 shadow-premium-lg overflow-hidden transform group-hover:scale-105 transition-transform">
+            <img src={logo} alt="Rentals Logo" className="w-full h-full object-contain p-1.5" />
           </div>
-          <span className="font-bold text-slate-800 dark:text-white text-lg whitespace-nowrap">{t('AppName')}</span>
+          <span className="font-black text-slate-800 dark:text-white text-2xl tracking-tighter">Rentals</span>
         </div>
 
         {isMobile && (
@@ -172,7 +174,7 @@ export default function Sidebar() {
 
   return (
     <>
-      <aside className="hidden lg:flex lg:flex-col w-64 bg-white dark:bg-slate-800 border-r border-slate-100 dark:border-slate-700 h-screen overflow-hidden flex-shrink-0">
+      <aside className="hidden lg:flex lg:flex-col w-64 bg-white dark:bg-slate-800 border-r border-slate-100 dark:border-slate-700 h-screen overflow-hidden flex-shrink-0 print:hidden">
         <SidebarPanel
           onClose={null}
           isMobile={false}
@@ -194,7 +196,7 @@ export default function Sidebar() {
 
       <button
         onClick={() => setMobileOpen(true)}
-        className="lg:hidden fixed top-4 left-4 z-40 p-2 bg-white dark:bg-slate-800 rounded-lg shadow border border-slate-200 dark:border-slate-700"
+        className="lg:hidden fixed top-4 left-4 z-40 p-2 bg-white dark:bg-slate-800 rounded-lg shadow border border-slate-200 dark:border-slate-700 print:hidden"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-600 dark:text-slate-200">
           <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />

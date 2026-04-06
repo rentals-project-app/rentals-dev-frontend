@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   ChevronLeft, 
@@ -13,21 +13,27 @@ import {
   Zap,
   CreditCard,
   Image as ImageIcon,
-  CalendarPlus
+  CalendarPlus,
+  Heart,
+  Eye
 } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
+import { useFavorites } from '../../../context/FavoritesContext';
 
 export default function RoomDetail() {
   const { id } = useParams();
   const { t, language } = useLanguage();
   const { notify } = useNotification();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const navigate = useNavigate();
   const [room, setRoom] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const hasIncrementedView = useRef(false);
 
   useEffect(() => {
     const fetchRoom = async () => {
@@ -50,7 +56,29 @@ export default function RoomDetail() {
       }
     };
     fetchRoom();
+  }, [id, navigate, notify]);
+
+  // Increment view once per visit
+  useEffect(() => {
+    if (id && !hasIncrementedView.current) {
+        hasIncrementedView.current = true;
+        fetch(`${config.API_BASE_URL}/rooms/${id}/view`, { 
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        }).catch(err => console.error('Failed to increment view:', err));
+    }
   }, [id]);
+
+  // Auto-switch room images
+  useEffect(() => {
+    if (!room || !room.images || room.images.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setActiveImageIndex((prev) => (prev + 1) % room.images.length);
+    }, 5000); // Switch every 5 seconds
+
+    return () => clearInterval(interval);
+  }, [room, room?.images?.length]);
 
   if (loading) {
     return (
@@ -91,63 +119,142 @@ export default function RoomDetail() {
         {/* Left Column: Room Overview */}
         <div className="lg:col-span-2 space-y-8">
           <div className="bg-white dark:bg-slate-800 rounded-3xl overflow-hidden shadow-sm border border-slate-100 dark:border-slate-700 transition-colors">
-            {/* Room Image Hero */}
-            <div className="relative h-[300px] md:h-[400px] bg-slate-900">
-              {room.image ? (
-                <img 
-                  src={`${config.IMAGE_BASE_URL}/${room.image}`} 
-                  alt={room.room_number} 
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 gap-4">
-                  <ImageIcon size={64} className="opacity-20" />
-                  <p className="text-sm font-bold uppercase tracking-widest opacity-40">No Room Image Available</p>
+            {/* Room Image Hero & Gallery */}
+            <div className="relative group/hero">
+              <div className="relative h-[300px] md:h-[450px] bg-slate-900 overflow-hidden">
+                {room.images && room.images.length > 0 ? (
+                  <img 
+                    key={`img-${activeImageIndex}`}
+                    src={`${config.IMAGE_BASE_URL}/${room.images[activeImageIndex].image}`} 
+                    alt={room.room_number} 
+                    className="w-full h-full object-cover animate-gallery-fade"
+                  />
+                ) : room.cover_image ? (
+                  <img 
+                    key="cover"
+                    src={`${config.IMAGE_BASE_URL}/${room.cover_image}`} 
+                    alt={room.room_number} 
+                    className="w-full h-full object-cover animate-gallery-fade"
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 gap-4">
+                    <ImageIcon size={64} className="opacity-20" />
+                    <p className="text-sm font-bold uppercase tracking-widest opacity-40">No Room Image Available</p>
+                  </div>
+                )}
+                
+                {/* Status Badges Overlay */}
+                <div className="absolute top-6 left-6 flex flex-col gap-2">
+                  <StatusBadge status={room.status} />
+                  <span className="px-3 py-1.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-[10px] font-black text-white uppercase tracking-widest shadow-xl flex items-center gap-2">
+                    <Eye size={12} className="text-blue-400" /> {room.view_count || 0} Views
+                  </span>
+                  <span className="px-3 py-1.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-[10px] font-black text-white uppercase tracking-widest shadow-xl">
+                    {room.type || 'Standard'}
+                  </span>
+                </div>
+
+                {/* Favorite Toggle Overlay */}
+                <div className="absolute top-6 right-6">
+                  <button 
+                    onClick={(e) => { e.preventDefault(); toggleFavorite(room.id); }}
+                    className={`w-12 h-12 rounded-2xl backdrop-blur-md border border-white/20 flex items-center justify-center shadow-2xl transition-all transform active:scale-90 ${isFavorite(room.id) ? 'bg-rose-500 text-white' : 'bg-white/20 text-white hover:bg-white/40'}`}
+                  >
+                    <Heart size={24} fill={isFavorite(room.id) ? "currentColor" : "none"} />
+                  </button>
+                </div>
+
+                {/* Bottom Info Gradient overlay */}
+                <div className="absolute bottom-0 left-0 w-full p-8 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent">
+                  <div className="flex items-end justify-between gap-4">
+                    <div>
+                      <h1 className="text-4xl font-black text-white mb-2">Room {room.room_number}</h1>
+                      <p className="text-blue-400 font-black text-xl">${room.rent_price} <span className="text-sm font-medium text-slate-400 uppercase tracking-widest ml-1">{t('PerMonth') || 'Per Month'}</span></p>
+                    </div>
+                    {room.status === 'available' && (
+                      <button
+                        onClick={() => navigate(`/bookings?room_id=${room.id}&room_number=${room.room_number}`)}
+                        className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-black px-6 py-3.5 rounded-2xl shadow-xl shadow-blue-600/40 transition-all active:scale-95 text-xs uppercase tracking-widest flex-shrink-0"
+                      >
+                        <CalendarPlus size={18} /> {t('BookNow') || 'Book Now'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Thumbnails Navigation */}
+              {room.images && room.images.length > 1 && (
+                <div className="p-4 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 flex gap-3 overflow-x-auto no-scrollbar">
+                  {room.images.map((img, idx) => (
+                    <button
+                      key={img.id}
+                      onClick={() => setActiveImageIndex(idx)}
+                      className={`relative flex-shrink-0 w-20 h-14 rounded-xl overflow-hidden border-2 transition-all ${
+                        activeImageIndex === idx 
+                          ? 'border-blue-600 ring-4 ring-blue-500/10 scale-105' 
+                          : 'border-transparent opacity-60 hover:opacity-100 hover:scale-105'
+                      }`}
+                    >
+                      <img src={`${config.IMAGE_BASE_URL}/${img.image}`} className="w-full h-full object-cover" alt="" />
+                    </button>
+                  ))}
                 </div>
               )}
-              <div className="absolute top-6 left-6">
-                <StatusBadge status={room.status} />
-              </div>
-              <div className="absolute bottom-0 left-0 w-full p-8 bg-gradient-to-t from-slate-950/90 to-transparent">
-                <div className="flex items-end justify-between gap-4">
-                  <div>
-                    <h1 className="text-4xl font-black text-white mb-2">Room {room.room_number}</h1>
-                    <p className="text-blue-400 font-black text-xl">${room.rent_price} <span className="text-sm font-medium text-slate-400 uppercase tracking-widest ml-1">Per Month</span></p>
-                  </div>
-                  {room.status === 'available' && (
-                    <button
-                      onClick={() => navigate(`/bookings?room_id=${room.id}&room_number=${room.room_number}`)}
-                      className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-black px-6 py-3 rounded-2xl shadow-xl shadow-blue-600/30 transition-all active:scale-95 text-sm uppercase tracking-wider flex-shrink-0"
-                    >
-                      <CalendarPlus size={18} /> Book Now
-                    </button>
-                  )}
-                </div>
-              </div>
             </div>
 
             {/* Room Core Stats */}
             <div className="p-8 grid grid-cols-2 md:grid-cols-3 gap-6">
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Building</p>
-                <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200 font-black">
-                  <MapPin size={16} className="text-blue-500" />
-                  <span>{room.building_name}</span>
+              <div className="space-y-1 col-span-2 md:col-span-1">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Building & Location</p>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200 font-black">
+                    <MapPin size={16} className="text-blue-500" />
+                    <span>{room.building_name}</span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-bold ml-6 mb-2">
+                    {room.location ? `${room.location} • ` : ''}{room.building_address || 'Address Area'}
+                  </p>
                 </div>
               </div>
               <div className="space-y-1">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Room Type</p>
                 <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200 font-black">
                   <ShieldCheck size={16} className="text-emerald-500" />
-                  <span>Standard Room</span>
+                  <span>{room.type || 'Standard'} Room</span>
                 </div>
               </div>
               <div className="space-y-1">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Created At</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Added Date</p>
                 <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200 font-black">
                   <Calendar size={16} className="text-violet-500" />
                   <span>{formatDateDDMMYY(room.created_at, language)}</span>
                 </div>
+              </div>
+            </div>
+
+            {/* Embedded Map for Admin */}
+            <div className="px-8 pb-4">
+              <div className="rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-700 h-48 relative shadow-sm">
+                <iframe
+                  width="100%"
+                  height="100%"
+                  frameBorder="0"
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(room.location ? `${room.location} ${room.building_address || ''}` : (room.building_address || room.building_name || 'Cambodia'))}&t=&z=14&ie=UTF8&iwloc=&output=embed`}
+                  allowFullScreen
+                  title="Admin Property Map"
+                  className="dark:invert-[90%] dark:hue-rotate-[180deg]"
+                ></iframe>
+                {room.map_url && (
+                  <a 
+                    href={room.map_url} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="absolute top-3 right-3 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm p-2 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700 text-blue-600 dark:text-blue-400 hover:text-blue-700 transition"
+                  >
+                    <MapPin size={16} />
+                  </a>
+                )}
               </div>
             </div>
 

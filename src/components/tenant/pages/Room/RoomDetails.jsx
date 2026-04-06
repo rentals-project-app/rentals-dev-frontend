@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { MapPin, Tag, Users, CheckCircle2, ChevronLeft, QrCode, Star, Wifi, Wind, Droplets, Refrigerator, Bed, DollarSign, Hash, Building2 } from 'lucide-react';
+import { MapPin, Tag, Users, CheckCircle2, ChevronLeft, QrCode, Star, Wifi, Wind, Droplets, Refrigerator, Bed, DollarSign, Hash, Building2, Heart } from 'lucide-react';
 import config from '../../../../config/config';
+import { useFavorites } from '../../../../context/FavoritesContext';
 
 const roomTypeLabels = {
   small: 'Small Room',
@@ -37,8 +38,10 @@ const roomTypeAmenities = {
 export default function RoomDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [room, setRoom] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   useEffect(() => {
     const fetchRoom = async () => {
@@ -59,6 +62,17 @@ export default function RoomDetails() {
     };
     if (id) fetchRoom();
   }, [id]);
+
+  // Auto-switch room images
+  useEffect(() => {
+    if (!room || !room.images || room.images.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setActiveImageIndex((prev) => (prev + 1) % room.images.length);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [room, room?.images?.length]);
 
   if (loading) return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-50 dark:bg-[#020617]">
@@ -90,40 +104,84 @@ export default function RoomDetails() {
   const typeLabel = roomTypeLabels[roomType] || 'Room';
   const statusLabel = isAvailable ? 'Available' : 'Unavailable';
 
+  const hasImages = room.images && room.images.length > 0;
+
   return (
     <div className="bg-slate-50 dark:bg-[#020617] min-h-screen pb-24">
-      {/* Header Image */}
-      <div className="relative h-72 lg:h-80 overflow-hidden">
-        <img
-          src={room.image ? `${config.IMAGE_BASE_URL}/${room.image}` : `https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&q=80&w=800&h=600`}
-          alt="Room interior"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-        <div className="absolute top-0 left-0 w-full p-5 flex justify-between items-start">
-          <Link to="/tenant/scan" className="w-11 h-11 bg-white/15 backdrop-blur-xl rounded-xl flex items-center justify-center text-white border border-white/20 hover:bg-white/25 transition-all">
+      {/* Header Image / Gallery */}
+      <div className="relative h-80 lg:h-96 overflow-hidden bg-slate-900">
+        {hasImages ? (
+          <img 
+            key={`tenant-img-${activeImageIndex}`}
+            src={`${config.IMAGE_BASE_URL}/${room.images[activeImageIndex].image}`} 
+            alt={room.room_number} 
+            className="w-full h-full object-cover animate-gallery-fade"
+          />
+        ) : (
+          <img
+            src={room.cover_image ? `${config.IMAGE_BASE_URL}/${room.cover_image}` : `https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&q=80&w=800&h=600`}
+            alt="Room interior"
+            className="w-full h-full object-cover animate-gallery-fade"
+          />
+        )}
+        
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+        
+        {/* Navigation Overlays */}
+        <div className="absolute top-0 left-0 w-full p-5 flex justify-between items-start z-20">
+          <Link to="/tenant/scan" className="w-11 h-11 bg-white/10 backdrop-blur-xl rounded-2xl flex items-center justify-center text-white border border-white/20 hover:bg-white/20 transition-all shadow-lg active:scale-90">
             <ChevronLeft size={22} />
           </Link>
-          <div className={`px-3 py-1.5 rounded-xl text-xs font-bold shadow-lg flex items-center gap-1.5 ${
-            isAvailable
-              ? 'bg-emerald-500/90 backdrop-blur-sm text-white'
-              : 'bg-slate-500/90 backdrop-blur-sm text-white'
-          }`}>
-            <div className={`w-1.5 h-1.5 rounded-full ${isAvailable ? 'bg-white animate-pulse' : 'bg-white/60'}`} />
-            {statusLabel}
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={(e) => { e.preventDefault(); toggleFavorite(room.id); }}
+              className={`w-11 h-11 rounded-2xl backdrop-blur-md border border-white/20 flex items-center justify-center shadow-2xl transition-all transform active:scale-90 ${isFavorite(room.id) ? 'bg-rose-500 text-white border-rose-400' : 'bg-white/10 text-white hover:bg-white/20'}`}
+            >
+              <Heart size={20} fill={isFavorite(room.id) ? "currentColor" : "none"} />
+            </button>
+            <div className={`px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-2xl flex items-center gap-2 border border-white/10 ${
+              isAvailable
+                ? 'bg-emerald-500/90 backdrop-blur-md text-white'
+                : 'bg-slate-500/90 backdrop-blur-md text-white'
+            }`}>
+              <div className={`w-1.5 h-1.5 rounded-full ${isAvailable ? 'bg-white animate-pulse' : 'bg-white/60'}`} />
+              {statusLabel}
+            </div>
           </div>
         </div>
-        <div className="absolute bottom-6 left-5 text-white">
+
+
+
+        <div className="absolute bottom-8 left-5 text-white z-10">
           <div className="flex items-center gap-2 mb-1">
             <Star size={14} className="text-amber-400 fill-amber-400" />
-            <span className="text-xs font-bold text-white/80">4.8 (24 reviews)</span>
+            <span className="text-[10px] font-black text-white/90 uppercase tracking-widest">4.8 (24 Verified Reviews)</span>
           </div>
-          <h1 className="text-3xl font-black uppercase tracking-tight">Room {room.room_number}</h1>
-          <p className="flex items-center gap-1.5 text-white/80 mt-1 font-medium text-sm">
-            <MapPin size={14} /> {room.building_name || 'Generic Property'}
+          <h1 className="text-4xl font-black uppercase tracking-tight leading-none">Room {room.room_number}</h1>
+          <p className="flex items-center gap-1.5 text-white/80 mt-2 font-bold text-xs uppercase tracking-wide">
+            <MapPin size={14} className="text-blue-400" /> {room.location ? `${room.location} • ${room.building_name}` : (room.building_name || 'Generic Property')}
           </p>
         </div>
       </div>
+
+      {/* Thumbnail Navigation (Centered Below Image) */}
+      {hasImages && room.images.length > 1 && (
+        <div className="flex justify-center -mt-8 relative z-20 px-5">
+          <div className="flex gap-3 overflow-x-auto no-scrollbar p-2.5 glass dark:glass-dark rounded-[1.25rem] border border-white/20 shadow-premium-xl">
+            {room.images.map((img, idx) => (
+              <button
+                key={img.id}
+                onClick={() => setActiveImageIndex(idx)}
+                className={`flex-shrink-0 w-14 h-14 rounded-xl overflow-hidden border-2 transition-all duration-300 ${
+                  activeImageIndex === idx ? 'border-blue-500 scale-105 shadow-lg shadow-blue-500/25 ring-4 ring-blue-500/10' : 'border-slate-100 dark:border-slate-800 opacity-70 hover:opacity-100 hover:border-blue-200'
+                }`}
+              >
+                <img src={`${config.IMAGE_BASE_URL}/${img.image}`} className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="p-6 space-y-6 -mt-6 relative z-10 max-w-5xl mx-auto">
         {/* Price Card */}
@@ -179,15 +237,42 @@ export default function RoomDetails() {
           </div>
         </div>
 
-        {/* Building Info */}
-        {room.building_address && (
-          <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium flex items-center gap-4 animate-fade-in-up stagger-2">
-            <div className="w-12 h-12 bg-amber-50 dark:bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500">
-              <Building2 size={20} />
+        {/* Embedded Map for Tenant */}
+        {(room.building_address || room.location) && (
+          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium overflow-hidden animate-fade-in-up stagger-2">
+            <div className="p-4 flex items-center justify-between border-b border-slate-50 dark:border-slate-700/50">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-amber-50 dark:bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500">
+                  <Building2 size={18} />
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Building Location</p>
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                    {room.location || 'Property Area'}
+                  </p>
+                </div>
+              </div>
+              {room.map_url && (
+                <a 
+                  href={room.map_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-10 h-10 bg-blue-600 text-white rounded-xl flex items-center justify-center shadow-lg shadow-blue-600/20 active:scale-95 transition-all outline-none"
+                >
+                  <MapPin size={18} />
+                </a>
+              )}
             </div>
-            <div>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Building Address</p>
-              <p className="font-bold text-slate-800 dark:text-slate-200">{room.building_address}</p>
+            <div className="h-48 relative">
+              <iframe
+                width="100%"
+                height="100%"
+                frameBorder="0"
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(room.location ? `${room.location} ${room.building_address || ''}` : (room.building_address || room.building_name || 'Cambodia'))}&t=&z=14&ie=UTF8&iwloc=&output=embed`}
+                allowFullScreen
+                title="Tenant Room Map"
+                className="dark:invert-[90%] dark:hue-rotate-[180deg]"
+              ></iframe>
             </div>
           </div>
         )}

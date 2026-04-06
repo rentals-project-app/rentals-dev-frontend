@@ -66,6 +66,7 @@ export default function TenantInvoices() {
           guests: 1,
           total_price: invoice.total_amount,
           rent_amount: invoice.rent_amount,
+          utility_amount: invoice.utility_amount,
           deposit_amount: 0,
           invoice_id: invoice.id
         }

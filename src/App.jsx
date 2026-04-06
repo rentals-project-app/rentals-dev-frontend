@@ -1,5 +1,11 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import Landing from './components/pages/Landing/Landing';
+import BrowseRentals from './components/pages/BrowseRentals/BrowseRentals';
+import PublicRoomDetail from './components/pages/BrowseRentals/PublicRoomDetail';
+import PublicBookingForm from './components/pages/BrowseRentals/PublicBookingForm';
 import { useUser } from './context/UserContext';
+import Guide from './components/pages/Public/Guide';
+import Contact from './components/pages/Public/Contact';
 
 // Auth Pages
 import Login from './components/pages/Auth/Login';
@@ -14,6 +20,7 @@ import Dashboard from './components/pages/Dashboard/Dashboard';
 import Buildings from './components/pages/Buildings/Buildings';
 import Rooms from './components/pages/Rooms/Rooms';
 import RoomDetail from './components/pages/Rooms/RoomDetail';
+import TenantFavorites from './components/tenant/pages/Favorites/TenantFavorites';
 import Tenants from './components/pages/Tenants/Tenants';
 import Bookings from './components/pages/Bookings/Bookings';
 import Contracts from './components/pages/Contracts/Contracts';
@@ -21,6 +28,7 @@ import Invoices from './components/pages/Invoices/Invoices';
 import Payments from './components/pages/Payments/Payments';
 import Maintenance from './components/pages/Maintenance/Maintenance';
 import UsersPage from './components/pages/Users/Users';
+import OwnersPage from './components/pages/Owners/Owners';
 import RolesPage from './components/pages/Roles/Roles';
 import PermissionsPage from './components/pages/Permissions/Permissions';
 import NotificationsPage from './components/pages/Notifications/Notifications';
@@ -128,6 +136,16 @@ const SmartRedirect = () => {
 function App() {
   return (
     <Routes>
+      {/* Public Routes */}
+      <Route path="/" element={<BrowseRentals />} />
+      <Route path="/home" element={<BrowseRentals />} />
+      <Route path="/browse" element={<BrowseRentals />} />
+      <Route path="/rentals" element={<BrowseRentals />} />
+      <Route path="/guide" element={<Guide />} />
+      <Route path="/contact" element={<Contact />} />
+      <Route path="/room/:id" element={<PublicRoomDetail />} />
+      <Route path="/booking/:id" element={<PublicBookingForm />} />
+
       {/* Auth Routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -136,32 +154,32 @@ function App() {
       <Route path="/track-request" element={<PublicTrack />} />
 
       {/* Admin Dashboard (Protected) */}
-      <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-        <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route path="dashboard" element={<Dashboard />} />
-        
-        <Route path="buildings"  element={<RequirePermission permission="Buildings.View"><Buildings /></RequirePermission>} />
-        <Route path="rooms"       element={<RequirePermission permission="Rooms.View"><Rooms /></RequirePermission>} />
-        <Route path="rooms/:id"   element={<RequirePermission permission="Rooms.View"><RoomDetail /></RequirePermission>} />
-        <Route path="tenants"     element={<RequirePermission permission="Tenants.View"><Tenants /></RequirePermission>} />
-        <Route path="bookings"    element={<RequirePermission permission="Booking.View"><Bookings /></RequirePermission>} />
-        <Route path="maintenance" element={<RequirePermission permission="Maintenance.View"><Maintenance /></RequirePermission>} />
-        <Route path="contracts"   element={<RequirePermission permission="Contract.View"><Contracts /></RequirePermission>} />
-        <Route path="invoices"    element={<RequirePermission permission="Invoice.View"><Invoices /></RequirePermission>} />
-        <Route path="payments"    element={<RequirePermission permission="Payment.View"><Payments /></RequirePermission>} />
-        <Route path="users"       element={<RequirePermission permission="Users.View"><UsersPage /></RequirePermission>} />
-        <Route path="roles"       element={<RequirePermission permission="Roles.View"><RolesPage /></RequirePermission>} />
-        <Route path="permissions" element={<RequirePermission permission="Permissions.View"><PermissionsPage /></RequirePermission>} />
-        <Route path="notifications" element={<NotificationsPage />} />
-        <Route path="activity-logs" element={<RequirePermission permission="ActivityLogs.View"><ActivityLogs /></RequirePermission>} />
-        <Route path="settings"    element={<Settings />} />
-        <Route path="scan"        element={<RequirePermission permission="Scan.View"><QRScan /></RequirePermission>} />
-        <Route path="track"       element={<RequirePermission permission="Track.View"><BookingTracking /></RequirePermission>} />
-        <Route path="track/:id"   element={<RequirePermission permission="Track.View"><TrackDetail /></RequirePermission>} />
+      <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+        <Route path="/dashboard" element={<Dashboard />} />
+
+        <Route path="/buildings"  element={<RequirePermission permission="Buildings.View"><Buildings /></RequirePermission>} />
+        <Route path="/rooms"       element={<RequirePermission permission="Rooms.View"><Rooms /></RequirePermission>} />
+        <Route path="/rooms/:id"   element={<RequirePermission permission="Rooms.View"><RoomDetail /></RequirePermission>} />
+        <Route path="/tenants"     element={<RequirePermission permission="Tenants.View"><Tenants /></RequirePermission>} />
+        <Route path="/bookings"    element={<RequirePermission permission="Booking.View"><Bookings /></RequirePermission>} />
+        <Route path="/maintenance" element={<RequirePermission permission="Maintenance.View"><Maintenance /></RequirePermission>} />
+        <Route path="/contracts"   element={<RequirePermission permission="Contract.View"><Contracts /></RequirePermission>} />
+        <Route path="/invoices"    element={<RequirePermission permission="Invoice.View"><Invoices /></RequirePermission>} />
+        <Route path="/payments"    element={<RequirePermission permission="Payment.View"><Payments /></RequirePermission>} />
+        <Route path="/users"       element={<RequirePermission permission="Users.View"><UsersPage /></RequirePermission>} />
+        <Route path="/owners"      element={<RequirePermission permission="Users.View"><OwnersPage /></RequirePermission>} />
+        <Route path="/roles"       element={<RequirePermission permission="Roles.View"><RolesPage /></RequirePermission>} />
+        <Route path="/permissions" element={<RequirePermission permission="Permissions.View"><PermissionsPage /></RequirePermission>} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/activity-logs" element={<RequirePermission permission="ActivityLogs.View"><ActivityLogs /></RequirePermission>} />
+        <Route path="/settings"    element={<Settings />} />
+        <Route path="/scan"        element={<RequirePermission permission="Scan.View"><QRScan /></RequirePermission>} />
+        <Route path="/track"       element={<RequirePermission permission="Track.View"><BookingTracking /></RequirePermission>} />
+        <Route path="/track/:id"   element={<RequirePermission permission="Track.View"><TrackDetail /></RequirePermission>} />
 
         {/* Redirects for legacy routes */}
-        <Route path="user-profiles" element={<Navigate to="/settings" replace />} />
-        <Route path="profile"       element={<Navigate to="/settings" replace />} />
+        <Route path="/user-profiles" element={<Navigate to="/settings" replace />} />
+        <Route path="/profile"       element={<Navigate to="/settings" replace />} />
       </Route>
 
       {/* Catch-all */}
@@ -180,6 +198,7 @@ function App() {
         <Route path="track" element={<BookingTracking />} />
         <Route path="track/:id" element={<TrackDetail />} />
         <Route path="maintenance" element={<TenantMaintenance />} />
+        <Route path="favorites" element={<TenantFavorites />} />
         <Route path="settings" element={<TenantSettings />} />
       </Route>
     </Routes>

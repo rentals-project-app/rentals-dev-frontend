@@ -16,12 +16,14 @@ import {
   Phone,
   MapPin,
   Calendar,
-  Users as UsersIcon
+  Users as UsersIcon,
+  Send
 } from 'lucide-react';
 import { useTheme } from '../../../context/ThemeContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
+import TelegramSettings from './TelegramSettings';
 import config from '../../../config/config';
 
 const Settings = () => {
@@ -130,6 +132,7 @@ const Settings = () => {
     { id: 'security', label: 'Security', icon: Lock, color: 'text-rose-500', bg: 'bg-rose-50 dark:bg-rose-900/20' },
     { id: 'notifications', label: 'Notifications', icon: Bell, color: 'text-amber-500', bg: 'bg-amber-50 dark:bg-amber-900/20' },
     { id: 'appearance', label: 'Appearance', icon: Moon, color: 'text-purple-500', bg: 'bg-purple-50 dark:bg-purple-900/20' },
+    { id: 'telegram', label: 'Telegram', icon: Send, color: 'text-cyan-500', bg: 'bg-cyan-50 dark:bg-cyan-900/20' },
     { id: 'system', label: 'System', icon: Globe, color: 'text-emerald-500', bg: 'bg-emerald-50 dark:bg-emerald-900/20' },
   ];
 
@@ -407,6 +410,12 @@ const Settings = () => {
                 ))}
               </div>
             </div>
+          </div>
+        );
+      case 'telegram':
+        return (
+          <div className="animate-in fade-in slide-in-from-right-4 duration-300">
+            <TelegramSettings />
           </div>
         );
       default:

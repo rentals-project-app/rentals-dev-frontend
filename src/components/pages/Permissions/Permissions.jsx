@@ -348,63 +348,91 @@ export default function Permissions() {
       </div>
 
       {/* MANAGE DICTIONARY MODAL */}
-      <Modal isOpen={manageModal} onClose={() => setManageModal(false)} title="Manage Permission Dictionary" size="max-w-6xl">
-        <div className="p-1 space-y-4">
-          <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/40 p-3 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
-            <span className="text-sm font-bold text-slate-600 dark:text-slate-400">All System Permissions</span>
+      <Modal isOpen={manageModal} onClose={() => setManageModal(false)} title="Security Strategy / Permission Dictionary" size="max-w-6xl">
+        <div className="p-1 space-y-6">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-slate-50 dark:bg-slate-900/40 p-6 rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700 gap-4">
+            <div>
+              <h3 className="text-xl font-black text-slate-800 dark:text-white uppercase tracking-tight">System Registry</h3>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">All cryptographically unique access keys</p>
+            </div>
             <button
               onClick={() => { setEditingId(null); setPermForm({ name: '', group_name: '', web_route_key: '', is_menu_web: false }); setEditModal(true); }}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all"
+              className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black rounded-2xl shadow-xl shadow-blue-600/20 transition-all active:scale-95"
             >
-              <Plus size={14} /> ADD NEW
+              <Plus size={18} /> DEFINE NEW KEY
             </button>
           </div>
-          <div className="max-h-[60vh] overflow-y-auto custom-scrollbar border border-slate-100 dark:border-slate-700 rounded-xl">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 dark:bg-slate-800 text-slate-500 sticky top-0 border-b border-slate-100 dark:border-slate-700">
-                <tr>
-                  <th className="py-3 px-4 font-bold">Group</th>
-                  <th className="py-3 px-4 font-bold">Name (Code)</th>
-                  <th className="py-3 px-4 font-bold">Web Route</th>
-                  <th className="py-3 px-4 font-bold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-                {Object.entries(permissions).flatMap(([group, perms]) => 
-                  perms.map(p => {
-                    const rowStyle = getPermStyle(p.name);
-                    return (
-                      <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                        <td className="py-2.5 px-4 font-medium text-slate-600 dark:text-slate-400">{p.group_name || group}</td>
-                        <td className="py-2.5 px-4 font-bold text-slate-800 dark:text-slate-200">
-                          <span className={`px-2 py-1 rounded-md text-xs border ${rowStyle.badge}`}>
-                            {p.name}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-4 text-xs text-slate-500 font-mono tracking-tighter">
-                          {p.web_route_key ? <span className="bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md">{p.web_route_key}</span> : '-'}
-                        </td>
-                        <td className="py-2.5 px-4 text-right">
-                          <div className="inline-flex gap-1.5">
-                            <button onClick={() => { setEditingId(p.id); setPermForm({ name: p.name, group_name: p.group_name || '', web_route_key: p.web_route_key || '', is_menu_web: !!p.is_menu_web }); setEditModal(true); }} className="p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors"><Pencil size={15} /></button>
-                            <button onClick={() => setDelPerm(p)} className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition-colors"><Trash2 size={15} /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-                {Object.keys(permissions).length === 0 && (
-                  <tr><td colSpan="4" className="py-8 text-center text-slate-400 italic">No permissions defined yet</td></tr>
-                )}
-              </tbody>
-            </table>
+
+          <div className="overflow-hidden border border-slate-100 dark:border-slate-700 rounded-[2rem] shadow-sm bg-white dark:bg-slate-800/50">
+            <div className="max-h-[60vh] overflow-y-auto custom-scrollbar">
+              <table className="w-full text-sm text-left">
+                <thead>
+                  <tr className="bg-slate-100/50 dark:bg-slate-900/50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100 dark:border-slate-700">
+                    <th className="py-5 px-6">Domain Group</th>
+                    <th className="py-5 px-6">Identifier (Code)</th>
+                    <th className="py-5 px-4">Interface Route</th>
+                    <th className="py-5 px-6 text-right">Operational Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">
+                  {Object.entries(permissions).flatMap(([group, perms]) => 
+                    perms.map(p => {
+                      const rowStyle = getPermStyle(p.name);
+                      return (
+                        <tr key={p.id} className="hover:bg-slate-50/50 dark:hover:bg-blue-500/5 transition-all group">
+                          <td className="py-4 px-6">
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 rounded-full bg-blue-500/20 border border-blue-500" />
+                              <span className="font-black text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-widest">{p.group_name || group}</span>
+                            </div>
+                          </td>
+                          <td className="py-4 px-6">
+                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border font-black text-[10px] uppercase tracking-widest bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 shadow-sm group-hover:scale-105 transition-transform">
+                              <Shield size={14} className="text-blue-600" />
+                              {p.name}
+                            </div>
+                          </td>
+                          <td className="py-4 px-4">
+                            {p.web_route_key ? (
+                              <code className="text-[10px] font-black text-slate-400 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-900/50 px-2 py-1 rounded-lg border border-slate-100 dark:border-slate-800">
+                                <Settings2 size={12} className="text-blue-500" /> {p.web_route_key}
+                              </code>
+                            ) : (
+                              <span className="text-[10px] font-black text-slate-300 italic tracking-widest">NO ROUTE</span>
+                            )}
+                          </td>
+                          <td className="py-4 px-6 text-right">
+                            <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button 
+                                onClick={() => { setEditingId(p.id); setPermForm({ name: p.name, group_name: p.group_name || '', web_route_key: p.web_route_key || '', is_menu_web: !!p.is_menu_web }); setEditModal(true); }} 
+                                className="p-2.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 rounded-xl hover:bg-blue-100 transition-all active:scale-90"
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button 
+                                onClick={() => setDelPerm(p)} 
+                                className="p-2.5 bg-rose-50 dark:bg-rose-900/30 text-rose-500 rounded-xl hover:bg-rose-100 transition-all active:scale-90"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                  {Object.keys(permissions).length === 0 && (
+                    <tr><td colSpan="4" className="py-20 text-center text-[10px] font-black uppercase text-slate-400 tracking-widest italic">Registry Empty — No Keys Found</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </Modal>
 
       {/* ADD/EDIT MODAL */}
-      <Modal isOpen={editModal} onClose={() => setEditModal(false)} title={editingId ? 'Edit Permission' : 'Add Permission'}>
+      <Modal isOpen={editModal} onClose={() => setEditModal(false)} title={editingId ? 'Edit Permission Key' : 'Define Permission Key'} size="max-w-2xl">
         <form onSubmit={async (e) => {
           e.preventDefault();
           setSaving(true);
@@ -417,26 +445,68 @@ export default function Permissions() {
               body: JSON.stringify(permForm)
             });
             if (!res.ok) throw new Error((await res.json()).message || 'Failed to save');
-            notify(editingId ? 'Updated successfully' : 'Created successfully', 'success');
+            notify(editingId ? 'Key updated successfully' : 'Key created successfully', 'success');
             setEditModal(false);
             fetchInitial(); // refresh directory
           } catch (err) { notify(err.message, 'error'); } finally { setSaving(false); }
-        }} className="space-y-4 px-1">
-          <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">Name (Code) *</label>
-            <input required value={permForm.name} onChange={e=>setPermForm(f=>({...f, name: e.target.value}))} placeholder="e.g. Users.Create" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:ring-2 focus:ring-blue-500/40 outline-none transition" />
+        }} className="space-y-8 px-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Domain Assignment (Group)</label>
+              <div className="relative group">
+                <Settings2 size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+                <input 
+                  value={permForm.group_name} 
+                  onChange={e=>setPermForm(f=>({...f, group_name: e.target.value}))} 
+                  placeholder="e.g. Invoices" 
+                  className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold text-slate-800 dark:text-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all" 
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Access Identifier (Code)</label>
+              <div className="relative group">
+                <Shield size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+                <input 
+                  required 
+                  value={permForm.name} 
+                  onChange={e=>setPermForm(f=>({...f, name: e.target.value}))} 
+                  placeholder="e.g. Invoices.Refund" 
+                  className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all" 
+                />
+              </div>
+            </div>
           </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">Group Name</label>
-            <input value={permForm.group_name} onChange={e=>setPermForm(f=>({...f, group_name: e.target.value}))} placeholder="e.g. Users" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:ring-2 focus:ring-blue-500/40 outline-none transition" />
+
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Client-Side Interface Route (Web Route Key)</label>
+            <div className="relative group">
+              <KeyRound size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+              <input 
+                value={permForm.web_route_key} 
+                onChange={e=>setPermForm(f=>({...f, web_route_key: e.target.value}))} 
+                placeholder="e.g. /invoices/ledger" 
+                className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-mono text-slate-600 dark:text-slate-400 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all" 
+              />
+            </div>
           </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-500 mb-1">Web Route Key (Optional for UI filtering)</label>
-            <input value={permForm.web_route_key} onChange={e=>setPermForm(f=>({...f, web_route_key: e.target.value}))} placeholder="e.g. /users" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:ring-2 focus:ring-blue-500/40 outline-none transition" />
-          </div>
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-700 mt-2">
-            <button type="button" onClick={() => setEditModal(false)} className="px-5 py-2.5 text-sm font-bold rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Cancel</button>
-            <button type="submit" disabled={saving} className="px-5 py-2.5 text-sm font-bold rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving...' : 'Save Record'}</button>
+
+          <div className="flex gap-4 pt-4 border-t border-slate-100 dark:border-slate-700">
+            <button 
+              type="button" 
+              onClick={() => setEditModal(false)} 
+              className="flex-1 py-4 text-xs font-black uppercase tracking-widest text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-2xl transition-all"
+            >
+              {t('Cancel')}
+            </button>
+            <button 
+              type="submit" 
+              disabled={saving} 
+              className="flex-[2] py-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-blue-600/20 active:scale-95 transition-all disabled:opacity-50"
+            >
+              {saving ? 'Synchronizing...' : 'Commit Record'}
+            </button>
           </div>
         </form>
       </Modal>

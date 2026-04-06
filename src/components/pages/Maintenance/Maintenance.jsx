@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Wrench, Search, AlertTriangle, AlertCircle, Info, MoreVertical, CheckCircle2, PlayCircle, Clock, Users, Plus, X } from 'lucide-react';
+import { Wrench, Search, AlertTriangle, AlertCircle, Info, MoreVertical, CheckCircle2, PlayCircle, Clock, Users, Plus, X, Home, User, PenTool, Activity, FileText } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
@@ -61,8 +61,8 @@ export default function Maintenance() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (!form.room_id) return notify('Please select a room', 'error');
-    if (!form.description) return notify('Description is required', 'error');
+    if (!form.room_id) return notify(t('PleaseSelectARoom'), 'error');
+    if (!form.description) return notify(t('DescriptionRequired'), 'error');
 
     try {
       setSaving(true);
@@ -115,9 +115,9 @@ export default function Maintenance() {
           const err = await res.json();
           notify(err.message || 'Update failed', 'error');
       }
-    } catch (err) { 
-        console.error(err); 
-        notify('Connection error', 'error');
+    } catch (err) {
+        console.error(err);
+        notify(t('ConnectionError'), 'error');
     }
   };
 
@@ -189,7 +189,7 @@ export default function Maintenance() {
           <table className="w-full text-sm text-left">
             <thead>
               <tr className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-50 dark:border-slate-700/50">
-                <th className="pb-4 px-4">CASE ID / NODE</th>
+                <th className="pb-4 px-4">{t('CaseID')}</th>
                 <th className="pb-4 pr-4">{t('Description')}</th>
                 <th className="pb-4 pr-4">{t('Timestamp')}</th>
                 <th className="pb-4 pr-4">{t('Priority')}</th>
@@ -236,7 +236,7 @@ export default function Maintenance() {
                           onClick={() => handleStatusChange(req.id, 'In Progress')} 
                           className="px-4 py-2 bg-blue-500 dark:bg-blue-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-blue-600 dark:hover:bg-blue-700 shadow-lg shadow-blue-500/20 dark:shadow-blue-900/40 transition-all flex items-center gap-2"
                         >
-                          <PlayCircle size={14} /> Start
+                          <PlayCircle size={14} /> {t('Start')}
                         </button>
                       )}
                       {hasPermission('Maintenance.Update') && (req.status === 'in_progress') && (
@@ -244,7 +244,7 @@ export default function Maintenance() {
                           onClick={() => handleStatusChange(req.id, 'Resolved')} 
                           className="px-4 py-2 bg-emerald-500 dark:bg-emerald-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-emerald-600 dark:hover:bg-emerald-700 shadow-lg shadow-emerald-500/20 dark:shadow-emerald-900/40 transition-all flex items-center gap-2"
                         >
-                          <CheckCircle2 size={14} /> Resolve
+                          <CheckCircle2 size={14} /> {t('Resolve')}
                         </button>
                       )}
                       {!isAdmin && req.status === 'pending' && (
@@ -267,106 +267,128 @@ export default function Maintenance() {
       </div>
 
       {/* CREATE MODAL */}
-      <Modal isOpen={showAdd} onClose={() => setShowAdd(false)} title={t('Add Request') || 'New Maintenance Request'}>
-        <form onSubmit={handleCreate} className="space-y-6 px-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('Room')}</label>
-              <select 
-                required
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-4 text-sm font-black text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
-                value={form.room_id}
-                onChange={e => setForm({...form, room_id: e.target.value})}
-              >
-                <option value="">{t('Select Room')}...</option>
-                {rooms.map(r => (
-                  <option key={r.id} value={r.id}>{r.building_name} • RM {r.room_number}</option>
-                ))}
-              </select>
+      {/* CREATE MODAL */}
+      <Modal isOpen={showAdd} onClose={() => setShowAdd(false)} title={t('Add Request') || 'New Maintenance Request'} size="max-w-4xl">
+        <form onSubmit={handleCreate} className="space-y-8 px-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* Request Identity */}
+            <div className="space-y-6">
+              <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+                <Home size={12} className="text-blue-500" /> Originating Unit
+              </label>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('Room')}</label>
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                      <Home size={18} />
+                    </div>
+                    <select 
+                      required
+                      className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none cursor-pointer"
+                      value={form.room_id}
+                      onChange={e => setForm({...form, room_id: e.target.value})}
+                    >
+                      <option value="">{t('Select Room')}...</option>
+                      {rooms.map(r => (
+                        <option key={r.id} value={r.id}>{r.building_name} • RM {r.room_number}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {isAdmin && (
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('Tenant')}</label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                        <User size={18} />
+                      </div>
+                      <select 
+                        className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none cursor-pointer"
+                        value={form.tenant_id}
+                        onChange={e => setForm({...form, tenant_id: e.target.value})}
+                      >
+                        <option value="">{t('Select User')}...</option>
+                        {users.map(u => (
+                          <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-            {isAdmin && (
+
+            {/* Urgency & Classification */}
+            <div className="space-y-6">
+               <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+                <Activity size={12} className="text-blue-500" /> Urgency Level
+              </label>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('Priority')}</label>
+                  <div className="flex bg-slate-100 dark:bg-slate-900/50 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700">
+                    {['low', 'medium', 'high', 'critical'].map(p => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setForm({...form, priority: p})}
+                        className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all ${
+                          form.priority === p 
+                            ? 'bg-white dark:bg-slate-800 shadow-md text-blue-600 scale-105 z-10' 
+                            : 'text-slate-400 hover:text-slate-600'
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+              <PenTool size={12} className="text-blue-500" /> Issue Specifications
+            </label>
+
+            <div className="space-y-5">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('Tenant')}</label>
-                <select 
-                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-4 text-sm font-black text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
-                  value={form.tenant_id}
-                  onChange={e => setForm({...form, tenant_id: e.target.value})}
-                >
-                  <option value="">{t('Select User')}...</option>
-                  {users.map(u => (
-                    <option key={u.id} value={u.id}>{u.name} ({u.role})</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            {!isAdmin && (
-               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('Priority')}</label>
-                <div className="flex bg-slate-50 dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700">
-                   {['low', 'medium', 'high', 'critical'].map(p => (
-                     <button
-                       key={p}
-                       type="button"
-                       onClick={() => setForm({...form, priority: p})}
-                       className={`flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all ${
-                         form.priority === p 
-                           ? 'bg-white dark:bg-slate-800 shadow-sm text-blue-600 scale-100' 
-                           : 'text-slate-400 hover:text-slate-600'
-                       }`}
-                     >
-                       {p}
-                     </button>
-                   ))}
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('Title') || 'Issue Title'}</label>
+                <div className="relative group">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                    <FileText size={18} />
+                  </div>
+                  <input 
+                    type="text"
+                    required
+                    placeholder={t('IssueTitle') || 'Summary of the problem...'}
+                    className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-black text-slate-800 dark:text-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                    value={form.title}
+                    onChange={e => setForm({...form, title: e.target.value})}
+                  />
                 </div>
               </div>
-            )}
-          </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('Title') || 'Issue Title'}</label>
-            <input 
-              type="text"
-              placeholder="e.g. Broken AC, Leaking Pipe"
-              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-4 text-sm font-black text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
-              value={form.title}
-              onChange={e => setForm({...form, title: e.target.value})}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('Description')}</label>
-            <textarea 
-              rows={4}
-              placeholder="Describe the issue in detail..."
-              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-4 text-sm font-bold text-slate-700 dark:text-slate-300 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all resize-none"
-              value={form.description}
-              onChange={e => setForm({...form, description: e.target.value})}
-            />
-          </div>
-
-          {isAdmin && hasPermission('Maintenance.Create') && (
-             <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">{t('Priority')}</label>
-                <div className="flex bg-slate-50 dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700">
-                   {['low', 'medium', 'high', 'critical'].map(p => (
-                     <button
-                       key={p}
-                       type="button"
-                       onClick={() => setForm({...form, priority: p})}
-                       className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all ${
-                         form.priority === p 
-                           ? 'bg-white dark:bg-slate-800 shadow-md text-blue-600 scale-105 z-10' 
-                           : 'text-slate-400 hover:text-slate-600'
-                       }`}
-                     >
-                       {p}
-                     </button>
-                   ))}
-                </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('Description')}</label>
+                <textarea 
+                  rows={4}
+                  required
+                  placeholder={t('IssueDescription') || 'Detailed description of the issue...'}
+                  className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-4 text-sm font-bold text-slate-700 dark:text-slate-300 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all resize-none"
+                  value={form.description}
+                  onChange={e => setForm({...form, description: e.target.value})}
+                />
               </div>
-          )}
+            </div>
+          </div>
 
-          <div className="flex gap-4 pt-4">
+          <div className="flex gap-4 pt-4 border-t border-slate-100 dark:border-slate-700">
             <button 
               type="button"
               onClick={() => setShowAdd(false)}
@@ -379,7 +401,7 @@ export default function Maintenance() {
               disabled={saving}
               className="flex-[2] py-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-blue-600/20 active:scale-95 transition-all disabled:opacity-50"
             >
-              {saving ? 'Syncing...' : (t('Create') || 'Submit Request')}
+              {saving ? 'Transmitting Request...' : (t('Create') || 'Deploy Request')}
             </button>
           </div>
         </form>

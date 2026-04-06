@@ -7,6 +7,7 @@ import { ThemeProvider } from './context/ThemeContext'
 import { UserProvider } from './context/UserContext'
 import { ToastProvider } from './context/ToastContext'
 import { NotificationProvider } from './context/NotificationContext'
+import { FavoritesProvider } from './context/FavoritesContext'
 import './index.css'
 import App from './App.jsx'
 import Toast from './components/ui/Toast/Toast'
@@ -22,8 +23,10 @@ createRoot(document.getElementById('root')).render(
             <UserProvider>
               <ToastProvider>
                 <NotificationProvider>
-                  <App />
-                  <Toast />
+                  <FavoritesProvider>
+                    <App />
+                    <Toast />
+                  </FavoritesProvider>
                 </NotificationProvider>
               </ToastProvider>
             </UserProvider>

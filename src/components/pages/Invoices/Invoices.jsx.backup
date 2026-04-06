@@ -1,0 +1,1072 @@
+import { useState, useEffect } from 'react';
+import { Receipt, DollarSign, Calendar, Search, Filter, CheckCircle2, Clock, CreditCard, Building2, Wallet, Image as ImageIcon, Eye, Droplets, Zap, Plus, X, Download, FileText } from 'lucide-react';
+import StatusBadge from '../../ui/StatusBadge/StatusBadge';
+import Modal from '../../ui/Modal/Modal';
+import config from '../../../config/config';
+import { useLanguage } from '../../../i18n/LanguageContext';
+import { useNotification } from '../../../context/NotificationContext';
+import { useUser } from '../../../context/UserContext';
+import { formatDateDDMMYY } from '../../../utils/dateUtils';
+
+const METHOD_LABELS = { cash: 'Cash', bank: 'Bank Transfer', aba: 'ABA', acleda: 'ACLEDA', wing: 'Wing' };
+const METHOD_ICONS = { cash: Wallet, bank: Building2, aba: CreditCard, acleda: CreditCard, wing: CreditCard };
+
+const getInvoiceType = (inv) => {
+  const hasRent = Number(inv.rent_amount) > 0;
+  const hasUtility = Number(inv.utility_amount) > 0;
+  if (hasRent && hasUtility) return { type: 'monthly', label: 'Monthly', color: 'blue', icon: Receipt };
+  if (hasUtility && !hasRent) return { type: 'utility', label: 'Utility', color: 'amber', icon: Droplets };
+  if (hasRent && !hasUtility) return { type: 'rent', label: 'Rent', color: 'emerald', icon: DollarSign };
+  return { type: 'other', label: 'Other', color: 'slate', icon: Receipt };
+};
+
+const TYPE_COLORS = {
+  blue: { bg: 'bg-blue-50 dark:bg-blue-900/20', text: 'text-blue-600 dark:text-blue-400', border: 'border-blue-200 dark:border-blue-800' },
+  amber: { bg: 'bg-amber-50 dark:bg-amber-900/20', text: 'text-amber-600 dark:text-amber-400', border: 'border-amber-200 dark:border-amber-800' },
+  emerald: { bg: 'bg-emerald-50 dark:bg-emerald-900/20', text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-200 dark:border-emerald-800' },
+  slate: { bg: 'bg-slate-50 dark:bg-slate-900/20', text: 'text-slate-600 dark:text-slate-400', border: 'border-slate-200 dark:border-slate-700' }
+};
+
+export default function Invoices() {
+  const { t, language } = useLanguage();
+  const { notify } = useNotification();
+  const { hasPermission } = useUser();
+  const [list, setList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [payItem, setPayItem] = useState(null);
+  const [payLoading, setPayLoading] = useState(false);
+  const [viewSlip, setViewSlip] = useState(null);
+  const [utilityModalOpen, setUtilityModalOpen] = useState(false);
+  const [rooms, setRooms] = useState([]);
+  const [utilityMonth, setUtilityMonth] = useState(new Date().getMonth() + 1);
+  const [utilityYear, setUtilityYear] = useState(new Date().getFullYear());
+  const [utilityRates, setUtilityRates] = useState({ water: 0, electricity: 0 });
+  const [utilityReadings, setUtilityReadings] = useState({});
+  const [savingUtility, setSavingUtility] = useState(false);
+  const [selectedRoomIds, setSelectedRoomIds] = useState([]);
+  const [addRoomId, setAddRoomId] = useState('');
+  const [utilityError, setUtilityError] = useState('');
+  const [downloadInvoice, setDownloadInvoice] = useState(null);
+  const [editInvoice, setEditInvoice] = useState(null);
+  const [editForm, setEditForm] = useState({ rent_amount: 0, utility_amount: 0, total_amount: 0 });
+  const [editLoading, setEditLoading] = useState(false);
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch(`${config.API_BASE_URL}/invoices`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await res.json();
+      if (res.ok) setList(data.list || []);
+      else {
+        console.error(data.message);
+        notify((data.message || 'Failed to load invoices'), 'error');
+      }
+    } catch (err) { 
+      console.error(err); 
+      notify('Failed to sync invoices', 'error');
+    }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const openUtilityModal = async () => {
+    try {
+      setUtilityError('');
+
+      if (!hasPermission('Invoice.Create')) {
+        notify(t('NoPermission') || 'You do not have permission to manage utilities', 'error');
+        return;
+      }
+
+      const roomListRes = await fetch(`${config.API_BASE_URL}/rooms`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (!roomListRes.ok) throw new Error('Failed to load rooms');
+      const roomData = await roomListRes.json();
+      const roomList = roomData.list || [];
+      setRooms(roomList);
+
+      const ratesRes = await fetch(`${config.API_BASE_URL}/utilities/rates`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (!ratesRes.ok) throw new Error('Failed to load utility rates');
+      const ratesData = await ratesRes.json();
+      const rateMap = {};
+      (ratesData.rates || []).forEach(r => { rateMap[r.type] = parseFloat(r.price_per_unit); });
+      setUtilityRates({ water: rateMap.water || 0, electricity: rateMap.electricity || 0 });
+
+      const existingRes = await fetch(`${config.API_BASE_URL}/utilities?month=${utilityMonth}&year=${utilityYear}`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (!existingRes.ok) throw new Error('Failed to load existing utilities');
+      const existingData = await existingRes.json();
+      const existing = existingData.list || [];
+
+      // Build initial readings: zeros for all rooms, then overwrite with existing data
+      const readings = {};
+      roomList.forEach(r => {
+        readings[r.id] = { water_previous: 0, water_current: 0, electricity_previous: 0, electricity_current: 0 };
+      });
+      existing.forEach(item => {
+        readings[item.room_id] = {
+          water_previous: parseFloat(item.water_previous) || 0,
+          water_current: parseFloat(item.water_current) || 0,
+          electricity_previous: parseFloat(item.electricity_previous) || 0,
+          electricity_current: parseFloat(item.electricity_current) || 0
+        };
+      });
+      
+      setUtilityReadings(readings);
+      setSelectedRoomIds(existing.map(c => c.room_id));
+      setAddRoomId('');
+      setUtilityModalOpen(true);
+    } catch (err) {
+      console.error(err);
+      notify(err.message || 'Failed to load utility data', 'error');
+    }
+  };
+
+  const handleAddRoom = () => {
+    const roomId = parseInt(addRoomId);
+    if (!roomId || selectedRoomIds.includes(roomId)) return;
+    setSelectedRoomIds(prev => [...prev, roomId]);
+    if (!utilityReadings[roomId]) {
+      setUtilityReadings(prev => ({
+        ...prev,
+        [roomId]: { water_previous: 0, water_current: 0, electricity_previous: 0, electricity_current: 0 }
+      }));
+    }
+    setAddRoomId('');
+  };
+
+  const handleRemoveRoom = (roomId) => {
+    setSelectedRoomIds(prev => prev.filter(id => id !== roomId));
+  };
+
+  const handleReadingChange = (roomId, field, value) => {
+    setUtilityReadings(prev => ({
+      ...prev,
+      [roomId]: { ...prev[roomId], [field]: value === '' ? '' : parseFloat(value) || 0 }
+    }));
+  };
+
+  const handleRateChange = (type, value) => {
+    setUtilityRates(prev => ({ ...prev, [type]: parseFloat(value) || 0 }));
+  };
+
+  const handlePeriodChange = async (month, year) => {
+    setUtilityMonth(month);
+    setUtilityYear(year);
+    try {
+      const res = await fetch(`${config.API_BASE_URL}/utilities?month=${month}&year=${year}`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const existing = data.list || [];
+        setSelectedRoomIds(prev => {
+          const merged = new Set([...prev, ...existing.map(c => c.room_id)]);
+          return [...merged];
+        });
+        const map = {};
+        existing.forEach(item => {
+          map[item.room_id] = {
+            water_previous: parseFloat(item.water_previous) || 0,
+            water_current: parseFloat(item.water_current) || 0,
+            electricity_previous: parseFloat(item.electricity_previous) || 0,
+            electricity_current: parseFloat(item.electricity_current) || 0
+          };
+        });
+        setUtilityReadings(prev => ({ ...prev, ...map }));
+      } else {
+        notify((data.message || 'Failed to load utilities'), 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      notify('Failed to load utilities for the selected period', 'error');
+    }
+  };
+
+  const calcRoomTotal = (roomId) => {
+    const r = utilityReadings[roomId] || {};
+    const waterDiff = (parseFloat(r.water_current) || 0) - (parseFloat(r.water_previous) || 0);
+    const elecDiff = (parseFloat(r.electricity_current) || 0) - (parseFloat(r.electricity_previous) || 0);
+    const waterUsage = waterDiff >= 0 ? waterDiff : (parseFloat(r.water_current) || 0);
+    const elecUsage = elecDiff >= 0 ? elecDiff : (parseFloat(r.electricity_current) || 0);
+    return (waterUsage * utilityRates.water + elecUsage * utilityRates.electricity).toFixed(2);
+  };
+
+  const handleSaveUtility = async () => {
+    try {
+      setUtilityError('');
+      
+      if (!hasPermission('Invoice.Create')) {
+        notify(t('NoPermission') || 'You do not have permission to manage utilities', 'error');
+        return;
+      }
+
+      if (selectedRoomIds.length === 0) {
+        setUtilityError(t('NoRoomsSelected') || 'Please select at least one room');
+        return;
+      }
+
+      // Validate that all rooms have readings
+      for (const roomId of selectedRoomIds) {
+        const r = utilityReadings[roomId];
+        if (!r || r.water_current === '' || r.electricity_current === '') {
+          setUtilityError(`Room readings are incomplete. Please fill all fields.`);
+          return;
+        }
+      }
+
+      setSavingUtility(true);
+
+      // First save rates
+      const ratesRes = await fetch(`${config.API_BASE_URL}/utilities/rates`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        body: JSON.stringify({ rates: [
+          { type: 'water', price_per_unit: utilityRates.water },
+          { type: 'electricity', price_per_unit: utilityRates.electricity }
+        ]})
+      });
+
+      if (!ratesRes.ok) {
+        const err = await ratesRes.json();
+        throw new Error(err.message || 'Failed to save utility rates');
+      }
+
+      // Then save readings
+      const items = selectedRoomIds.map(roomId => {
+        const r = utilityReadings[roomId] || {};
+        return {
+          room_id: roomId,
+          month: utilityMonth,
+          year: utilityYear,
+          water_previous: r.water_previous || 0,
+          water_current: r.water_current || 0,
+          electricity_previous: r.electricity_previous || 0,
+          electricity_current: r.electricity_current || 0
+        };
+      });
+
+      const res = await fetch(`${config.API_BASE_URL}/utilities/bulk`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+        body: JSON.stringify({ items })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        notify(data.message || t('UtilitiesSaved') || 'Utilities saved successfully', 'success');
+        setUtilityModalOpen(false);
+        fetchData();
+      } else {
+        throw new Error(data.message || 'Error saving utilities');
+      }
+    } catch (err) {
+      console.error(err);
+      const errorMsg = err.message || 'Connection failed';
+      setUtilityError(errorMsg);
+      notify(errorMsg, 'error');
+    } finally {
+      setSavingUtility(false);
+    }
+  };
+
+  const handleMarkPaid = async () => {
+    if (!payItem) return;
+    
+    if (!hasPermission('Payment.Create')) {
+      notify(t('NoPermission') || 'You do not have permission to record payments', 'error');
+      return;
+    }
+
+    try {
+      setPayLoading(true);
+      const res = await fetch(`${config.API_BASE_URL}/payments`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({
+          invoice_id: payItem.id,
+          room_id: payItem.room_id,
+          tenant_id: payItem.tenant_id,
+          amount: payItem.total_amount,
+          payment_type: 'rent',
+          method: 'cash',
+          note: 'Marked paid by admin',
+          payment_date: new Date().toISOString().split('T')[0]
+        })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        fetchData();
+        notify(data.message || t('PaymentRecorded') || 'Payment recorded successfully', 'success');
+        setPayItem(null);
+      } else {
+        notify(data.message || 'Error recording payment', 'error');
+      }
+    } catch (err) { 
+      console.error(err); 
+      notify('Connection failed. Please try again', 'error'); 
+    } finally {
+      setPayLoading(false);
+    }
+  };
+
+  const handleDownloadInvoice = (inv) => {
+    setDownloadInvoice(inv);
+  };
+
+  const openEditInvoice = (inv) => {
+    setEditInvoice(inv);
+    setEditForm({
+      rent_amount: inv.rent_amount || 0,
+      utility_amount: inv.utility_amount || 0,
+      total_amount: inv.total_amount || 0
+    });
+  };
+
+  const handleUpdateInvoice = async () => {
+    if (!editInvoice) return;
+    try {
+      setEditLoading(true);
+      const res = await fetch(`${config.API_BASE_URL}/invoices/${editInvoice.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(editForm)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        notify(data.message || 'Invoice updated', 'success');
+        setEditInvoice(null);
+        fetchData();
+      } else {
+        notify(data.message || 'Failed to update invoice', 'error');
+      }
+    } catch (err) {
+      console.error(err);
+      notify('Connection failed', 'error');
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  const handleEditFormChange = (field, value) => {
+    const rent = field === 'rent_amount' ? Number(value) : Number(editForm.rent_amount);
+    const util = field === 'utility_amount' ? Number(value) : Number(editForm.utility_amount);
+    setEditForm({
+      ...editForm,
+      [field]: value,
+      total_amount: (rent + util).toFixed(2)
+    });
+  };
+
+  const filteredList = list.filter(i => 
+    i.tenant_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    i.room_number?.toString().includes(searchTerm)
+  );
+
+  const totalUnpaid = filteredList.filter(i => i.status === 'unpaid').reduce((acc, i) => acc + Number(i.total_amount), 0);
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto pb-10">
+      {/* Stats Header */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-5 transition-all">
+          <div className="w-14 h-14 bg-blue-50 dark:bg-blue-900/20 rounded-2xl flex items-center justify-center text-blue-600">
+            <Receipt size={28} />
+          </div>
+          <div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1.5">{t('TotalReceivables')}</div>
+            <div className="text-2xl font-black text-slate-800 dark:text-white">${totalUnpaid.toLocaleString()}</div>
+          </div>
+        </div>
+        
+        <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-5 transition-all">
+          <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-900/20 rounded-2xl flex items-center justify-center text-emerald-600">
+            <DollarSign size={28} />
+          </div>
+          <div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1.5">{t('CollectionRate')}</div>
+            <div className="text-2xl font-black text-slate-800 dark:text-white">92.4%</div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-5 transition-all">
+          <div className="w-14 h-14 bg-amber-50 dark:bg-amber-900/20 rounded-2xl flex items-center justify-center text-amber-600">
+            <Clock size={28} />
+          </div>
+          <div>
+            <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1.5">{t('PendingReview')}</div>
+            <div className="text-2xl font-black text-slate-800 dark:text-white">{filteredList.filter(i => i.status === 'unpaid').length}</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-sm border border-slate-100 dark:border-slate-700 p-8 transition-colors">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
+          <div>
+            <h2 className="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3 tracking-tight">
+              {t('BillingStatements')}
+            </h2>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 font-bold uppercase tracking-widest text-xs">{t('InvoicesSubtitle') || 'Monthly rent & utility cycle'}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+              <input 
+                type="text"
+                placeholder={t('SearchPlaceholder')}
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="pl-11 pr-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-bold w-56 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all dark:text-white"
+              />
+            </div>
+            <button 
+              onClick={openUtilityModal}
+              disabled={!hasPermission('Invoice.Create')}
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white disabled:text-slate-400 text-xs font-black px-5 py-3 rounded-2xl transition-all shadow-xl shadow-blue-600/20 active:scale-95"
+              title={!hasPermission('Invoice.Create') ? 'You do not have permission' : 'Manage utility readings'}
+            >
+              <Droplets size={14} /> {t('Utilities') || 'Utilities'}
+            </button>
+            <button className="flex items-center gap-2 bg-slate-900 text-white text-xs font-black px-5 py-3 rounded-2xl transition-all shadow-xl shadow-black/10 active:scale-95">
+              <Filter size={14} /> {t('Filter') || 'Filter'}
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-slate-400 dark:text-slate-500 text-left uppercase tracking-widest text-[9px] font-black border-b border-slate-50 dark:border-slate-700/50">
+                <th className="pb-4 px-4">{t('StatementNumber')}</th>
+                <th className="pb-4 pr-4">{t('RecipientParty')}</th>
+                <th className="pb-4 pr-4 text-center">{t('Cycle') || 'Cycle'}</th>
+                <th className="pb-4 pr-4 text-right">{t('Amount')}</th>
+                <th className="pb-4 pr-4 text-right">{t('Utilities') || 'Utilities'}</th>
+                <th className="pb-4 pr-4 text-right font-black text-slate-800 dark:text-slate-200">{t('FinalTotal')}</th>
+                <th className="pb-4 pr-4">{t('Status')}</th>
+                <th className="pb-4 text-right">{t('Actions')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">
+              {loading ? (
+                <tr><td colSpan="8" className="py-20 text-center text-slate-400 font-black italic tracking-tighter">{t('Loading')}</td></tr>
+              ) : filteredList.length === 0 ? (
+                <tr><td colSpan="8" className="py-20 text-center text-slate-400 font-black italic tracking-tighter">{t('NoData')}</td></tr>
+              ) : filteredList.map(inv => (
+                <tr key={inv.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/20 transition-all group">
+                  <td className="py-6 px-4">
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-[10px] font-black text-slate-400 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded-lg">INV-{inv.id.toString().padStart(5, '0')}</span>
+                      {(() => {
+                        const invType = getInvoiceType(inv);
+                        const colors = TYPE_COLORS[invType.color];
+                        return (
+                          <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider ${colors.bg} ${colors.text}`}>
+                            <invType.icon size={10} /> {invType.label}
+                          </span>
+                        );
+                      })()}
+                    </div>
+                  </td>
+                  <td className="py-6 pr-4">
+                    <div className="font-black text-slate-800 dark:text-slate-200 text-base">{inv.tenant_name}</div>
+                    <div className="text-[10px] font-black text-blue-600 uppercase tracking-tighter">RM {inv.room_number} • {inv.building_name}</div>
+                  </td>
+                  <td className="py-6 pr-4 text-center">
+                    <div className="inline-flex flex-col items-center bg-slate-50 dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                      <span className="text-[10px] font-black text-slate-400 leading-none">MONTH</span>
+                      <span className="text-base font-black text-slate-800 dark:text-slate-200 tracking-tighter">{inv.month}/{inv.year.toString().slice(-2)}</span>
+                      {inv.status === 'paid' && inv.payment_date && (
+                        <span className="text-[9px] font-bold text-emerald-500 mt-0.5">{formatDateDDMMYY(inv.payment_date, language)}</span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="py-6 pr-4 text-right font-bold text-slate-500 dark:text-slate-400">${inv.room_rent_price || inv.rent_amount}</td>
+                  <td className="py-6 pr-4 text-right">
+                    <div className="font-bold text-slate-800 dark:text-slate-200">${Number(inv.utility_amount || 0).toFixed(2)}</div>
+                    {inv.water_previous != null && (
+                      <div className="flex flex-col items-end gap-0.5 mt-1">
+                        <div className="text-[9px] font-bold text-blue-500 flex items-center gap-1">
+                          <Droplets size={9} /> {Number(inv.water_previous).toFixed(1)}→{Number(inv.water_current).toFixed(1)} = ${Number(inv.water_total || 0).toFixed(2)}
+                        </div>
+                        <div className="text-[9px] font-bold text-amber-500 flex items-center gap-1">
+                          <Zap size={9} /> {Number(inv.electricity_previous).toFixed(1)}→{Number(inv.electricity_current).toFixed(1)} = ${Number(inv.electricity_total || 0).toFixed(2)}
+                        </div>
+                      </div>
+                    )}
+                  </td>
+                  <td className="py-6 pr-4 text-right">
+                    <div className="font-black text-slate-800 dark:text-slate-200 text-lg tracking-tighter">${inv.total_amount}</div>
+                  </td>
+                  <td className="py-6 pr-4"><StatusBadge status={inv.status} /></td>
+                  <td className="py-6 text-right">
+                    {inv.status === 'unpaid' && hasPermission('Payment.Create') && (
+                      <button 
+                        onClick={() => setPayItem(inv)}
+                        className="p-2.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-2xl hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-all shadow-sm active:scale-90"
+                        title={t('RecordPayment')}
+                      >
+                        <CheckCircle2 size={20} />
+                      </button>
+                    )}
+                    {inv.status === 'paid' && inv.payment_id && (
+                      <div className="flex items-center gap-1 justify-end">
+                        <span className="text-[10px] font-bold text-slate-400 bg-slate-50 dark:bg-slate-900 px-2 py-1 rounded-lg">
+                          {METHOD_LABELS[inv.payment_method] || inv.payment_method}
+                        </span>
+                        {inv.slip_url && (
+                          <button
+                            onClick={() => setViewSlip(`${config.IMAGE_BASE_URL}/${inv.slip_url}`)}
+                            className="p-2 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-500/20 transition-all"
+                            title="View Slip"
+                          >
+                            <Eye size={16} />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-1 justify-end mt-2">
+                      {hasPermission('Invoice.Update') && (
+                        <button
+                          onClick={() => openEditInvoice(inv)}
+                          className="p-2 bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-all"
+                          title="Edit Invoice"
+                        >
+                          <FileText size={16} />
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleDownloadInvoice(inv)}
+                        className="p-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-all"
+                        title="Download Invoice"
+                      >
+                        <Download size={16} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Payment Confirmation Modal */}
+      <Modal 
+        isOpen={!!payItem} 
+        onClose={() => setPayItem(null)} 
+        title={t('RecordPaymentTitle')}
+      >
+        <div className="text-center p-2">
+          <div className="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center mx-auto mb-4 text-emerald-600 dark:text-emerald-400">
+            <CheckCircle2 size={32} />
+          </div>
+          <h3 className="text-lg font-black text-slate-800 dark:text-white mb-2">{t('RecordPaymentTitle')}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
+            {t('RecordPaymentConfirm')} ${payItem?.total_amount}
+          </p>
+          <div className="flex gap-3">
+            <button 
+              onClick={() => setPayItem(null)}
+              disabled={payLoading}
+              className="flex-1 py-4 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:text-slate-400 font-black rounded-2xl transition-all"
+            >
+              {t('Cancel')}
+            </button>
+            <button 
+              onClick={handleMarkPaid}
+              disabled={payLoading}
+              className="flex-1 py-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white disabled:text-emerald-100 font-black rounded-2xl shadow-xl shadow-emerald-600/20 active:scale-95 transition-all"
+            >
+              {payLoading ? (t('Processing') || 'Processing...') : (t('Confirm') || 'Confirm')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* View Slip Modal */}
+      <Modal isOpen={!!viewSlip} onClose={() => setViewSlip(null)} title="Payment Slip" size="max-w-lg">
+        <div className="p-4">
+          {viewSlip && (
+            <img src={viewSlip} alt="Payment Slip" className="w-full rounded-xl border border-slate-200 dark:border-slate-700" />
+          )}
+        </div>
+      </Modal>
+
+      {/* Utility Costs Modal */}
+      <Modal isOpen={utilityModalOpen} onClose={() => setUtilityModalOpen(false)} title={t('Utilities') || 'Utilities'} size="max-w-3xl">
+        <div className="space-y-5">
+          {utilityError && (
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-3.5 flex items-start gap-3">
+              <div className="text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5">
+                <X size={18} />
+              </div>
+              <p className="text-sm font-bold text-red-700 dark:text-red-300">{utilityError}</p>
+            </div>
+          )}
+          {/* Period + Rates */}
+          <div className="flex flex-col gap-3 bg-slate-50 dark:bg-slate-900 p-4 rounded-2xl">
+            <div className="flex items-center gap-3">
+              <Calendar size={18} className="text-blue-500" />
+              <select
+                value={utilityMonth}
+                onChange={e => handlePeriodChange(parseInt(e.target.value), utilityYear)}
+                className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500"
+              >
+                {Array.from({ length: 12 }, (_, i) => (
+                  <option key={i + 1} value={i + 1}>{new Date(2000, i).toLocaleString('en', { month: 'long' })}</option>
+                ))}
+              </select>
+              <select
+                value={utilityYear}
+                onChange={e => handlePeriodChange(utilityMonth, parseInt(e.target.value))}
+                className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500"
+              >
+                {Array.from({ length: 5 }, (_, i) => {
+                  const y = new Date().getFullYear() - 2 + i;
+                  return <option key={y} value={y}>{y}</option>;
+                })}
+              </select>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex-1 flex items-center gap-2">
+                <Droplets size={14} className="text-blue-500" />
+                <span className="text-[10px] font-black text-slate-500 uppercase">{t('WaterRate') || 'Water'} $/</span>
+                <input
+                  type="number" min="0" step="0.01"
+                  value={utilityRates.water}
+                  onChange={e => handleRateChange('water', e.target.value)}
+                  className="w-20 px-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20"
+                  placeholder="0.00"
+                />
+                <span className="text-[10px] font-bold text-slate-400">{t('m3') || 'm³'}</span>
+              </div>
+              <div className="flex-1 flex items-center gap-2">
+                <Zap size={14} className="text-amber-500" />
+                <span className="text-[10px] font-black text-slate-500 uppercase">{t('ElecRate') || 'Elec'} $/</span>
+                <input
+                  type="number" min="0" step="0.01"
+                  value={utilityRates.electricity}
+                  onChange={e => handleRateChange('electricity', e.target.value)}
+                  className="w-20 px-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-amber-500/20"
+                  placeholder="0.00"
+                />
+                <span className="text-[10px] font-bold text-slate-400">{t('kWh') || 'kWh'}</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <select
+                value={addRoomId}
+                onChange={e => setAddRoomId(e.target.value)}
+                className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500"
+              >
+                <option value="">{t('SelectRoom') || 'Select a room...'}</option>
+                {rooms.filter(r => !selectedRoomIds.includes(r.id)).map(r => (
+                  <option key={r.id} value={r.id}>{r.building_name} - {t('Room') || 'Room'} {r.room_number}</option>
+                ))}
+              </select>
+              <button
+                onClick={handleAddRoom}
+                disabled={!addRoomId}
+                className="flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white disabled:text-slate-400 font-black text-xs rounded-xl transition-all active:scale-95"
+              >
+                <Plus size={14} /> {t('Add') || 'Add'}
+              </button>
+            </div>
+          </div>
+
+          {/* Room List */}
+          <div className="max-h-[45vh] overflow-y-auto space-y-2 pr-1">
+            {selectedRoomIds.length === 0 ? (
+              <div className="text-center py-10 text-slate-400 font-bold italic">{t('NoRoomsSelected') || 'No rooms selected. Use the dropdown above to add rooms.'}</div>
+            ) : (
+              selectedRoomIds.map(roomId => {
+                const room = rooms.find(r => r.id === roomId);
+                if (!room) return null;
+                const rd = utilityReadings[roomId] || {};
+                const waterDiff = (parseFloat(rd.water_current) || 0) - (parseFloat(rd.water_previous) || 0);
+                const elecDiff = (parseFloat(rd.electricity_current) || 0) - (parseFloat(rd.electricity_previous) || 0);
+                const waterUsage = waterDiff >= 0 ? waterDiff : (parseFloat(rd.water_current) || 0);
+                const elecUsage = elecDiff >= 0 ? elecDiff : (parseFloat(rd.electricity_current) || 0);
+                const waterCost = (waterUsage * utilityRates.water).toFixed(2);
+                const elecCost = (elecUsage * utilityRates.electricity).toFixed(2);
+                return (
+                  <div key={room.id} className="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl p-4 transition-all hover:border-blue-200 dark:hover:border-blue-800">
+                    <div className="flex items-center justify-between mb-3">
+                      <div>
+                        <div className="text-sm font-black text-slate-800 dark:text-white">{t('Room') || 'Room'} {room.room_number}</div>
+                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">{room.building_name}</div>
+                      </div>
+                      <button onClick={() => handleRemoveRoom(room.id)} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-all" title={t('Remove') || 'Remove'}>
+                        <X size={16} />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      {/* Water */}
+                      <div className="space-y-1.5">
+                        <label className="flex items-center gap-1.5 text-[10px] font-black text-blue-500 uppercase tracking-wider">
+                          <Droplets size={12} /> {t('Water') || 'Water'}
+                        </label>
+                        <div className="flex items-center gap-1">
+                          <input type="number" min="0" step="0.01" value={rd.water_previous ?? ''} onChange={e => handleReadingChange(roomId, 'water_previous', e.target.value)} placeholder="0" className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20" />
+                          <span className="text-slate-400 text-[10px] font-bold">→</span>
+                          <input type="number" min="0" step="0.01" value={rd.water_current ?? ''} onChange={e => handleReadingChange(roomId, 'water_current', e.target.value)} placeholder="0" className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20" />
+                        </div>
+                        <div className="flex justify-between text-[10px] font-bold text-slate-400">
+                          <span>{t('Previous') || 'Prev'}</span><span>{t('Current') || 'Curr'}</span>
+                        </div>
+                        <div className="flex items-center justify-between bg-blue-50 dark:bg-blue-900/20 rounded-lg px-2.5 py-1.5">
+                          <span className="text-[10px] font-black text-blue-600">{waterUsage.toFixed(2)} {t('m3') || 'm³'}</span>
+                          <span className="text-xs font-black text-blue-700 dark:text-blue-400">${waterCost}</span>
+                        </div>
+                      </div>
+
+                      {/* Electricity */}
+                      <div className="space-y-1.5">
+                        <label className="flex items-center gap-1.5 text-[10px] font-black text-amber-500 uppercase tracking-wider">
+                          <Zap size={12} /> {t('Electricity') || 'Electricity'}
+                        </label>
+                        <div className="flex items-center gap-1">
+                          <input type="number" min="0" step="0.01" value={rd.electricity_previous ?? ''} onChange={e => handleReadingChange(roomId, 'electricity_previous', e.target.value)} placeholder="0" className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-amber-500/20" />
+                          <span className="text-slate-400 text-[10px] font-bold">→</span>
+                          <input type="number" min="0" step="0.01" value={rd.electricity_current ?? ''} onChange={e => handleReadingChange(roomId, 'electricity_current', e.target.value)} placeholder="0" className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-amber-500/20" />
+                        </div>
+                        <div className="flex justify-between text-[10px] font-bold text-slate-400">
+                          <span>{t('Previous') || 'Prev'}</span><span>{t('Current') || 'Curr'}</span>
+                        </div>
+                        <div className="flex items-center justify-between bg-amber-50 dark:bg-amber-900/20 rounded-lg px-2.5 py-1.5">
+                          <span className="text-[10px] font-black text-amber-600">{elecUsage.toFixed(2)} {t('kWh') || 'kWh'}</span>
+                          <span className="text-xs font-black text-amber-700 dark:text-amber-400">${elecCost}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end mt-3 pt-3 border-t border-slate-100 dark:border-slate-700">
+                      <div className="text-right">
+                        <div className="text-[10px] font-black text-slate-400 uppercase tracking-wider">{t('TotalCost') || 'Total Cost'}</div>
+                        <div className="text-base font-black text-slate-800 dark:text-white">${calcRoomTotal(roomId)}</div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-3 pt-2">
+            <button onClick={() => setUtilityModalOpen(false)} className="flex-1 py-3.5 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-black rounded-2xl transition-all">
+              {t('Cancel')}
+            </button>
+            <button onClick={handleSaveUtility} disabled={savingUtility || selectedRoomIds.length === 0} className="flex-1 py-3.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-black rounded-2xl shadow-xl shadow-blue-600/20 active:scale-95 transition-all">
+              {savingUtility ? (t('Saving') || 'Saving...') : (t('Save') || 'Save')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Invoice Paper Modal */}
+      <Modal isOpen={!!downloadInvoice} onClose={() => setDownloadInvoice(null)} title="" size="max-w-2xl">
+        {downloadInvoice && (() => {
+          const inv = downloadInvoice;
+          const invType = getInvoiceType(inv);
+          const colors = TYPE_COLORS[invType.color];
+          const companyName = 'Rentals Management';
+          const companyAddress = '123 Main Street, City';
+          const companyPhone = '+855 12 345 678';
+          const invoiceNumber = `INV-${inv.id.toString().padStart(5, '0')}`;
+          const currentDate = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+          
+          return (
+            <div className="invoice-paper" style={{ background: '#fff', padding: '15px' }}>
+              {/* Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #1e293b', paddingBottom: '10px', marginBottom: '12px' }}>
+                <div>
+                  <h2 style={{ fontSize: '18px', fontWeight: '900', color: '#1e293b', margin: 0 }}>{companyName}</h2>
+                  <p style={{ fontSize: '10px', color: '#64748b', margin: '2px 0 0' }}>{companyAddress}</p>
+                  <p style={{ fontSize: '10px', color: '#64748b', margin: '0' }}>{companyPhone}</p>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '20px', fontWeight: '900', color: '#1e293b' }}>{t('InvoicePaper')}</div>
+                  <div style={{ fontSize: '14px', fontWeight: '700', color: '#475569', marginTop: '2px' }}>{invoiceNumber}</div>
+                </div>
+              </div>
+
+              {/* Invoice Info */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '12px' }}>
+                <div style={{ background: '#f1f5f9', padding: '8px', borderRadius: '4px' }}>
+                  <div style={{ fontSize: '9px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700', marginBottom: '2px' }}>{t('BillTo')}</div>
+                  <div style={{ fontSize: '12px', fontWeight: '700', color: '#1e293b' }}>{inv.tenant_name}</div>
+                  <div style={{ fontSize: '10px', fontWeight: '600', color: '#64748b' }}>{t('Room')} {inv.room_number} - {inv.building_name}</div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  <div style={{ background: '#f1f5f9', padding: '6px', borderRadius: '4px' }}>
+                    <div style={{ fontSize: '8px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>{t('InvoiceDate')}</div>
+                    <div style={{ fontSize: '10px', fontWeight: '700', color: '#1e293b' }}>{currentDate}</div>
+                  </div>
+                  <div style={{ background: '#f1f5f9', padding: '6px', borderRadius: '4px' }}>
+                    <div style={{ fontSize: '8px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>{t('Period')}</div>
+                    <div style={{ fontSize: '10px', fontWeight: '700', color: '#1e293b' }}>{inv.month}/{inv.year}</div>
+                  </div>
+                  <div style={{ background: '#f1f5f9', padding: '6px', borderRadius: '4px' }}>
+                    <div style={{ fontSize: '8px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>{t('Status')}</div>
+                    <span style={{ display: 'inline-block', padding: '2px 4px', borderRadius: '2px', fontSize: '8px', fontWeight: '700', textTransform: 'uppercase', background: inv.status === 'paid' ? '#d1fae5' : '#fef3c7', color: inv.status === 'paid' ? '#065f46' : '#92400e' }}>
+                      {inv.status.toUpperCase()}
+                    </span>
+                  </div>
+                  <div style={{ background: '#f1f5f9', padding: '6px', borderRadius: '4px' }}>
+                    <div style={{ fontSize: '8px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>{t('Type') || 'Type'}</div>
+                    <span style={{ display: 'inline-block', padding: '2px 4px', borderRadius: '2px', fontSize: '8px', fontWeight: '700', textTransform: 'uppercase', background: colors.bg, color: colors.text.replace('dark:', '') }}>
+                      {invType.label}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Items Table */}
+              <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '12px' }}>
+                <thead>
+                  <tr style={{ background: '#f1f5f9' }}>
+                    <th style={{ textAlign: 'left', padding: '6px 8px', fontSize: '9px', color: '#475569', textTransform: 'uppercase', fontWeight: '700' }}>{t('Description') || 'Description'}</th>
+                    <th style={{ textAlign: 'right', padding: '6px 8px', fontSize: '9px', color: '#475569', textTransform: 'uppercase', fontWeight: '700' }}>{t('Amount')}</th>
+                  </tr>
+                </thead>
+                <tbody style={{ borderBottom: '1px solid #e2e8f0' }}>
+                  {Number(inv.rent_amount) > 0 && (
+                    <tr>
+                      <td style={{ padding: '6px 8px' }}>
+                        <div style={{ fontWeight: '700', color: '#1e293b' }}>{t('MonthlyRent')}</div>
+                        <div style={{ fontSize: '9px', color: '#94a3b8' }}>{t('Room')} {inv.room_number} - {inv.month}/{inv.year}</div>
+                      </td>
+                      <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: '700', color: '#1e293b' }}>${Number(inv.room_rent_price || inv.rent_amount).toFixed(2)}</td>
+                    </tr>
+                  )}
+                  {Number(inv.utility_amount) > 0 && (
+                    <>
+                      {inv.water_previous != null && (
+                        <tr>
+                          <td style={{ padding: '6px 8px' }}>
+                            <div style={{ fontWeight: '700', color: '#1e293b' }}>{t('WaterUsage')}</div>
+                            <div style={{ fontSize: '9px', color: '#94a3b8' }}>{Number(inv.water_previous).toFixed(1)} → {Number(inv.water_current).toFixed(1)} m³</div>
+                          </td>
+                          <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: '700', color: '#1e293b' }}>${Number(inv.water_total || 0).toFixed(2)}</td>
+                        </tr>
+                      )}
+                      {inv.electricity_previous != null && (
+                        <tr>
+                          <td style={{ padding: '6px 8px' }}>
+                            <div style={{ fontWeight: '700', color: '#1e293b' }}>{t('ElectricityUsage')}</div>
+                            <div style={{ fontSize: '9px', color: '#94a3b8' }}>{Number(inv.electricity_previous).toFixed(1)} → {Number(inv.electricity_current).toFixed(1)} kWh</div>
+                          </td>
+                          <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: '700', color: '#1e293b' }}>${Number(inv.electricity_total || 0).toFixed(2)}</td>
+                        </tr>
+                      )}
+                      {inv.water_previous == null && inv.electricity_previous == null && (
+                        <tr>
+                          <td style={{ padding: '6px 8px' }}>
+                            <div style={{ fontWeight: '700', color: '#1e293b' }}>{t('Utilities')}</div>
+                          </td>
+                          <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: '700', color: '#1e293b' }}>${Number(inv.utility_amount).toFixed(2)}</td>
+                        </tr>
+                      )}
+                    </>
+                  )}
+                </tbody>
+                <tfoot>
+                  <tr style={{ background: '#f1f5f9' }}>
+                    <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: '700', color: '#64748b' }}>{t('Subtotal')}</td>
+                    <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: '700', color: '#64748b' }}>${(Number(inv.room_rent_price || inv.rent_amount) + Number(inv.utility_amount || 0)).toFixed(2)}</td>
+                  </tr>
+                  <tr style={{ background: '#1e293b' }}>
+                    <td style={{ padding: '6px 8px', textAlign: 'right', color: '#fff', fontWeight: '900', fontSize: '12px' }}>{t('TotalAmount')}</td>
+                    <td style={{ padding: '6px 8px', textAlign: 'right', color: '#fff', fontWeight: '900', fontSize: '14px' }}>${(Number(inv.room_rent_price || inv.rent_amount) + Number(inv.utility_amount || 0)).toFixed(2)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              {/* Payment Info */}
+              {inv.status === 'paid' && (
+                <div style={{ marginTop: '8px', padding: '8px', background: '#d1fae5', borderRadius: '4px', border: '1px solid #a7f3d0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '2px' }}>
+                    <span style={{ color: '#059669', fontWeight: '700' }}>✓</span>
+                    <span style={{ color: '#065f46', fontWeight: '700', fontSize: '10px' }}>{t('Paid') || 'PAID'}</span>
+                  </div>
+                  <div style={{ fontSize: '10px', color: '#374151' }}>
+                    {t('PaymentDate')}: {inv.payment_date ? formatDateDDMMYY(inv.payment_date, language) : 'N/A'} | {t('PaymentMethod')}: {METHOD_LABELS[inv.payment_method] || inv.payment_method}
+                  </div>
+                </div>
+              )}
+
+              {/* Footer */}
+              <div style={{ marginTop: '15px', paddingTop: '8px', borderTop: '1px solid #e2e8f0' }}>
+                <div style={{ textAlign: 'center', fontSize: '10px', color: '#94a3b8' }}>
+                  {t('ThankYou')}
+                </div>
+              </div>
+
+              {/* Download Button */}
+              <div style={{ marginTop: '15px', paddingTop: '12px', borderTop: '1px solid #e2e8f0', display: 'flex', gap: '10px' }} className="no-print">
+                <button onClick={() => window.print()} style={{ flex: 1, padding: '10px', background: '#1e293b', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                  🖨️ {t('Print') || 'Print'}
+                </button>
+                <button onClick={() => {
+                  const invoiceEl = document.querySelector('.invoice-paper');
+                  const printWindow = window.open('', '_blank');
+                  printWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                      <head>
+                        <title>Invoice ${invoiceNumber}</title>
+                        <style>
+                          * { margin: 0; padding: 0; box-sizing: border-box; }
+                          @page { size: 210mm 297mm; margin: 0; }
+                          body { width: 210mm; min-height: 297mm; padding: 10mm 12mm; font-family: Arial, sans-serif; }
+                          .invoice-paper { width: 100%; height: 100%; }
+                        </style>
+                      </head>
+                      <body>
+                        <div class="invoice-paper">${invoiceEl.innerHTML}</div>
+                        <script>
+                          window.onload = function() {
+                            setTimeout(function() {
+                              window.print();
+                              window.close();
+                            }, 250);
+                          };
+                        </script>
+                      </body>
+                    </html>
+                  `);
+                  printWindow.document.close();
+                }} style={{ flex: 1, padding: '10px', background: '#059669', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                  📥 {t('Download') || 'Download'}
+                </button>
+                <button onClick={() => setDownloadInvoice(null)} style={{ padding: '10px 20px', background: '#f1f5f9', color: '#475569', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '700' }}>
+                  {t('Close')}
+                </button>
+              </div>
+              <style>{`
+                @media print {
+                  @page {
+                    size: 210mm 297mm;
+                    margin: 0;
+                  }
+                  html, body {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    width: 210mm !important;
+                    height: 297mm !important;
+                    overflow: hidden !important;
+                  }
+                  .invoice-paper {
+                    width: 210mm !important;
+                    height: 297mm !important;
+                    margin: 0 !important;
+                    padding: 10mm 12mm !important;
+                    box-shadow: none !important;
+                    border-radius: 0 !important;
+                    background: #fff !important;
+                    page-break-inside: avoid;
+                    font-size: 9pt;
+                    line-height: 1.15;
+                  }
+                  .invoice-paper * {
+                    color: #000 !important;
+                    background: transparent !important;
+                    box-shadow: none !important;
+                    border-color: #ccc !important;
+                  }
+                  .invoice-paper h2 {
+                    font-size: 14pt !important;
+                  }
+                  .invoice-paper table {
+                    font-size: 8pt !important;
+                  }
+                  .invoice-paper td, .invoice-paper th {
+                    padding: 4px 5px !important;
+                  }
+                  .no-print {
+                    display: none !important;
+                  }
+                }
+              `}</style>
+            );
+          })()}
+        </Modal>
+
+        {/* Edit Invoice Modal */}
+        <Modal isOpen={!!editInvoice} onClose={() => setEditInvoice(null)} title={t('EditInvoice') || 'Edit Invoice'}>
+          {editInvoice && (
+            <div className="space-y-4 p-2">
+              <div>
+                <label className="block text-xs font-black text-slate-400 uppercase mb-1">{t('MonthlyRent')}</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={editForm.rent_amount}
+                  onChange={(e) => handleEditFormChange('rent_amount', e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-800 dark:text-white outline-none focus:ring-4 focus:ring-blue-500/10"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-black text-slate-400 uppercase mb-1">{t('Utilities')}</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={editForm.utility_amount}
+                  onChange={(e) => handleEditFormChange('utility_amount', e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-800 dark:text-white outline-none focus:ring-4 focus:ring-blue-500/10"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-black text-slate-400 uppercase mb-1">{t('TotalAmount')}</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={editForm.total_amount}
+                  onChange={(e) => handleEditFormChange('total_amount', e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-bold text-slate-800 dark:text-white outline-none focus:ring-4 focus:ring-blue-500/10"
+                />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => setEditInvoice(null)}
+                  className="flex-1 py-3 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-black rounded-xl transition-all"
+                >
+                  {t('Cancel')}
+                </button>
+                <button
+                  onClick={handleUpdateInvoice}
+                  disabled={editLoading}
+                  className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-black rounded-xl shadow-xl shadow-blue-600/20 transition-all"
+                >
+                  {editLoading ? (t('Saving') || 'Saving...') : (t('Save') || 'Save')}
+                </button>
+              </div>
+            </div>
+          )}
+        </Modal>
+      </div>
+    </div>
+  );
+}

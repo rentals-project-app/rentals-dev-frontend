@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { UserPlus, Calendar, CreditCard, Trash2, User, Phone, MapPin, DollarSign, Building2, Clock, Shield } from 'lucide-react';
+import { UserPlus, Calendar, CreditCard, Trash2, User, Phone, MapPin, DollarSign, Building2, Clock, Shield, DoorOpen, CalendarDays, Wallet } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import Modal from '../../ui/Modal/Modal';
 import config from '../../../config/config';
@@ -267,84 +267,124 @@ export default function Tenants() {
       )}
 
       {/* Create Modal */}
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={t('AddTenancy')}>
-        <form onSubmit={handleSubmit} className="space-y-5 px-1">
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('SelectUser')}</label>
-            <select
-              required
-              value={form.tenant_id}
-              onChange={e => setForm(f => ({ ...f, tenant_id: e.target.value }))}
-              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all font-semibold appearance-none"
-            >
-              <option value="">{t('SelectManager')}...</option>
-              {users.map(u => (
-                <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
-              ))}
-            </select>
-          </div>
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={t('AddTenancy')} size="max-w-4xl">
+        <form onSubmit={handleSubmit} className="space-y-8 px-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+            {/* Selection Column */}
+            <div className="space-y-6">
+              <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+                <User size={12} className="text-blue-500" /> Member & Space
+              </label>
+              
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                      <User size={18} />
+                    </div>
+                    <select
+                      required
+                      value={form.tenant_id}
+                      onChange={e => setForm(f => ({ ...f, tenant_id: e.target.value }))}
+                      className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none cursor-pointer"
+                    >
+                      <option value="">{t('SelectUser')}...</option>
+                      {users.map(u => (
+                        <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Rooms')}</label>
-            <select
-              required
-              value={form.room_id}
-              onChange={e => setForm(f => ({ ...f, room_id: e.target.value }))}
-              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all font-semibold appearance-none"
-            >
-              <option value="">{t('NoData')}...</option>
-              {rooms.map(r => (
-                <option key={r.id} value={r.id}>{r.building_name} - RM {r.room_number}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 text-blue-500">{t('LeasePeriod')} Start</label>
-              <input
-                type="date"
-                required
-                value={form.start_date}
-                onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all font-semibold"
-              />
+                <div className="space-y-2">
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none">
+                      <Building2 size={18} />
+                    </div>
+                    <select
+                      required
+                      value={form.room_id}
+                      onChange={e => setForm(f => ({ ...f, room_id: e.target.value }))}
+                      className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold appearance-none cursor-pointer"
+                    >
+                      <option value="">{t('SelectRoom') || 'Select Room'}...</option>
+                      {rooms.map(r => (
+                        <option key={r.id} value={r.id}>{r.building_name} - RM {r.room_number}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 text-rose-500">{t('LeasePeriod')} End</label>
-              <input
-                type="date"
-                required
-                value={form.end_date}
-                onChange={e => setForm(f => ({ ...f, end_date: e.target.value }))}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all font-semibold"
-              />
+
+            {/* Lease Details Column */}
+            <div className="space-y-6">
+              <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
+                <CalendarDays size={12} className="text-blue-500" /> Lease & Financials
+              </label>
+
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Start Date</label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-500 transition-colors">
+                        <Calendar size={16} />
+                      </div>
+                      <input
+                        type="date"
+                        required
+                        value={form.start_date}
+                        onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))}
+                        className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-black"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">End Date</label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-rose-500 transition-colors">
+                        <Clock size={16} />
+                      </div>
+                      <input
+                        type="date"
+                        required
+                        value={form.end_date}
+                        onChange={e => setForm(f => ({ ...f, end_date: e.target.value }))}
+                        className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-black"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Security Deposit</label>
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500 transition-colors">
+                      <DollarSign size={18} />
+                    </div>
+                    <input
+                      type="number"
+                      required
+                      placeholder="0.00"
+                      value={form.deposit}
+                      onChange={e => setForm(f => ({ ...f, deposit: e.target.value }))}
+                      className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-4 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-black placeholder:font-medium"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Deposit')} ($)</label>
-            <div className="relative">
-              <DollarSign size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-500" />
-              <input
-                type="number"
-                required
-                placeholder="0.00"
-                value={form.deposit}
-                onChange={e => setForm(f => ({ ...f, deposit: e.target.value }))}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-3 text-sm text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all font-semibold"
-              />
-            </div>
-          </div>
-
-          <div className="flex gap-3 pt-2">
+          <div className="flex gap-4 pt-4 border-t border-slate-100 dark:border-slate-700">
             <button type="button" onClick={() => setModalOpen(false)}
-              className="flex-1 py-3 rounded-xl text-sm font-semibold text-slate-500 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+              className="flex-1 py-4 rounded-[2rem] text-sm font-black text-slate-500 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 transition-all">
               {t('Cancel')}
             </button>
             <button type="submit"
-              className="flex-[2] py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm font-bold hover:from-blue-500 hover:to-blue-400 shadow-lg shadow-blue-500/25 active:scale-95 transition-all">
-              {t('Create')}
+              className="flex-[2] py-4 rounded-[2rem] bg-blue-600 text-white text-sm font-black uppercase tracking-widest hover:bg-blue-700 shadow-xl shadow-blue-600/20 active:scale-95 transition-all">
+              {t('CreateTenancy') || 'Finalize Agreement'}
             </button>
           </div>
         </form>
@@ -353,23 +393,23 @@ export default function Tenants() {
       {/* Delete Confirmation Modal */}
       <Modal isOpen={!!delItem} onClose={() => setDelItem(null)} title={t('DeleteTenancy')}>
         <div className="text-center p-2">
-          <div className="w-16 h-16 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-4 text-rose-600 dark:text-rose-400">
-            <Trash2 size={32} />
+          <div className="w-20 h-20 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-6 text-rose-600 dark:text-rose-400 border-4 border-white dark:border-slate-800 shadow-xl">
+            <Trash2 size={40} />
           </div>
-          <h3 className="text-lg font-black text-slate-800 dark:text-white mb-2">{t('DeleteTenancy')}</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
-            {t('DeleteTenancyConfirm')}
+          <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">{t('DeleteTenancy')}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-[280px] mx-auto font-medium">
+            Are you sure you want to end this tenancy? This action will remove the tenant from the room immediately.
           </p>
           <div className="flex gap-3">
             <button 
               onClick={() => setDelItem(null)}
-              className="flex-1 py-3.5 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold rounded-xl transition-all"
+              className="flex-1 py-4 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold rounded-2xl transition-all"
             >
               {t('Cancel')}
             </button>
             <button 
               onClick={handleDelete}
-              className="flex-1 py-3.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-lg shadow-rose-500/25 active:scale-95 transition-all"
+              className="flex-[1.5] py-4 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-xl shadow-rose-600/20 active:scale-95 transition-all"
             >
               {t('Delete')}
             </button>

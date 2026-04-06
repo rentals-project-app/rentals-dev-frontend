@@ -1,9 +1,10 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import { Home, DoorOpen, ClipboardList, CreditCard, Clock, Building2, LogOut, Settings, Wrench, Sparkles, Receipt } from 'lucide-react';
+import { Home, DoorOpen, ClipboardList, CreditCard, Clock, Building2, LogOut, Settings, Wrench, Sparkles, Receipt, Heart } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useUser } from '../../../context/UserContext';
 import config from '../../../config/config';
 import NotificationBell from '../../ui/Notification/NotificationBell';
+import logo from '../../../assets/logo.png';
 
 export default function TenantLayout() {
   const { t } = useLanguage();
@@ -19,6 +20,7 @@ export default function TenantLayout() {
     { to: '/tenant/invoices', icon: Receipt, label: t('Invoices') },
     { to: '/tenant/track', icon: Clock, label: t('TrackStatus') },
     { to: '/tenant/maintenance', icon: Wrench, label: t('Maintenance') },
+    { to: '/tenant/favorites', icon: Heart, label: t('Favorites') },
     { to: '/tenant/settings', icon: Settings, label: t('Settings') },
   ];
 
@@ -35,18 +37,16 @@ export default function TenantLayout() {
       <aside className="hidden lg:flex fixed top-0 left-0 bottom-0 w-64 z-40 flex-col">
         <div className="glass dark:glass-dark h-full flex flex-col border-r border-slate-200/50 dark:border-slate-700/50 shadow-premium">
           {/* Sidebar Logo */}
-          <div className="flex items-center gap-3 px-5 h-16 shrink-0">
+          <div className="flex items-center gap-3 px-5 h-20 shrink-0 group cursor-pointer hover:opacity-90 transition-opacity">
             <div className="relative">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                <Building2 size={16} className="text-white" />
+              <div className="w-14 h-14 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 flex items-center justify-center shadow-premium-xl overflow-hidden transform group-hover:scale-105 transition-transform">
+                <img src={logo} alt="Rentals Logo" className="w-full h-full object-contain p-1.5" />
               </div>
-              <div className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white dark:border-slate-900">
-                <Sparkles size={6} className="text-white absolute top-0.5 left-0.5" />
-              </div>
+              <div className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-white dark:border-slate-900 shadow-sm animate-pulse" />
             </div>
             <div>
-              <span className="font-extrabold text-slate-900 dark:text-white text-sm tracking-tight">Rentals</span>
-              <span className="text-blue-500 font-extrabold text-sm"> Portal</span>
+              <span className="font-black text-slate-900 dark:text-white text-xl tracking-tighter leading-tight">Rentals</span>
+              <span className="text-blue-500 font-black text-xs uppercase tracking-[0.2em] block opacity-80">Portal</span>
             </div>
           </div>
 
@@ -109,18 +109,16 @@ export default function TenantLayout() {
         <div className="glass dark:glass-dark shadow-premium">
           <div className="max-w-7xl mx-auto flex items-center justify-between px-6 h-14">
             {/* Logo */}
-            <div className="flex items-center gap-3 flex-shrink-0">
+            <div className="flex items-center gap-3 flex-shrink-0 group">
               <div className="relative">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                  <Building2 size={16} className="text-white" />
+                <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 flex items-center justify-center shadow-lg overflow-hidden shrink-0">
+                  <img src={logo} alt="Rentals Logo" className="w-full h-full object-contain p-1" />
                 </div>
-                <div className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white dark:border-slate-900">
-                  <Sparkles size={6} className="text-white absolute top-0.5 left-0.5" />
-                </div>
+                <div className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-400 rounded-full border-2 border-white dark:border-slate-900" />
               </div>
               <div>
-                <span className="font-extrabold text-slate-900 dark:text-white text-sm tracking-tight">Rentals</span>
-                <span className="text-blue-500 font-extrabold text-sm"> Portal</span>
+                <span className="font-black text-slate-900 dark:text-white text-base tracking-tighter leading-tight">Rentals</span>
+                <span className="text-blue-600 font-black text-[10px] uppercase tracking-widest block opacity-90 leading-tight">Portal</span>
               </div>
             </div>
 

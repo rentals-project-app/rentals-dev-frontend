@@ -255,8 +255,12 @@ export default function PaymentFlow() {
             </div>
             <div className="w-px bg-white/10" />
             <div className="text-center">
-              <p className="text-[9px] font-bold text-blue-300 uppercase tracking-widest">{t('Deposit')}</p>
-              <p className="text-base font-bold text-white">${bookingData.deposit_amount}</p>
+              <p className="text-[9px] font-bold text-blue-300 uppercase tracking-widest">
+                {bookingData.invoice_id ? (t('Utilities') || 'Utilities') : (t('Deposit'))}
+              </p>
+              <p className="text-base font-bold text-white">
+                ${bookingData.invoice_id ? bookingData.utility_amount : bookingData.deposit_amount}
+              </p>
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ShieldCheck, Pencil, Trash2, Search, Plus, UserPlus } from 'lucide-react';
+import { ShieldCheck, Pencil, Trash2, Search, Plus, UserPlus, Shield, User, Mail, X } from 'lucide-react';
 import Modal from '../../ui/Modal/Modal';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
@@ -272,68 +272,76 @@ export default function Roles() {
         isOpen={modal === 'users'} 
         onClose={close} 
         title={`${activeRole?.name} - ${t('AssignedUsers')}`}
+        size="max-w-2xl"
       >
-        <div className="space-y-4 pr-1">
-          <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/40 p-3 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700">
-            <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">{activeRole?.users?.length || 0} Members</span>
+        <div className="space-y-6 pr-1">
+          <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/40 p-5 rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700">
+            <div>
+              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Current Membership</p>
+              <span className="text-xl font-black text-slate-800 dark:text-white">{activeRole?.users?.length || 0} Members</span>
+            </div>
             {!showPicker && (
               <button 
                 onClick={() => setShowPicker(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-xl shadow-sm transition-all"
+                className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black rounded-2xl shadow-xl shadow-blue-600/20 transition-all active:scale-95"
               >
-                <UserPlus size={14} /> {t('AddMember').toUpperCase()}
+                <UserPlus size={16} /> ADD MEMBER
               </button>
             )}
           </div>
 
           {showPicker ? (
-            <div className="space-y-3 p-3 bg-blue-50/30 dark:bg-blue-900/10 rounded-2xl animate-in slide-in-from-top-2 duration-200">
-              <div className="relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input 
-                  autoFocus
-                  value={pickerSearch} 
-                  onChange={e => setPickerSearch(e.target.value)} 
-                  placeholder={t('FindUserToAdd')} 
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs focus:ring-4 focus:ring-blue-500/10 outline-none" 
-                />
+            <div className="space-y-5 p-6 bg-blue-50/30 dark:bg-blue-900/10 rounded-[2.5rem] border border-blue-100 dark:border-blue-900/30 animate-in slide-in-from-top-4 duration-300">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest ml-1">Search Registry</label>
+                <div className="relative group">
+                  <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+                  <input 
+                    autoFocus
+                    value={pickerSearch} 
+                    onChange={e => setPickerSearch(e.target.value)} 
+                    placeholder={t('FindUserToAdd')} 
+                    className="w-full pl-12 pr-4 py-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-blue-500/10 outline-none transition-all" 
+                  />
+                </div>
               </div>
-              <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-1 my-2">
+
+              <div className="max-h-60 overflow-y-auto custom-scrollbar space-y-2 py-2">
                 {filteredAvailable.length > 0 ? filteredAvailable.map((u, i) => (
                   <div 
                     key={i} 
                     onClick={() => toggleSelect(u.id)}
-                    className={`w-full flex items-center justify-between p-2 rounded-xl border transition-colors cursor-pointer group ${selectedUsers.includes(u.id) ? 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800' : 'hover:bg-white dark:hover:bg-slate-700 border-transparent'}`}
+                    className={`w-full flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer group ${selectedUsers.includes(u.id) ? 'bg-white border-blue-500 shadow-md ring-4 ring-blue-500/5' : 'hover:bg-white dark:hover:bg-slate-800 border-transparent'}`}
                   >
-                    <div className="flex items-center gap-3">
-                      <Avatar name={u.name} url={u.avatar_url} size="w-8 h-8" text="text-xs" />
+                    <div className="flex items-center gap-4">
+                      <Avatar name={u.name} url={u.avatar_url} size="w-10 h-10" text="text-xs" />
                       <div className="text-left">
-                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate max-w-[150px]">{u.name}</div>
-                        <div className="text-[10px] text-slate-400">{u.email}</div>
+                        <div className="text-sm font-black text-slate-800 dark:text-slate-200">{u.name}</div>
+                        <div className="text-[10px] font-bold text-slate-400 uppercase">{u.email}</div>
                       </div>
                     </div>
-                    <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${selectedUsers.includes(u.id) ? 'bg-blue-600 border-blue-600' : 'border-slate-300 group-hover:border-blue-400'}`}>
-                      {selectedUsers.includes(u.id) && <Plus size={12} className="text-white" />}
+                    <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${selectedUsers.includes(u.id) ? 'bg-blue-600 border-blue-600 scale-110 shadow-lg shadow-blue-500/20' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 group-hover:border-blue-400'}`}>
+                      {selectedUsers.includes(u.id) && <Plus size={14} strokeWidth={3} className="text-white" />}
                     </div>
                   </div>
                 )) : (
-                  <div className="text-center py-5 text-[11px] text-slate-400 italic">No available users found</div>
+                  <div className="text-center py-10 text-[10px] font-black text-slate-400 uppercase tracking-widest italic bg-white/50 dark:bg-slate-800/50 rounded-2xl border border-dashed border-slate-200">No available users detected</div>
                 )}
               </div>
               
-              <div className="flex gap-2 pt-2 border-t border-blue-100 dark:border-blue-900/30">
+              <div className="flex gap-3 pt-4 border-t border-blue-100 dark:border-blue-900/30">
                 <button 
                   onClick={() => { setShowPicker(false); setSelectedUsers([]); }} 
-                  className="flex-1 py-2 text-[11px] font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors uppercase tracking-wider"
+                  className="flex-1 py-4 text-[10px] font-black text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 bg-white/50 dark:bg-slate-800/50 rounded-2xl transition-all uppercase tracking-widest"
                 >
                   {t('Cancel')}
                 </button>
                 <button 
                   onClick={bulkAssign}
                   disabled={selectedUsers.length === 0 || saving}
-                  className="flex-[2] py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-[11px] font-bold rounded-xl shadow-sm transition-all uppercase tracking-wider"
+                  className="flex-[2] py-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-[10px] font-black rounded-2xl shadow-xl shadow-blue-600/20 transition-all uppercase tracking-widest active:scale-95"
                 >
-                  {saving ? 'Assigning...' : `${t('Create')} ${selectedUsers.length || ''}`}
+                  {saving ? 'Processing...' : `${t('Create')} ${selectedUsers.length || ''}`}
                 </button>
               </div>
             </div>
@@ -341,28 +349,28 @@ export default function Roles() {
             <div className="space-y-1 max-h-[50vh] overflow-y-auto custom-scrollbar">
               {activeRole?.users?.length > 0 ? (
                 activeRole.users.map((u, i) => (
-                  <div key={i} className="flex items-center justify-between p-2.5 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors group">
-                    <div className="flex items-center gap-4">
-                      <Avatar name={u.name} url={u.avatar_url} size="w-10 h-10" text="text-sm" />
+                  <div key={i} className="flex items-center justify-between p-4 rounded-[1.5rem] hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-all group">
+                    <div className="flex items-center gap-5">
+                      <Avatar name={u.name} url={u.avatar_url} size="w-12 h-12" text="text-sm" />
                       <div>
-                        <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">{u.name}</div>
-                        <div className="text-[10px] text-slate-400 uppercase tracking-tight">{t('ActiveUser')}</div>
+                        <div className="text-sm font-black text-slate-800 dark:text-slate-200">{u.name}</div>
+                        <div className="text-[10px] font-black text-blue-600 uppercase tracking-wider">{u.email}</div>
                       </div>
                     </div>
                     <button 
                       onClick={() => setDelMember(u)}
-                      className="p-2 text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="p-3 text-slate-300 hover:text-rose-500 bg-slate-50 dark:bg-slate-900 opacity-0 group-hover:opacity-100 rounded-xl transition-all hover:scale-110 active:scale-90"
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={18} />
                     </button>
                   </div>
                 ))
               ) : (
-                <div className="text-center py-10">
-                  <div className="w-16 h-16 rounded-full bg-slate-50 dark:bg-slate-800/50 flex items-center justify-center mx-auto mb-4">
-                    <ShieldCheck size={32} className="text-slate-300 dark:text-slate-600" />
+                <div className="text-center py-20 bg-slate-50/50 dark:bg-slate-900/50 rounded-[2.5rem] border border-dashed border-slate-200">
+                  <div className="w-20 h-20 rounded-full bg-white dark:bg-slate-800 flex items-center justify-center mx-auto mb-6 shadow-sm">
+                    <ShieldCheck size={40} className="text-slate-300 dark:text-slate-600" />
                   </div>
-                  <p className="text-sm text-slate-400">{t('NoUsersAssigned')}</p>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest italic">{t('NoUsersAssigned')}</p>
                 </div>
               )}
             </div>
@@ -370,10 +378,39 @@ export default function Roles() {
         </div>
       </Modal>
 
-      <Modal isOpen={modal === 'add' || modal === 'edit'} onClose={close} title={modal === 'add' ? t('AddRole') : t('EditRole')}>
-        <form onSubmit={handleSave} className="space-y-4 px-1">
-          <Field label={t('RoleName')} required value={form.name} onChange={e=>setForm({name:e.target.value})} placeholder="ADMIN, MANAGER, etc." />
-          <FormActions saving={saving} cancel={close} text={modal==='add'?t('AddRole'):t('SaveChanges')} />
+      {/* Role Management Modal */}
+      <Modal isOpen={modal === 'add' || modal === 'edit'} onClose={close} title={modal === 'add' ? t('AddRole') : t('EditRole')} size="max-w-xl">
+        <form onSubmit={handleSave} className="space-y-8 px-1">
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{t('RoleName')}</label>
+            <div className="relative group">
+              <Shield size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+              <input 
+                required 
+                value={form.name} 
+                onChange={e=>setForm({name:e.target.value})} 
+                placeholder="e.g. SUPERADMIN, MANAGER" 
+                className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all placeholder:normal-case placeholder:font-bold"
+              />
+            </div>
+          </div>
+          
+          <div className="flex gap-4 pt-4 border-t border-slate-100 dark:border-slate-700">
+            <button 
+              type="button" 
+              onClick={close} 
+              className="flex-1 py-4 text-xs font-black uppercase tracking-widest text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-2xl transition-all"
+            >
+              {t('Cancel')}
+            </button>
+            <button 
+              type="submit" 
+              disabled={saving} 
+              className="flex-[2] py-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-blue-600/20 active:scale-95 transition-all disabled:opacity-50"
+            >
+              {saving ? 'Processing...' : (modal==='add'?t('AddRole'):t('SaveChanges'))}
+            </button>
+          </div>
         </form>
       </Modal>
 
