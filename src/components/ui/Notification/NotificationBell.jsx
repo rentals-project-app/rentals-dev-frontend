@@ -48,89 +48,91 @@ export default function NotificationBell() {
         )}
       </button>
 
-      {isOpen && (
-        <div className={`absolute top-full mt-[38px] w-[calc(100vw-2rem)] max-w-[22.5rem] sm:w-96 bg-white dark:bg-slate-800 rounded-2xl shadow-xl shadow-slate-200/50 dark:shadow-black/20 border border-slate-100 dark:border-slate-700 animate-in fade-in slide-in-from-top-2 duration-200 z-50 overflow-hidden text-left ${
-          isTenant ? 'right-0' : 'right-[-100px] sm:right-[-110px] md:right-[-115px] lg:right-[-155px]'
-        }`}>
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50">
-            <h3 className="font-bold text-slate-800 dark:text-white">{t('Notifications')}</h3>
-            <div className="flex items-center gap-2">
-              {unreadCount > 0 && (
-                <button 
-                  onClick={(e) => { e.stopPropagation(); markAllAsRead(); }}
-                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1 transition-colors"
-                >
-                  <Check size={14} /> {t('MarkAllRead')}
-                </button>
-              )}
-              {!isTenant && (
-                <button 
-                  onClick={(e) => { e.stopPropagation(); setIsOpen(false); navigate('/notifications'); }}
-                  className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1 transition-colors px-2 py-1 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                >
-                  <ExternalLink size={12} /> {t('SeeAll')}
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="max-h-[450px] overflow-y-auto overflow-x-hidden custom-scrollbar border-b border-slate-100 dark:border-slate-700">
-            {notifications.length === 0 ? (
-              <div className="p-6 text-center text-slate-500 dark:text-slate-400">
-                <Bell size={24} className="mx-auto mb-2 opacity-20" />
-                <p className="text-sm">{t('NoNotificationsYet')}</p>
-              </div>
-            ) : (
-              <div className="flex flex-col">
-                {notifications.map((notif) => (
-                  <div 
-                    key={notif.id}
-                    onClick={() => { if(!notif.is_read) markAsRead(notif.id); }}
-                    className={`p-3 border-b border-slate-50 dark:border-slate-700/50 flex gap-3 cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/30 ${!notif.is_read ? 'bg-blue-50/30 dark:bg-blue-900/10' : ''}`}
-                  >
-                    <div className="mt-0.5 w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center flex-shrink-0">
-                      {getIcon(notif.type)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-start mb-0.5">
-                        <p className={`text-sm truncate pr-2 ${!notif.is_read ? 'font-bold text-slate-800 dark:text-white' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
-                          {notif.title}
-                        </p>
-                        {!notif.is_read && <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 mt-1.5" />}
-                      </div>
-                      <p className={`text-xs line-clamp-2 ${!notif.is_read ? 'text-slate-600 dark:text-slate-400' : 'text-slate-500 dark:text-slate-500'}`}>
-                        {notif.message}
-                      </p>
-                      <p className="text-[10px] text-slate-400 mt-1">
-                        {formatDateDDMMYY(notif.created_at, language)} {new Date(notif.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {notifications.length > 0 && (
-            <div className="p-2 border-t border-slate-100 dark:border-slate-700 bg-slate-50/30 dark:bg-slate-800/30 flex justify-center gap-2">
-              {!isTenant && (
-                <button 
-                  onClick={(e) => { e.stopPropagation(); setIsOpen(false); navigate('/notifications'); }}
-                  className="text-[11px] font-black uppercase tracking-widest text-blue-600 hover:text-blue-700 transition-colors py-2 px-4 rounded-xl hover:bg-blue-500/10 flex items-center gap-1"
-                >
-                  <ExternalLink size={12} /> {t('SeeAll')}
-                </button>
-              )}
+      {/* Backdrop */}
+      <div 
+        className={`fixed inset-0 z-[60] bg-slate-900/20 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+        onClick={(e) => { e.stopPropagation(); setIsOpen(false); }}
+      />
+      
+      {/* Drawer */}
+      <div className={`fixed top-0 right-0 bottom-0 h-[100dvh] w-[calc(100vw-2rem)] sm:w-96 max-w-sm bg-white dark:bg-slate-800 shadow-2xl border-l border-slate-100 dark:border-slate-700 z-[70] flex flex-col text-left transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'translate-x-0' : 'translate-x-[100%]'}`}>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50">
+          <h3 className="font-black text-lg text-slate-800 dark:text-white">{t('Notifications')}</h3>
+          <div className="flex items-center gap-2">
+            {unreadCount > 0 && (
               <button 
-                onClick={(e) => { e.stopPropagation(); clearNotifications(); }}
-                className="text-[11px] font-black uppercase tracking-widest text-rose-500 hover:text-rose-600 transition-colors py-2 px-4 rounded-xl hover:bg-rose-500/10"
+                onClick={(e) => { e.stopPropagation(); markAllAsRead(); }}
+                className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1 transition-colors bg-blue-50 dark:bg-blue-900/20 px-3 py-1.5 rounded-lg"
               >
-                {t('ClearAll')}
+                <Check size={14} /> {t('MarkAllRead')}
               </button>
+            )}
+            {/* Close Button */}
+            <button
+              onClick={(e) => { e.stopPropagation(); setIsOpen(false); }}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors ml-1"
+            >
+              <XCircle size={20} />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar bg-white dark:bg-slate-800">
+          {notifications.length === 0 ? (
+            <div className="p-8 text-center text-slate-400 dark:text-slate-500 flex flex-col items-center justify-center h-full min-h-[300px]">
+              <Bell size={32} className="mx-auto mb-3 opacity-20" />
+              <p className="text-sm font-medium tracking-wide uppercase">{t('NoNotificationsYet')}</p>
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {notifications.map((notif) => (
+                <div 
+                  key={notif.id}
+                  onClick={() => { if(!notif.is_read) markAsRead(notif.id); }}
+                  className={`p-4 border-b border-slate-50 dark:border-slate-700/50 flex gap-4 cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-700/30 ${!notif.is_read ? 'bg-blue-50/30 dark:bg-blue-900/10' : ''}`}
+                >
+                  <div className="mt-1 w-8 h-8 rounded-full bg-white dark:bg-slate-800 flex items-center justify-center flex-shrink-0 shadow-sm border border-slate-100 dark:border-slate-700">
+                    {getIcon(notif.type)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex justify-between items-start mb-1">
+                      <p className={`text-sm truncate pr-2 ${!notif.is_read ? 'font-black text-slate-800 dark:text-white tracking-tight' : 'font-bold text-slate-600 dark:text-slate-300'}`}>
+                        {notif.title}
+                      </p>
+                      {!notif.is_read && <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-sm shadow-blue-500/50 flex-shrink-0 mt-1" />}
+                    </div>
+                    <p className={`text-[13px] leading-relaxed ${!notif.is_read ? 'text-slate-700 dark:text-slate-300 font-medium' : 'text-slate-500 dark:text-slate-400'}`}>
+                      {notif.message}
+                    </p>
+                    <p className="text-[10px] uppercase tracking-widest font-bold text-slate-400 mt-2">
+                      {formatDateDDMMYY(notif.created_at, language)} • {new Date(notif.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
-      )}
+
+        {notifications.length > 0 && (
+          <div className="p-4 border-t border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/80 flex items-center justify-between gap-3">
+            {!isTenant && (
+              <button 
+                onClick={(e) => { e.stopPropagation(); setIsOpen(false); navigate('/notifications'); }}
+                className="flex-1 py-3 bg-white dark:bg-slate-900 text-[11px] font-black uppercase tracking-widest text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors rounded-xl flex items-center justify-center gap-2 shadow-sm"
+              >
+                <ExternalLink size={14} /> {t('SeeAll')}
+              </button>
+            )}
+            <button 
+              onClick={(e) => { e.stopPropagation(); clearNotifications(); }}
+              className="flex-1 py-3 text-[11px] font-black uppercase tracking-widest text-rose-500 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors rounded-xl shadow-sm"
+            >
+              {t('ClearAll')}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

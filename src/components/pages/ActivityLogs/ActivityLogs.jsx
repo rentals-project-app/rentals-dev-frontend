@@ -4,6 +4,8 @@ import { useLanguage } from '../../../i18n/LanguageContext';
 import { formatDateShortYear } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
+import Modal from '../../ui/Modal/Modal';
+import Pagination from '../../ui/Pagination/Pagination';
 import config from '../../../config/config';
 
 const FILTERS = [
@@ -16,24 +18,50 @@ const FILTERS = [
 export default function ActivityLogs() {
   const { t, language } = useLanguage();
   const { notify } = useNotification();
-  const { hasPermission } = useUser();
+  const { currentUser, hasPermission } = useUser();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [trackings, setTrackings] = useState([]);
 
-  const fetchData = async () => {
+  if (!currentUser?.roles?.includes('Super Admin')) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
+        <div className="w-20 h-20 bg-rose-50 dark:bg-rose-900/20 rounded-3xl flex items-center justify-center text-rose-500 mb-6">
+          <ShieldCheck size={40} />
+        </div>
+        <h2 className="text-2xl font-black text-slate-800 dark:text-white mb-2">Access Restricted</h2>
+        <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto font-medium">
+          Detailed activity logs are only accessible to Super Administrators for security reasons.
+        </p>
+      </div>
+    );
+  }
+
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    totalPages: 1,
+    limit: 5
+  });
+
+  const fetchData = async (p = page) => {
     try {
       setLoading(true);
       const headers = { 'Authorization': `Bearer ${localStorage.getItem('token')}` };
       const [logsRes, trackRes] = await Promise.all([
-        fetch(`${config.API_BASE_URL}/activity-logs`, { headers }),
+        fetch(`${config.API_BASE_URL}/activity-logs?page=${p}&limit=${pagination.limit}`, { headers }),
         fetch(`${config.API_BASE_URL}/trackings/recent`, { headers })
       ]);
       if (logsRes.ok) {
         const data = await logsRes.json();
         setList(data.list || []);
+        setPagination({
+          total: data.total,
+          totalPages: data.totalPages,
+          limit: data.limit
+        });
       }
       if (trackRes.ok) {
         const data = await trackRes.json();
@@ -47,7 +75,7 @@ export default function ActivityLogs() {
     }
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => { fetchData(page); }, [page]);
 
   const handleDelete = async (id) => {
     try {
@@ -304,6 +332,12 @@ export default function ActivityLogs() {
             ))}
           </div>
         )}
+        
+        <Pagination 
+          currentPage={page}
+          totalPages={pagination.totalPages}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );

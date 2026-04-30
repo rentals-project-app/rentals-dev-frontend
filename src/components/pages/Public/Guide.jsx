@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BookOpen, Search, Key, CreditCard, ShieldCheck, HelpCircle, ChevronDown, CheckCircle2, Home, Star, PlayCircle } from 'lucide-react';
 import { useTheme } from '../../../context/ThemeContext';
 import PublicHeader from '../../ui/Header/PublicHeader';
+import ChatBot from '../../ui/ChatBot/ChatBot';
 
 export default function Guide() {
   const { theme } = useTheme();
@@ -182,6 +183,7 @@ export default function Guide() {
       <footer className="py-8 text-center border-t border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-sm">
         <p>© {new Date().getFullYear()} RentFlow Platform. All rights reserved.</p>
       </footer>
+      <ChatBot />
     </div>
   );
 }

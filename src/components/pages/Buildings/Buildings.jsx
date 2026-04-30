@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Plus, Pencil, Trash2, QrCode, Download, Building2, MapPin, User, Users, Activity, ImageIcon, Link as LinkIcon, ShieldCheck } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Plus, Pencil, Trash2, QrCode, Download, Building2, MapPin, User, Users, Activity, ImageIcon, Link as LinkIcon, ShieldCheck, DoorOpen } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import Modal from '../../ui/Modal/Modal';
+import Pagination from '../../ui/Pagination/Pagination';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
@@ -23,14 +25,24 @@ export default function Buildings() {
   const [form, setForm] = useState(emptyForm);
   const [qrModal, setQrModal] = useState(null);
 
-  const fetchData = async () => {
+  const [page, setPage] = useState(1);
+  const [searchParams] = useSearchParams();
+  const search = searchParams.get('search') || '';
+
+  const [pagination, setPagination] = useState({
+    total: 0,
+    totalPages: 1,
+    limit: 5
+  });
+
+  const fetchData = async (p = page) => {
     try {
       setLoading(true);
       const token = localStorage.getItem('token');
       const headers = { 'Authorization': `Bearer ${token}` };
       
       const [buildingsRes, usersRes, ownersRes] = await Promise.all([
-        fetch(`${config.API_BASE_URL}/buildings`, { headers }),
+        fetch(`${config.API_BASE_URL}/buildings?page=${p}&limit=${pagination.limit}&search=${search}`, { headers }),
         fetch(`${config.API_BASE_URL}/users`, { headers }),
         fetch(`${config.API_BASE_URL}/owners`, { headers })
       ]);
@@ -38,6 +50,11 @@ export default function Buildings() {
       if (buildingsRes.ok) {
         const result = await buildingsRes.json();
         setData(result.list || []);
+        setPagination({
+          total: result.total,
+          totalPages: result.totalPages,
+          limit: result.limit
+        });
       }
       
       if (usersRes.ok && ownersRes.ok) {
@@ -55,8 +72,14 @@ export default function Buildings() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    // Reset to page 1 if search changes
+    if (page !== 1) setPage(1);
+    else fetchData(1);
+  }, [search]);
+
+  useEffect(() => {
+    fetchData(page);
+  }, [page]);
 
   function openAdd() {
     setEditing(null);
@@ -130,7 +153,49 @@ export default function Buildings() {
   }
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-5 transition-colors">
+    <div className="space-y-6 w-full pb-10">
+      {/* ── Stat Cards ────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* Total Buildings */}
+        <div className="group relative bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(59,130,246,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+            <Building2 size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('TotalBuildings')}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{pagination.total}</p>
+          </div>
+        </div>
+
+        {/* Active Buildings */}
+        <div className="group relative bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(16,185,129,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+            <ShieldCheck size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('StatusActive')}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{data.filter(b => b.status === 'active').length}</p>
+          </div>
+        </div>
+
+        {/* Total Rooms Across Buildings */}
+        <div className="group relative bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-700 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(139,92,246,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+            <DoorOpen size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('TotalRooms') || 'Total Rooms'}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{data.reduce((acc, b) => acc + (b.total_rooms || 0), 0)}</p>
+          </div>
+        </div>
+      </div>
+      <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-sm border border-slate-100 dark:border-slate-700 p-8 transition-colors">
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div>
@@ -151,26 +216,26 @@ export default function Buildings() {
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-left">
-              <th className="py-3 pr-4 font-medium">#</th>
-              <th className="py-3 pr-4 font-medium">{t('BuildingName') || 'Building Name'}</th>
-              <th className="py-3 pr-4 font-medium">{t('Location') || 'Area'}</th>
-              <th className="py-3 pr-4 font-medium">{t('Address')}</th>
-              <th className="py-3 pr-4 font-medium">{t('PropertyOwner') || 'Owner'}</th>
-              <th className="py-3 pr-4 font-medium">{t('Manager')}</th>
-              <th className="py-3 pr-4 font-medium text-center">{t('Rooms')}</th>
-              <th className="py-3 pr-4 font-medium">{t('QRCode')}</th>
-              <th className="py-3 pr-4 font-medium">{t('Status')}</th>
-              <th className="py-3 font-medium text-right">{t('ActionsCol')}</th>
+            <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
+              <th className="py-5 px-6 rounded-tl-3xl">#</th>
+              <th className="py-5 pr-4 text-blue-50">{t('BuildingName') || 'Building Name'}</th>
+              <th className="py-5 pr-4 text-blue-50">{t('Location') || 'Area'}</th>
+              <th className="py-5 pr-4 text-blue-50">{t('Address')}</th>
+              <th className="py-5 pr-4 text-blue-50">{t('PropertyOwner') || 'Owner'}</th>
+              <th className="py-5 pr-4 text-blue-50">{t('Manager')}</th>
+              <th className="py-5 pr-4 text-center text-blue-50">{t('Rooms')}</th>
+              <th className="py-5 pr-4 text-blue-50">{t('QRCode')}</th>
+              <th className="py-5 pr-4 text-blue-50">{t('Status')}</th>
+              <th className="py-5 px-6 text-right rounded-tr-3xl text-blue-50">{t('ActionsCol')}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-700/30">
             {loading ? (
-              <tr><td colSpan="8" className="py-10 text-center text-slate-400">Loading...</td></tr>
+              <tr><td colSpan="10" className="py-20 text-center text-slate-400 font-black italic tracking-tighter">{t('Loading')}</td></tr>
             ) : data.length === 0 ? (
-              <tr><td colSpan="8" className="py-10 text-center text-slate-400">No buildings found.</td></tr>
+              <tr><td colSpan="10" className="py-20 text-center text-slate-400 font-black italic tracking-tighter">{t('NoBuildingsFound')}</td></tr>
             ) : data.map((row, i) => (
-              <tr key={row.id} className="border-b border-slate-50 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+              <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors group">
                 <td className="py-4 pr-4 text-slate-400 dark:text-slate-500">{i + 1}</td>
                 <td className="py-4 pr-4 font-bold text-slate-800 dark:text-white">
                   <div className="flex items-center gap-3">
@@ -207,7 +272,7 @@ export default function Buildings() {
                        <QrCode size={12} /> {row.qr_code}
                     </button>
                   ) : (
-                    <span className="text-[10px] text-slate-400 font-medium italic">No QR</span>
+                    <span className="text-[10px] text-slate-400 font-medium italic">{t('NoQR')}</span>
                   )}
                 </td>
                 <td className="py-4 pr-4"><StatusBadge status={row.status} /></td>
@@ -229,6 +294,12 @@ export default function Buildings() {
             ))}
           </tbody>
         </table>
+        
+        <Pagination 
+          currentPage={page}
+          totalPages={pagination.totalPages}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Add/Edit Modal */}
@@ -460,7 +531,8 @@ export default function Buildings() {
             </button>
           </div>
         )}
-      </Modal>
+          </Modal>
+      </div>
     </div>
   );
 }

@@ -1,204 +1,553 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, LogIn, ArrowRight, Building2, Clock } from 'lucide-react';
-import { GoogleLogin } from '@react-oauth/google';
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Mail, Lock, Eye, EyeOff, User, ArrowRight, LogIn, UserPlus, ShieldCheck } from 'lucide-react';
 import { useUser } from '../../../context/UserContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
+import config from '../../../config/config';
+import logo from '../../../assets/logo.png';
 
-const GoogleIcon = () => (
-  <svg viewBox="0 0 48 48" width="22" height="22">
-    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-  </svg>
-);
+/* ─── Styles Injected ─── */
+const injectStyles = () => {
+  if (document.getElementById('luxury-unified-styles')) return;
+  const el = document.createElement('style');
+  el.id = 'luxury-unified-styles';
+  el.textContent = `
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
-const Login = () => {
-  const { login, googleLogin } = useUser();
+    :root {
+      --lux-bg: #fcfaf7; /* Warm Luxurious Cream */
+      --lux-gold: #c19a6b;
+      --lux-gold-hover: #a6845c;
+      --lux-card: #ffffff;
+      --lux-input-bg: #ffffff;
+      --lux-accent-blue: #2563eb;
+      --lux-text-main: #1a1a1a;
+      --lux-text-dim: #666666;
+      --lux-border: rgba(0, 0, 0, 0.08);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .lux-tab-anim {
+      animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .lux-page {
+      background-color: var(--lux-bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      padding: 2rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .lux-container {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 5rem;
+      max-width: 1100px;
+      width: 100%;
+      z-index: 1;
+      animation: fadeIn 1s ease-out;
+    }
+
+    @media (max-width: 1024px) {
+      .lux-container {
+        flex-direction: column;
+        gap: 3rem;
+        text-align: center;
+      }
+    }
+
+    /* LEFT CONTENT */
+    .lux-hero {
+      flex: 1;
+      color: var(--lux-text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+    }
+
+    .lux-hero-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+
+    .lux-hero-badge .icon-box {
+      background: var(--lux-accent-blue);
+      padding: 0.5rem;
+      border-radius: 8px;
+    }
+
+    .lux-hero-badge span {
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      color: var(--lux-accent-blue);
+    }
+
+    .lux-h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 4rem;
+      line-height: 1.1;
+      margin-bottom: 1.5rem;
+    }
+
+    .lux-h1 em {
+      color: var(--lux-gold);
+      font-style: italic;
+    }
+
+    .lux-p {
+      color: var(--lux-text-dim);
+      font-size: 1rem;
+      line-height: 1.6;
+      max-width: 450px;
+      margin-bottom: 3rem;
+    }
+
+    /* ORGANIC BLOB IMAGE */
+    .lux-image-wrapper {
+      position: relative;
+      width: 320px;
+      height: 320px;
+      margin: 1rem 0 0;
+    }
+
+    .lux-blob {
+      width: 100%;
+      height: 100%;
+      background: #fff;
+      clip-path: url(#blob-clip);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .lux-blob img {
+      width: 130%;
+      height: 130%;
+      object-fit: cover;
+    }
+
+    /* FORM CARD */
+    .lux-card {
+      width: 450px;
+      background: var(--lux-card);
+      border: 1px solid var(--lux-border);
+      border-radius: 40px;
+      padding: 3.5rem;
+      color: var(--lux-text-main);
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.08);
+    }
+
+    @media (max-width: 480px) {
+      .lux-card {
+        width: 100%;
+        padding: 2rem;
+      }
+    }
+
+    .lux-card-h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .lux-card-p {
+      color: var(--lux-text-dim);
+      font-size: 0.875rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .lux-form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .lux-label {
+      text-transform: uppercase;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--lux-text-dim);
+      display: block;
+      margin-bottom: 0.75rem;
+      opacity: 0.6;
+    }
+
+    .lux-input-wrapper {
+      position: relative;
+    }
+
+    .lux-input-icon {
+      position: absolute;
+      left: 1.25rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--lux-text-dim);
+      opacity: 0.4;
+    }
+
+    .lux-input {
+      width: 100%;
+      background: var(--lux-input-bg);
+      border: 1px solid var(--lux-border);
+      border-radius: 12px;
+      padding: 1rem 1rem 1rem 3.5rem;
+      color: var(--lux-text-main);
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    .lux-input:focus {
+      outline: none;
+      border-color: var(--lux-gold);
+      box-shadow: 0 0 0 4px rgba(193, 154, 107, 0.1);
+    }
+
+    .lux-forgot {
+      display: block;
+      text-align: right;
+      color: var(--lux-text-dim);
+      font-size: 0.75rem;
+      margin-top: 0.75rem;
+      text-decoration: none;
+      transition: color 0.3s;
+      opacity: 0.7;
+    }
+
+    .lux-forgot:hover {
+      color: var(--lux-accent-blue);
+      text-decoration: underline;
+    }
+
+    .lux-btn-primary {
+      width: 100%;
+      background: var(--lux-gold);
+      color: #000;
+      padding: 1.25rem;
+      border: none;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 2.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      transition: all 0.3s ease;
+    }
+
+    .lux-btn-primary:hover {
+      background: var(--lux-gold-hover);
+      transform: translateY(-2px);
+    }
+
+    .lux-footer-link {
+        margin-top: 2rem;
+        text-align: center;
+        font-size: 0.8rem;
+        color: var(--lux-text-dim);
+    }
+
+    .lux-footer-link button {
+        background: none;
+        border: none;
+        color: var(--lux-gold);
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: underline;
+    }
+
+    .lux-divider {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin: 1.5rem 0;
+      color: var(--lux-text-dim);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      opacity: 0.6;
+    }
+
+    .lux-divider::before, .lux-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--lux-border);
+      display: block;
+    }
+
+    .lux-btn-google {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--lux-border);
+      border-radius: 14px;
+      padding: 0.875rem;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      color: var(--lux-text-main);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-top: 0.5rem;
+    }
+
+    .lux-btn-google:hover {
+      background: #fafafa;
+      border-color: rgba(0, 0, 0, 0.15);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .lux-btn-google img, .lux-btn-google svg {
+      flex-shrink: 0;
+    }
+
+    /* BACKGROUND ORBS */
+    .bg-orb {
+      position: absolute;
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.04) 0%, transparent 70%);
+      border-radius: 50%;
+      z-index: 0;
+    }
+  `;
+  document.head.appendChild(el);
+};
+
+export default function Login() {
+  const { login } = useUser();
   const { t } = useLanguage();
   const { notify } = useNotification();
   const navigate = useNavigate();
-  
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const location = useLocation();
+
+  const [tab, setTab] = useState('login');
+  const [formData, setFormData] = useState({ email: '', password: '', name: '', confirmPassword: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
-  const handleSubmit = async (e) => {
+  useEffect(() => {
+    injectStyles();
+    if (location.state?.tab === 'register') setTab('register');
+  }, [location.state]);
+
+  const handleAuth = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
-    
     try {
-      const result = await login(email, password);
-      if (result.success) {
-        const role = result.user?.roles?.[0]?.toLowerCase() || '';
-        if (role.includes('tenant')) {
-          navigate('/tenant');
+      if (tab === 'login') {
+        const result = await login(formData.email, formData.password);
+        if (result?.success) {
+          notify(t('LoginSuccess') || 'Welcome back!', 'success');
+          const role = result.user?.roles?.[0]?.toLowerCase() || '';
+          navigate(role.includes('tenant') ? '/tenant' : '/dashboard');
         } else {
-          navigate('/dashboard');
+          notify(t('InvalidCredentials') || 'Invalid credentials', 'error');
         }
       } else {
-        notify(t('InvalidCredentials') || 'Invalid email or password', 'error');
+        // Register logic
+        if (formData.password !== formData.confirmPassword) {
+            notify(t('PasswordsDoNotMatch') || 'Passwords do not match', 'error');
+            return;
+        }
+        const res = await fetch(`${config.API_BASE_URL}/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: formData.name, email: formData.email, password: formData.password }),
+        });
+        if (res.ok) {
+            notify('Account created! Please sign in.', 'success');
+            setTab('login');
+        } else {
+            notify('Registration failed', 'error');
+        }
       }
-    } catch (err) {
-      notify(t('ErrorOccurred') || 'An error occurred. Please try again.', 'error');
+    } catch {
+      notify(t('AnErrorOccurred') || 'An error occurred', 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogleSuccess = async (credentialResponse) => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await googleLogin(credentialResponse.credential);
-      if (result.success) {
-        const role = result.user?.roles?.[0]?.toLowerCase() || '';
-        if (role.includes('tenant')) {
-          navigate('/tenant');
-        } else {
-          navigate('/dashboard');
-        }
-      } else {
-        notify(result.message, 'error');
-      }
-    } catch (err) {
-      notify('An unexpected error occurred during Google sign in.', 'error');
-    } finally {
-      setLoading(false);
-    }
+  const handleGoogle = () => {
+    const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${config.GOOGLE_CLIENT_ID}&redirect_uri=${window.location.origin}/auth/google/callback&response_type=code&scope=email%20profile&prompt=consent`;
+    window.location.href = url;
   };
+
+  const GoogleSVG = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+    </svg>
+  );
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-950 relative overflow-hidden font-sans">
+    <div className="lux-page">
       {/* Background Orbs */}
-      <div className="absolute top-0 -left-4 w-72 h-72 bg-blue-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
-      <div className="absolute top-0 -right-4 w-72 h-72 bg-purple-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
-      <div className="absolute -bottom-8 left-20 w-72 h-72 bg-emerald-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000"></div>
+      <div className="bg-orb" style={{ top: '-10%', left: '-10%' }}></div>
+      <div className="bg-orb" style={{ bottom: '-10%', right: '-10%' }}></div>
 
-      <div className="w-full max-w-md relative animate-in fade-in zoom-in duration-700">
-        {/* Card */}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl border border-white dark:border-slate-800 rounded-[2rem] shadow-2xl p-6 md:p-8">
-          
-          {/* Logo Section */}
-          <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-600 shadow-xl shadow-blue-500/20 mb-3 transform -rotate-6">
-              <Building2 size={32} className="text-white" />
+      <div className="lux-container">
+        {/* LEFT CONTENT */}
+        <div className="lux-hero">
+          <div className="lux-hero-badge">
+            <div className="icon-box" style={{ background: 'var(--lux-accent-blue)' }}>
+              <LogIn size={20} color="#fff" />
             </div>
-            <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight">Rentals<span className="text-blue-600">.</span></h1>
-            <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm font-medium">Manage your estate with ease</p>
+            <span style={{ color: 'var(--lux-accent-blue)' }}>RentFlow • Elite</span>
           </div>
 
-          <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-6 text-center">{t('WelcomeBack') || 'Welcome back'}</h2>
+          <h1 className="lux-h1">
+            Redefining the Standard<br />
+            of <em>Rental Management.</em>
+          </h1>
 
+          <p className="lux-p">
+            Empower your property portfolio with the ultimate all-in-one management suite for visionary landlords.
+          </p>
+        </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-400 ml-1">Email Address</label>
-              <div className="relative group">
-                <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
-                <input 
-                  type="email" 
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Put your email here"
-                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none dark:text-white transition-all text-sm font-medium"
+        {/* RIGHT CARD */}
+        <div className="lux-card">
+          <h2 className="lux-card-h2" style={{ textAlign: 'center' }}>{tab === 'login' ? 'Sign In' : 'Sign Up'}</h2>
+          <p className="lux-card-p" style={{ textAlign: 'center' }}>
+            {tab === 'login' ? 'Welcome back to your elite dashboard.' : 'Start your journey with us.'}
+          </p>
+
+          <form onSubmit={handleAuth} className="lux-tab-anim" key={tab}>
+            {tab === 'register' && (
+              <div className="lux-form-group">
+                <label className="lux-label">Full Name</label>
+                <div className="lux-input-wrapper">
+                  <User className="lux-input-icon" size={20} />
+                  <input
+                    type="text"
+                    className="lux-input"
+                    placeholder="Enter your name"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="lux-form-group">
+              <label className="lux-label">Workplace Identity</label>
+              <div className="lux-input-wrapper">
+                <Mail className="lux-input-icon" size={20} />
+                <input
+                  type="email"
+                  className="lux-input"
+                  placeholder="Username or your email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   required
                 />
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex justify-between items-center ml-1">
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-400">Password</label>
-                <Link to="/forgot-password" size={14} className="text-[10px] font-bold text-blue-600 hover:text-blue-700 transition-colors">Forgot Password?</Link>
-              </div>
-              <div className="relative group">
-                <Lock size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
-                <input 
+            <div className="lux-form-group">
+              <label className="lux-label">Access Key</label>
+              <div className="lux-input-wrapper">
+                <Lock className="lux-input-icon" size={20} />
+                <input
                   type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full pl-11 pr-11 py-3 rounded-xl bg-slate-100/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none dark:text-white transition-all text-sm font-medium"
+                  className="lux-input"
+                  placeholder="••••••••••"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   required
                 />
-                <button 
+                <button
                   type="button"
+                  style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'rgba(255,255,255,0.3)', cursor: 'pointer' }}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
+              {tab === 'login' && (
+                <a href="/forgot-password" onClick={(e) => { e.preventDefault(); navigate('/forgot-password'); }} className="lux-forgot">
+                  Forgotten Credentials?
+                </a>
+              )}
             </div>
 
-            <button 
-              type="submit" 
-              disabled={loading}
-              className="w-full py-3.5 mt-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-2 group text-sm"
-            >
-              {loading ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-              ) : (
-                <>
-                  <span>{t('SignIn') || 'Sign In'}</span>
-                  <LogIn size={18} className="group-hover:translate-x-1 transition-transform" />
-                </>
-              )}
-            </button>
-            
-            <div className="mt-4">
-              <div className="relative mb-4">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200 dark:border-slate-800"></div>
-                </div>
-                <div className="relative flex justify-center text-xs">
-                  <span className="px-3 bg-white dark:bg-slate-900 text-slate-500 font-medium tracking-wide uppercase">Or</span>
-                </div>
-              </div>
-              <div className="flex justify-center w-full">
-                <div className="w-full py-1 px-1 rounded-2xl bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-emerald-500/10 dark:from-blue-500/5 dark:via-purple-500/5 dark:to-emerald-500/5 border border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 hover:shadow-lg hover:shadow-blue-500/5 dark:hover:shadow-blue-500/10 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200">
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={() => setError('Google authentication was cancelled or failed')}
-                    theme="outline"
-                    size="large"
-                    text="continue_with"
-                    shape="rectangular"
-                    width="300"
+            {tab === 'register' && (
+              <div className="lux-form-group">
+                <label className="lux-label">Confirm Key</label>
+                <div className="lux-input-wrapper">
+                  <Lock className="lux-input-icon" size={20} />
+                  <input
+                    type="password"
+                    className="lux-input"
+                    placeholder="••••••••••"
+                    value={formData.confirmPassword}
+                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                    required
                   />
                 </div>
               </div>
-            </div>
+            )}
+
+            <button type="submit" className="lux-btn-primary" disabled={loading}>
+              {loading ? (
+                <div className="spinner"></div>
+              ) : (
+                <>
+                  <ArrowRight size={20} />
+                  <span>{tab === 'login' ? 'Secure Authorization' : 'Create Account'}</span>
+                </>
+              )}
+            </button>
           </form>
 
-          <p className="mt-6 text-center text-slate-500 dark:text-slate-400 text-sm font-medium tracking-tight">
-            {t('NoAccount') || "Don't have an account?"}{' '}
-            <Link to="/register" className="text-blue-600 hover:text-blue-700 font-bold transition-colors inline-flex items-center gap-1 group">
-              {t('CreateAccount') || 'Create account'}
-              <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-            </Link>
-          </p>
+          {tab === 'login' && (
+            <>
+              <div className="lux-divider">or continue with</div>
+              <button type="button" className="lux-btn-google" onClick={handleGoogle}>
+                <GoogleSVG />
+                <span>Google Account</span>
+              </button>
+            </>
+          )}
 
-          <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 text-center">
-            <Link to="/track-request" className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-black uppercase text-[10px] tracking-widest hover:text-blue-600 dark:hover:text-blue-400 transition-all border border-slate-100 dark:border-slate-700 hover:border-blue-500/30">
-                <Clock size={16} /> Track your booking status
-            </Link>
-          </div>
         </div>
-
-        {/* Footer */}
-        <p className="mt-8 text-center text-slate-400 text-xs font-semibold uppercase tracking-widest">
-          &copy; 2026 Rentals Management System
-        </p>
       </div>
     </div>
   );
-};
-
-export default Login;
+}

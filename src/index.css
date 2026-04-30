@@ -1,9 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Battambang:wght@300;400;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Battambang:wght@300;400;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 @variant dark (&:where(.dark, .dark *));
 
 html[lang="en"] * {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Outfit', sans-serif;
 }
 
 html[lang="kh"] * {
@@ -11,15 +11,146 @@ html[lang="kh"] * {
 }
 
 * {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Outfit', sans-serif;
+}
+
+html {
+  /* Prevent horizontal scroll on all screen sizes */
+  overflow-x: hidden;
 }
 
 body {
   background-color: #f8fafc;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  letter-spacing: -0.015em;
+  line-height: 1.6;
+  /* Prevent horizontal scroll */
+  overflow-x: hidden;
+  /* iOS safe-area support for notched devices (iPhone 14 Pro Max) */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Better touch responsiveness */
+button, a, [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Fluid images */
+img, video {
+  max-width: 100%;
+  height: auto;
 }
 
 html.dark body {
   background-color: #020617;
+}
+
+/* ─────────────────────────────────────────────────────────
+   Accent color system — remaps --color-blue-* to the chosen
+   palette so every existing blue-* utility becomes the accent.
+   Tailwind v4 exposes these as CSS custom properties.
+   The "blue" accent is the default — no overrides needed.
+───────────────────────────────────────────────────────── */
+[data-accent="violet"] {
+  --color-blue-50:  var(--color-violet-50);
+  --color-blue-100: var(--color-violet-100);
+  --color-blue-200: var(--color-violet-200);
+  --color-blue-300: var(--color-violet-300);
+  --color-blue-400: var(--color-violet-400);
+  --color-blue-500: var(--color-violet-500);
+  --color-blue-600: var(--color-violet-600);
+  --color-blue-700: var(--color-violet-700);
+  --color-blue-800: var(--color-violet-800);
+  --color-blue-900: var(--color-violet-900);
+  --color-blue-950: var(--color-violet-950);
+}
+
+[data-accent="emerald"] {
+  --color-blue-50:  var(--color-emerald-50);
+  --color-blue-100: var(--color-emerald-100);
+  --color-blue-200: var(--color-emerald-200);
+  --color-blue-300: var(--color-emerald-300);
+  --color-blue-400: var(--color-emerald-400);
+  --color-blue-500: var(--color-emerald-500);
+  --color-blue-600: var(--color-emerald-600);
+  --color-blue-700: var(--color-emerald-700);
+  --color-blue-800: var(--color-emerald-800);
+  --color-blue-900: var(--color-emerald-900);
+  --color-blue-950: var(--color-emerald-950);
+}
+
+[data-accent="rose"] {
+  --color-blue-50:  var(--color-rose-50);
+  --color-blue-100: var(--color-rose-100);
+  --color-blue-200: var(--color-rose-200);
+  --color-blue-300: var(--color-rose-300);
+  --color-blue-400: var(--color-rose-400);
+  --color-blue-500: var(--color-rose-500);
+  --color-blue-600: var(--color-rose-600);
+  --color-blue-700: var(--color-rose-700);
+  --color-blue-800: var(--color-rose-800);
+  --color-blue-900: var(--color-rose-900);
+  --color-blue-950: var(--color-rose-950);
+}
+
+[data-accent="amber"] {
+  --color-blue-50:  var(--color-amber-50);
+  --color-blue-100: var(--color-amber-100);
+  --color-blue-200: var(--color-amber-200);
+  --color-blue-300: var(--color-amber-300);
+  --color-blue-400: var(--color-amber-400);
+  --color-blue-500: var(--color-amber-500);
+  --color-blue-600: var(--color-amber-600);
+  --color-blue-700: var(--color-amber-700);
+  --color-blue-800: var(--color-amber-800);
+  --color-blue-900: var(--color-amber-900);
+  --color-blue-950: var(--color-amber-950);
+}
+
+[data-accent="cyan"] {
+  --color-blue-50:  var(--color-cyan-50);
+  --color-blue-100: var(--color-cyan-100);
+  --color-blue-200: var(--color-cyan-200);
+  --color-blue-300: var(--color-cyan-300);
+  --color-blue-400: var(--color-cyan-400);
+  --color-blue-500: var(--color-cyan-500);
+  --color-blue-600: var(--color-cyan-600);
+  --color-blue-700: var(--color-cyan-700);
+  --color-blue-800: var(--color-cyan-800);
+  --color-blue-900: var(--color-cyan-900);
+  --color-blue-950: var(--color-cyan-950);
+}
+
+[data-accent="indigo"] {
+  --color-blue-50:  var(--color-indigo-50);
+  --color-blue-100: var(--color-indigo-100);
+  --color-blue-200: var(--color-indigo-200);
+  --color-blue-300: var(--color-indigo-300);
+  --color-blue-400: var(--color-indigo-400);
+  --color-blue-500: var(--color-indigo-500);
+  --color-blue-600: var(--color-indigo-600);
+  --color-blue-700: var(--color-indigo-700);
+  --color-blue-800: var(--color-indigo-800);
+  --color-blue-900: var(--color-indigo-900);
+  --color-blue-950: var(--color-indigo-950);
+}
+
+[data-accent="orange"] {
+  --color-blue-50:  var(--color-orange-50);
+  --color-blue-100: var(--color-orange-100);
+  --color-blue-200: var(--color-orange-200);
+  --color-blue-300: var(--color-orange-300);
+  --color-blue-400: var(--color-orange-400);
+  --color-blue-500: var(--color-orange-500);
+  --color-blue-600: var(--color-orange-600);
+  --color-blue-700: var(--color-orange-700);
+  --color-blue-800: var(--color-orange-800);
+  --color-blue-900: var(--color-orange-900);
+  --color-blue-950: var(--color-orange-950);
 }
 
 /* Premium Scrollbar */

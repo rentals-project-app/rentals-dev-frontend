@@ -1,17 +1,19 @@
 import { useState, useEffect } from 'react';
-import { MessageCircle, Copy, CheckCircle, AlertCircle } from 'lucide-react';
+import { MessageCircle, Copy, CheckCircle2, AlertCircle, Send, Link2, Unlink, BellRing, BellOff, TestTube2, Loader2, Smartphone } from 'lucide-react';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import config from '../../../config/config';
 
 export default function TelegramSettings() {
+  const { t } = useLanguage();
   const [telegramId, setTelegramId] = useState('');
   const [telegramUsername, setTelegramUsername] = useState('');
   const [isLinked, setIsLinked] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState('');
 
-  // Fetch current Telegram status
   useEffect(() => {
     const fetchTelegramStatus = async () => {
       try {
@@ -19,7 +21,6 @@ export default function TelegramSettings() {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         });
         const data = await res.json();
-        
         if (res.ok) {
           setIsLinked(data.linked);
           setTelegramId(data.telegram_chat_id || '');
@@ -28,18 +29,18 @@ export default function TelegramSettings() {
         }
       } catch (err) {
         console.error('Error fetching Telegram status:', err);
+      } finally {
+        setFetching(false);
       }
     };
-
     fetchTelegramStatus();
   }, []);
 
   const handleLinkTelegram = async () => {
     if (!telegramId.trim()) {
-      setMessage({ type: 'error', text: 'Please enter your Telegram Chat ID' });
+      setMessage({ type: 'error', text: t('EnterTelegramID') || 'Please enter your Telegram Chat ID' });
       return;
     }
-
     setLoading(true);
     try {
       const res = await fetch(`${config.API_BASE_URL}/telegram/link`, {
@@ -48,17 +49,13 @@ export default function TelegramSettings() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         },
-        body: JSON.stringify({
-          telegram_chat_id: telegramId,
-          telegram_username: telegramUsername
-        })
+        body: JSON.stringify({ telegram_chat_id: telegramId, telegram_username: telegramUsername })
       });
-
       const data = await res.json();
       if (res.ok) {
         setIsLinked(true);
         setNotificationsEnabled(true);
-        setMessage({ type: 'success', text: '✅ Telegram account linked successfully!' });
+        setMessage({ type: 'success', text: t('Connected') || 'Telegram linked successfully!' });
       } else {
         setMessage({ type: 'error', text: data.error || 'Failed to link Telegram' });
       }
@@ -70,22 +67,20 @@ export default function TelegramSettings() {
   };
 
   const handleUnlinkTelegram = async () => {
-    if (!window.confirm('Are you sure you want to unlink your Telegram account?')) return;
-
+    if (!window.confirm(t('UnlinkTelegram') + '?')) return;
     setLoading(true);
     try {
       const res = await fetch(`${config.API_BASE_URL}/telegram/unlink`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
-
       const data = await res.json();
       if (res.ok) {
         setIsLinked(false);
         setNotificationsEnabled(false);
         setTelegramId('');
         setTelegramUsername('');
-        setMessage({ type: 'success', text: 'Telegram account unlinked' });
+        setMessage({ type: 'success', text: t('UnlinkTelegram') || 'Telegram unlinked' });
       } else {
         setMessage({ type: 'error', text: data.error || 'Failed to unlink' });
       }
@@ -107,13 +102,14 @@ export default function TelegramSettings() {
         },
         body: JSON.stringify({ enabled: !notificationsEnabled })
       });
-
       const data = await res.json();
       if (res.ok) {
         setNotificationsEnabled(data.enabled);
-        setMessage({ 
-          type: 'success', 
-          text: data.enabled ? 'Notifications enabled' : 'Notifications disabled' 
+        setMessage({
+          type: 'success',
+          text: data.enabled
+            ? (t('Enabled') || 'Notifications enabled')
+            : (t('Disabled') || 'Notifications disabled')
         });
       }
     } catch (err) {
@@ -130,10 +126,9 @@ export default function TelegramSettings() {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
-
       const data = await res.json();
       if (res.ok) {
-        setMessage({ type: 'success', text: 'Test message sent! Check Telegram.' });
+        setMessage({ type: 'success', text: t('SendTestMessage') || 'Test message sent! Check Telegram.' });
       } else {
         setMessage({ type: 'error', text: data.error || 'Failed to send test' });
       }
@@ -150,162 +145,245 @@ export default function TelegramSettings() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  if (fetching) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+        <Loader2 size={32} className="animate-spin mb-3 text-cyan-500" />
+        <p className="text-sm font-bold">{t('Loading')}</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-md">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 bg-cyan-100 dark:bg-cyan-900/30 rounded-lg">
-          <MessageCircle className="w-6 h-6 text-cyan-600 dark:text-cyan-400" />
+    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+
+      {/* ── Header ── */}
+      <div className="flex items-center gap-3">
+        <div className="p-2 bg-cyan-50 dark:bg-cyan-900/20 text-cyan-500 rounded-xl shadow-sm">
+          <MessageCircle size={20} />
         </div>
         <div>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Telegram Notifications</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400">Get booking updates on Telegram</p>
+          <h3 className="text-base font-bold text-slate-800 dark:text-white">
+            {t('TelegramNotifications') || 'Telegram Notifications'}
+          </h3>
+          <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">
+            {t('GetBookingUpdates') || 'Get booking updates on Telegram'}
+          </p>
+        </div>
+        {/* Live status pill */}
+        <div className="ml-auto">
+          {isLinked ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-widest rounded-full border border-emerald-200 dark:border-emerald-800">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              {t('Connected') || 'Connected'}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-400 text-[10px] font-black uppercase tracking-widest rounded-full border border-slate-200 dark:border-slate-700">
+              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+              Not Linked
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Message */}
+      {/* ── Alert Message ── */}
       {message && (
-        <div className={`mb-4 p-3 rounded-lg flex items-center gap-2 ${
-          message.type === 'success' 
-            ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400' 
-            : 'bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400'
+        <div className={`flex items-center gap-3 p-3.5 rounded-2xl border text-sm font-semibold transition-all ${
+          message.type === 'success'
+            ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400'
+            : 'bg-rose-50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400'
         }`}>
-          {message.type === 'success' ? (
-            <CheckCircle className="w-5 h-5 flex-shrink-0" />
-          ) : (
-            <AlertCircle className="w-5 h-5 flex-shrink-0" />
-          )}
-          <span className="text-sm">{message.text}</span>
+          {message.type === 'success'
+            ? <CheckCircle2 size={16} className="shrink-0" />
+            : <AlertCircle size={16} className="shrink-0" />
+          }
+          <span>{message.text}</span>
         </div>
       )}
 
-      {/* Not Linked State */}
+      {/* ── NOT LINKED STATE ── */}
       {!isLinked ? (
-        <div className="space-y-4">
-          <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
-            <h3 className="font-semibold text-blue-900 dark:text-blue-300 mb-2">How to Link:</h3>
-            <ol className="text-sm text-blue-800 dark:text-blue-400 space-y-2 list-decimal list-inside">
-              <li>Open Telegram and search for <code className="bg-blue-100 dark:bg-blue-900/50 px-1 rounded">@BotFather</code></li>
-              <li>Send <code className="bg-blue-100 dark:bg-blue-900/50 px-1 rounded">/start</code> command</li>
-              <li>Create a new bot with <code className="bg-blue-100 dark:bg-blue-900/50 px-1 rounded">/newbot</code></li>
-              <li>Message <code className="bg-blue-100 dark:bg-blue-900/50 px-1 rounded">@rentkh_bot</code> on Telegram</li>
-              <li>Send <code className="bg-blue-100 dark:bg-blue-900/50 px-1 rounded">/start</code> and copy your ID</li>
-              <li>Paste your ID below and click "Link Telegram"</li>
+        <div className="space-y-5">
+          
+          {/* How-to card */}
+          <div className="p-5 rounded-2xl bg-gradient-to-br from-cyan-50 to-blue-50/50 dark:from-cyan-900/20 dark:to-blue-900/10 border border-cyan-100 dark:border-cyan-800/50">
+            <p className="text-xs font-black uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-3 flex items-center gap-2">
+              <Smartphone size={12} /> {t('HowToLink') || 'How to Link'}
+            </p>
+            <ol className="space-y-2">
+              {[
+                <>Open Telegram and search for <code className="bg-cyan-100 dark:bg-cyan-900/50 text-cyan-700 dark:text-cyan-300 px-1.5 py-0.5 rounded-lg text-[11px] font-mono">@rentkh_bot</code></>,
+                <>Send <code className="bg-cyan-100 dark:bg-cyan-900/50 text-cyan-700 dark:text-cyan-300 px-1.5 py-0.5 rounded-lg text-[11px] font-mono">/start</code> and copy your Chat ID</>,
+                <>Paste your Chat ID below and click <strong>"Link Account"</strong></>
+              ].map((step, i) => (
+                <li key={i} className="flex items-start gap-3 text-sm text-slate-600 dark:text-slate-400">
+                  <span className="shrink-0 w-5 h-5 rounded-full bg-cyan-500 text-white text-[10px] font-black flex items-center justify-center mt-0.5">{i + 1}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
             </ol>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Telegram Chat ID *
+          {/* Chat ID input */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 ml-1 uppercase tracking-widest">
+              {t('TelegramChatID') || 'Telegram Chat ID'} <span className="text-rose-400">*</span>
             </label>
             <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Enter your Telegram Chat ID"
-                value={telegramId}
-                onChange={(e) => setTelegramId(e.target.value)}
-                className="flex-1 px-4 py-2 border border-gray-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 outline-none"
-              />
+              <div className="relative flex-1 group">
+                <MessageCircle size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-cyan-500 transition-colors" />
+                <input
+                  type="text"
+                  placeholder={t('EnterTelegramID') || 'e.g. 123456789'}
+                  value={telegramId}
+                  onChange={(e) => setTelegramId(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 focus:outline-none dark:text-white transition-all shadow-sm text-sm font-bold"
+                />
+              </div>
               {telegramId && (
                 <button
                   onClick={() => copyToClipboard(telegramId)}
-                  className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 rounded-lg transition"
                   title="Copy"
+                  className="px-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-400 hover:text-cyan-500 hover:border-cyan-300 transition-all shadow-sm"
                 >
-                  <Copy className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                  {copied ? <CheckCircle2 size={16} className="text-emerald-500" /> : <Copy size={16} />}
                 </button>
               )}
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Telegram Username (optional)
+          {/* Username input */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 ml-1 uppercase tracking-widest">
+              {t('TelegramUsernameOptional') || 'Telegram Username (optional)'}
             </label>
-            <input
-              type="text"
-              placeholder="@yourusername"
-              value={telegramUsername}
-              onChange={(e) => setTelegramUsername(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 outline-none"
-            />
+            <div className="relative group">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-bold">@</span>
+              <input
+                type="text"
+                placeholder="yourusername"
+                value={telegramUsername}
+                onChange={(e) => setTelegramUsername(e.target.value)}
+                className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 focus:outline-none dark:text-white transition-all shadow-sm text-sm font-bold"
+              />
+            </div>
           </div>
 
+          {/* Link button */}
           <button
             onClick={handleLinkTelegram}
             disabled={loading}
-            className="w-full py-2 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white rounded-lg font-medium transition"
+            className="w-full py-3 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 disabled:opacity-50 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-xl shadow-cyan-500/20 transition-all active:scale-95 flex items-center justify-center gap-2"
           >
-            {loading ? 'Linking...' : 'Link Telegram Account'}
+            {loading
+              ? <><Loader2 size={14} className="animate-spin" /> {t('Processing') || 'Processing...'}</>
+              : <><Link2 size={14} /> {t('LinkTelegramAccount') || 'Link Telegram Account'}</>
+            }
           </button>
         </div>
+
       ) : (
-        /* Linked State */
+        /* ── LINKED STATE ── */
         <div className="space-y-4">
-          {/* Account Info */}
-          <div className="bg-emerald-50 dark:bg-emerald-900/20 p-4 rounded-lg border border-emerald-200 dark:border-emerald-800">
-            <div className="flex items-center gap-2 mb-2">
-              <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-              <span className="font-semibold text-emerald-900 dark:text-emerald-300">Connected</span>
+
+          {/* Account info card */}
+          <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50/50 dark:from-emerald-900/20 dark:to-teal-900/10 border border-emerald-100 dark:border-emerald-800/50 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-400/10 rounded-full -translate-y-8 translate-x-8" />
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 mb-3">
+                <CheckCircle2 size={16} className="text-emerald-500" />
+                <span className="text-xs font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                  {t('Connected') || 'Account Linked'}
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest w-20">Chat ID</span>
+                  <code className="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-lg text-xs font-mono font-bold">
+                    {telegramId}
+                  </code>
+                </div>
+                {telegramUsername && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest w-20">Username</span>
+                    <code className="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-lg text-xs font-mono font-bold">
+                      @{telegramUsername}
+                    </code>
+                  </div>
+                )}
+              </div>
             </div>
-            <p className="text-sm text-emerald-800 dark:text-emerald-400">
-              Chat ID: <code className="bg-emerald-100 dark:bg-emerald-900/50 px-1 rounded">{telegramId}</code>
-            </p>
-            {telegramUsername && (
-              <p className="text-sm text-emerald-800 dark:text-emerald-400">
-                Username: <code className="bg-emerald-100 dark:bg-emerald-900/50 px-1 rounded">{telegramUsername}</code>
-              </p>
-            )}
           </div>
 
-          {/* Notifications Toggle */}
-          <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-700 rounded-lg">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Receive Notifications
-            </span>
+          {/* Notifications toggle */}
+          <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-3">
+              <div className={`p-2 rounded-xl transition-colors ${notificationsEnabled ? 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-500' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
+                {notificationsEnabled ? <BellRing size={16} /> : <BellOff size={16} />}
+              </div>
+              <div>
+                <p className="text-sm font-bold text-slate-800 dark:text-white">
+                  {t('ReceiveNotifications') || 'Receive Notifications'}
+                </p>
+                <p className="text-[10px] text-slate-400 font-medium">
+                  {notificationsEnabled ? 'Active — you will receive Telegram messages' : 'Paused — notifications are off'}
+                </p>
+              </div>
+            </div>
             <button
               onClick={handleToggleNotifications}
               disabled={loading}
-              className={`px-4 py-2 rounded-lg font-medium transition ${
-                notificationsEnabled
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                  : 'bg-gray-200 dark:bg-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-slate-500'
-              }`}
+              className={`relative w-11 h-6 rounded-full transition-all duration-300 ${notificationsEnabled ? 'bg-cyan-500' : 'bg-slate-200 dark:bg-slate-700'}`}
             >
-              {notificationsEnabled ? 'Enabled' : 'Disabled'}
+              <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-md transition-transform duration-300 ${notificationsEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
           </div>
 
-          {/* Test Button */}
-          <button
-            onClick={handleSendTest}
-            disabled={loading}
-            className="w-full py-2 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 font-medium transition"
-          >
-            Send Test Message
-          </button>
-
-          {/* Unlink Button */}
-          <button
-            onClick={handleUnlinkTelegram}
-            disabled={loading}
-            className="w-full py-2 border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/20 font-medium transition"
-          >
-            Unlink Telegram
-          </button>
+          {/* Action buttons */}
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              onClick={handleSendTest}
+              disabled={loading}
+              className="flex items-center justify-center gap-2 py-3 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 hover:border-cyan-200 dark:hover:border-cyan-800 text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 text-xs font-black uppercase tracking-widest rounded-2xl transition-all disabled:opacity-50"
+            >
+              {loading
+                ? <Loader2 size={13} className="animate-spin" />
+                : <TestTube2 size={13} />
+              }
+              {t('SendTestMessage') || 'Send Test'}
+            </button>
+            <button
+              onClick={handleUnlinkTelegram}
+              disabled={loading}
+              className="flex items-center justify-center gap-2 py-3 bg-white dark:bg-slate-900 border-2 border-rose-100 dark:border-rose-900/30 hover:border-rose-300 dark:hover:border-rose-700 text-rose-400 hover:text-rose-600 text-xs font-black uppercase tracking-widest rounded-2xl transition-all disabled:opacity-50"
+            >
+              <Unlink size={13} />
+              {t('UnlinkTelegram') || 'Unlink'}
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Info Box */}
-      <div className="mt-6 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm text-blue-800 dark:text-blue-400">
-        <p className="font-semibold mb-1">📱 What you'll receive:</p>
-        <ul className="space-y-1 text-xs">
-          <li>• ✅ Booking confirmations</li>
-          <li>• 💳 Payment receipts</li>
-          <li>• 🔧 Maintenance updates</li>
-          <li>• 📝 Invoice notifications</li>
-        </ul>
+      {/* ── What you'll receive strip ── */}
+      <div className="pt-4 border-t border-slate-100 dark:border-slate-700">
+        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
+          <Send size={10} /> {t('WhatYouWillReceive') || "What you'll receive"}
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { emoji: '✅', label: t('BookingConfirmations') || 'Booking confirmations' },
+            { emoji: '💳', label: t('PaymentReceipts') || 'Payment receipts' },
+            { emoji: '🔧', label: t('MaintenanceUpdates') || 'Maintenance updates' },
+            { emoji: '📝', label: t('InvoiceNotifications') || 'Invoice notifications' },
+          ].map((item, i) => (
+            <div key={i} className="flex items-center gap-2 px-3 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 rounded-xl">
+              <span className="text-sm">{item.emoji}</span>
+              <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">{item.label}</span>
+            </div>
+          ))}
+        </div>
       </div>
+
     </div>
   );
 }

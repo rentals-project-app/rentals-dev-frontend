@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Wrench, Search, AlertTriangle, AlertCircle, Info, MoreVertical, CheckCircle2, PlayCircle, Clock, Users, Plus, X, Home, User, PenTool, Activity, FileText } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 import Modal from '../../ui/Modal/Modal';
+import Pagination from '../../ui/Pagination/Pagination';
 import config from '../../../config/config';
 
 const emptyForm = { title: '', description: '', priority: 'low', room_id: '', tenant_id: '' };
@@ -15,7 +17,6 @@ export default function Maintenance() {
   const { hasPermission } = useUser();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
   
   // Modal & Form State
   const [showAdd, setShowAdd] = useState(false);
@@ -24,14 +25,24 @@ export default function Maintenance() {
   const [users, setUsers] = useState([]);
   const [saving, setSaving] = useState(false);
 
-  const fetchData = async () => {
+  const [page, setPage] = useState(1);
+  const [searchParams] = useSearchParams();
+  const search = searchParams.get('search') || '';
+
+  const [pagination, setPagination] = useState({
+    total: 0,
+    totalPages: 1,
+    limit: 5
+  });
+
+  const fetchData = async (p = page) => {
     try {
       setLoading(true);
       const token = localStorage.getItem('token');
       const headers = { 'Authorization': `Bearer ${token}` };
       
       const [mainRes, roomRes, userRes] = await Promise.all([
-        fetch(`${config.API_BASE_URL}/maintenance`, { headers }),
+        fetch(`${config.API_BASE_URL}/maintenance?page=${p}&limit=${pagination.limit}&search=${search}`, { headers }),
         fetch(`${config.API_BASE_URL}/rooms`, { headers }),
         fetch(`${config.API_BASE_URL}/users`, { headers })
       ]);
@@ -39,6 +50,11 @@ export default function Maintenance() {
       if (mainRes.ok) {
         const data = await mainRes.json();
         setList(data.list || []);
+        setPagination({
+          total: data.total,
+          totalPages: data.totalPages,
+          limit: data.limit
+        });
       }
       if (roomRes.ok) {
         const data = await roomRes.json();
@@ -56,8 +72,13 @@ export default function Maintenance() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    if (page !== 1) setPage(1);
+    else fetchData(1);
+  }, [search]);
+
+  useEffect(() => {
+    fetchData(page);
+  }, [page]);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -141,9 +162,9 @@ export default function Maintenance() {
   };
 
   const formatStatus = (status) => {
-    if (status === 'completed' || status === 'resolved') return t('Resolved') || 'Resolved';
-    if (status === 'in_progress') return t('InProgress') || 'In Progress';
-    return t('Pending') || 'Pending';
+    if (status === 'completed' || status === 'resolved') return t('Resolved');
+    if (status === 'in_progress') return t('InProgress');
+    return t('Pending');
   };
 
   const filtered = list.filter(m => 
@@ -154,7 +175,60 @@ export default function Maintenance() {
   const isAdmin = hasPermission('Maintenance.Update') || hasPermission('Maintenance.Create');
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10">
+    <div className="space-y-6 w-full pb-10">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Total Requests */}
+        <div className="group relative bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(59,130,246,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+            <Wrench size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('TotalRequests') || 'Total Cases'}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{pagination.total}</p>
+          </div>
+        </div>
+
+        {/* Pending */}
+        <div className="group relative bg-gradient-to-br from-amber-400 via-orange-500 to-amber-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(245,158,11,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+            <Clock size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('Pending')}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{list.filter(m => m.status === 'pending').length}</p>
+          </div>
+        </div>
+
+        {/* In Progress */}
+        <div className="group relative bg-gradient-to-br from-blue-400 via-blue-500 to-indigo-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(59,130,246,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+            <PlayCircle size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('InProgress')}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{list.filter(m => m.status === 'in_progress').length}</p>
+          </div>
+        </div>
+
+        {/* Resolved */}
+        <div className="group relative bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(16,185,129,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+            <CheckCircle2 size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('Resolved')}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{list.filter(m => m.status === 'completed' || m.status === 'resolved').length}</p>
+          </div>
+        </div>
+      </div>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-8">
         <div>
           <h1 className="text-3xl font-black text-slate-800 dark:text-white flex items-center gap-3 tracking-tight uppercase">
@@ -178,7 +252,7 @@ export default function Maintenance() {
               onClick={() => setShowAdd(true)}
               className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-black rounded-2xl shadow-xl shadow-blue-600/20 transition-all active:scale-95"
             >
-              <Plus size={18} /> {t('AddRequest') || 'Add Request'}
+              <Plus size={18} /> {t('AddRequest')}
             </button>
           )}
         </div>
@@ -188,16 +262,16 @@ export default function Maintenance() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
-              <tr className="text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-50 dark:border-slate-700/50">
-                <th className="pb-4 px-4">{t('CaseID')}</th>
-                <th className="pb-4 pr-4">{t('Description')}</th>
-                <th className="pb-4 pr-4">{t('Timestamp')}</th>
-                <th className="pb-4 pr-4">{t('Priority')}</th>
-                <th className="pb-4 pr-4 text-center">{t('Status')}</th>
-                <th className="pb-4 text-right pr-4">{t('Actions')}</th>
+              <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
+                <th className="py-5 px-6 rounded-tl-3xl">{t('CaseID')}</th>
+                <th className="py-5 pr-4 text-blue-50">{t('Description')}</th>
+                <th className="py-5 pr-4 text-blue-50">{t('Timestamp')}</th>
+                <th className="py-5 pr-4 text-blue-50">{t('Priority')}</th>
+                <th className="py-5 pr-4 text-center text-blue-50">{t('Status')}</th>
+                <th className="py-5 px-6 text-right rounded-tr-3xl text-blue-50">{t('Actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">
+            <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">
               {loading ? (
                 <tr><td colSpan="6" className="py-20 text-center text-slate-400 font-black italic tracking-tighter">{t('Loading')}</td></tr>
               ) : filtered.length === 0 ? (
@@ -264,17 +338,23 @@ export default function Maintenance() {
             </tbody>
           </table>
         </div>
+
+        <Pagination 
+          currentPage={page}
+          totalPages={pagination.totalPages}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* CREATE MODAL */}
       {/* CREATE MODAL */}
-      <Modal isOpen={showAdd} onClose={() => setShowAdd(false)} title={t('Add Request') || 'New Maintenance Request'} size="max-w-4xl">
+      <Modal isOpen={showAdd} onClose={() => setShowAdd(false)} title={t('AddRequest')} size="max-w-4xl">
         <form onSubmit={handleCreate} className="space-y-8 px-1">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Request Identity */}
             <div className="space-y-6">
               <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
-                <Home size={12} className="text-blue-500" /> Originating Unit
+                <Home size={12} className="text-blue-500" /> {t('OriginatingUnit')}
               </label>
 
               <div className="space-y-4">
@@ -324,7 +404,7 @@ export default function Maintenance() {
             {/* Urgency & Classification */}
             <div className="space-y-6">
                <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
-                <Activity size={12} className="text-blue-500" /> Urgency Level
+                <Activity size={12} className="text-blue-500" /> {t('UrgencyLevel')}
               </label>
 
               <div className="space-y-4">
@@ -353,7 +433,7 @@ export default function Maintenance() {
 
           <div className="space-y-6">
             <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
-              <PenTool size={12} className="text-blue-500" /> Issue Specifications
+              <PenTool size={12} className="text-blue-500" /> {t('IssueSpecifications')}
             </label>
 
             <div className="space-y-5">
@@ -366,7 +446,7 @@ export default function Maintenance() {
                   <input 
                     type="text"
                     required
-                    placeholder={t('IssueTitle') || 'Summary of the problem...'}
+                    placeholder={t('IssueTitlePlaceholder')}
                     className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-black text-slate-800 dark:text-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
                     value={form.title}
                     onChange={e => setForm({...form, title: e.target.value})}
@@ -379,7 +459,7 @@ export default function Maintenance() {
                 <textarea 
                   rows={4}
                   required
-                  placeholder={t('IssueDescription') || 'Detailed description of the issue...'}
+                  placeholder={t('IssueDescriptionPlaceholder')}
                   className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-4 text-sm font-bold text-slate-700 dark:text-slate-300 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all resize-none"
                   value={form.description}
                   onChange={e => setForm({...form, description: e.target.value})}
@@ -401,7 +481,7 @@ export default function Maintenance() {
               disabled={saving}
               className="flex-[2] py-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-blue-600/20 active:scale-95 transition-all disabled:opacity-50"
             >
-              {saving ? 'Transmitting Request...' : (t('Create') || 'Deploy Request')}
+              {saving ? t('TransmittingRequest') : t('Create')}
             </button>
           </div>
         </form>

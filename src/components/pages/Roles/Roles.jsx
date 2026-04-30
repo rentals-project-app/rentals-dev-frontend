@@ -21,8 +21,8 @@ const Field = ({ label, required, children, ...props }) => (
 
 const FormActions = ({ saving, text, cancel }) => (
   <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-700 mt-2">
-    <button type="button" onClick={cancel} className="px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition">Cancel</button>
-    <button type="submit" disabled={saving} className="px-4 py-2 text-sm rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium shadow-sm transition">{saving ? 'Saving...' : text}</button>
+    <button type="button" onClick={cancel} className="px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition">{t('Cancel')}</button>
+    <button type="submit" disabled={saving} className="px-4 py-2 text-sm rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium shadow-sm transition">{saving ? t('Processing') : text}</button>
   </div>
 );
 
@@ -208,16 +208,16 @@ export default function Roles() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="border-b border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-slate-800 text-left">
-                <tr>
-                  <th className="py-3 px-6 font-medium">{t('RoleName')}</th>
-                  <th className="py-3 px-6 font-medium">{t('AssignedUsers')}</th>
-                  <th className="py-3 px-6 font-medium text-right">{t('ActionsCol')}</th>
+              <thead>
+                <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
+                  <th className="py-5 px-6 rounded-tl-3xl">{t('RoleName')}</th>
+                  <th className="py-5 px-6 text-blue-50">{t('AssignedUsers')}</th>
+                  <th className="py-5 px-6 text-right rounded-tr-3xl text-blue-50">{t('ActionsCol')}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">
                 {filtered.map(r => (
-                  <tr key={r.id} className="border-b border-slate-50 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors">
+                  <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors group">
                     <td className="py-4 px-6">
                       <button 
                         onClick={() => openAppModal('users', r)}
@@ -277,15 +277,15 @@ export default function Roles() {
         <div className="space-y-6 pr-1">
           <div className="flex justify-between items-center bg-slate-50 dark:bg-slate-900/40 p-5 rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700">
             <div>
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Current Membership</p>
-              <span className="text-xl font-black text-slate-800 dark:text-white">{activeRole?.users?.length || 0} Members</span>
+              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">{t('CurrentMembership')}</p>
+              <span className="text-xl font-black text-slate-800 dark:text-white">{activeRole?.users?.length || 0} {t('Members')}</span>
             </div>
             {!showPicker && (
               <button 
                 onClick={() => setShowPicker(true)}
                 className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black rounded-2xl shadow-xl shadow-blue-600/20 transition-all active:scale-95"
               >
-                <UserPlus size={16} /> ADD MEMBER
+                <UserPlus size={16} /> {t('AddMember').toUpperCase()}
               </button>
             )}
           </div>
@@ -293,7 +293,7 @@ export default function Roles() {
           {showPicker ? (
             <div className="space-y-5 p-6 bg-blue-50/30 dark:bg-blue-900/10 rounded-[2.5rem] border border-blue-100 dark:border-blue-900/30 animate-in slide-in-from-top-4 duration-300">
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest ml-1">Search Registry</label>
+                <label className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest ml-1">{t('SearchRegistry')}</label>
                 <div className="relative group">
                   <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
                   <input 
@@ -325,7 +325,7 @@ export default function Roles() {
                     </div>
                   </div>
                 )) : (
-                  <div className="text-center py-10 text-[10px] font-black text-slate-400 uppercase tracking-widest italic bg-white/50 dark:bg-slate-800/50 rounded-2xl border border-dashed border-slate-200">No available users detected</div>
+                  <div className="text-center py-10 text-[10px] font-black text-slate-400 uppercase tracking-widest italic bg-white/50 dark:bg-slate-800/50 rounded-2xl border border-dashed border-slate-200">{t('NoUsersDetected')}</div>
                 )}
               </div>
               
@@ -341,7 +341,7 @@ export default function Roles() {
                   disabled={selectedUsers.length === 0 || saving}
                   className="flex-[2] py-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-[10px] font-black rounded-2xl shadow-xl shadow-blue-600/20 transition-all uppercase tracking-widest active:scale-95"
                 >
-                  {saving ? 'Processing...' : `${t('Create')} ${selectedUsers.length || ''}`}
+                  {saving ? t('Processing') : `${t('Create')} ${selectedUsers.length || ''}`}
                 </button>
               </div>
             </div>
@@ -389,7 +389,7 @@ export default function Roles() {
                 required 
                 value={form.name} 
                 onChange={e=>setForm({name:e.target.value})} 
-                placeholder="e.g. SUPERADMIN, MANAGER" 
+                placeholder={t('RoleNamePlaceholder')} 
                 className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all placeholder:normal-case placeholder:font-bold"
               />
             </div>
@@ -408,7 +408,7 @@ export default function Roles() {
               disabled={saving} 
               className="flex-[2] py-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-blue-600/20 active:scale-95 transition-all disabled:opacity-50"
             >
-              {saving ? 'Processing...' : (modal==='add'?t('AddRole'):t('SaveChanges'))}
+              {saving ? t('Processing') : (modal==='add'?t('AddRole'):t('SaveChanges'))}
             </button>
           </div>
         </form>

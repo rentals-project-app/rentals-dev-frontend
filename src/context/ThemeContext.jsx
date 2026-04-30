@@ -7,6 +7,10 @@ export function ThemeProvider({ children }) {
     return localStorage.getItem('app-theme') || 'light';
   });
 
+  const [accentColor, setAccentColorState] = useState(() => {
+    return localStorage.getItem('app-accent') || 'blue';
+  });
+
   useEffect(() => {
     localStorage.setItem('app-theme', theme);
     if (theme === 'dark') {
@@ -16,12 +20,26 @@ export function ThemeProvider({ children }) {
     }
   }, [theme]);
 
+  // Apply accent color as data-attribute on <html> so CSS can remap color vars
+  useEffect(() => {
+    localStorage.setItem('app-accent', accentColor);
+    document.documentElement.setAttribute('data-accent', accentColor);
+  }, [accentColor]);
+
+  // Initialise accent attribute on mount (before any effect fires)
+  useEffect(() => {
+    const saved = localStorage.getItem('app-accent') || 'blue';
+    document.documentElement.setAttribute('data-accent', saved);
+  }, []);
+
   const toggleTheme = () => {
     setTheme(prev => prev === 'light' ? 'dark' : 'light');
   };
 
+  const setAccentColor = (color) => setAccentColorState(color);
+
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, accentColor, setAccentColor }}>
       {children}
     </ThemeContext.Provider>
   );

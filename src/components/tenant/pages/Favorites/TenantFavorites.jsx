@@ -119,18 +119,12 @@ export default function TenantFavorites() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="flex">
                     <Link 
                       to={`/tenant/room/${room.id}`}
-                      className="flex items-center justify-center gap-2 py-3.5 bg-slate-100 dark:bg-slate-900 hover:bg-blue-600 hover:text-white text-slate-700 dark:text-slate-300 font-black rounded-2xl text-xs transition-all duration-300"
+                      className="w-full flex items-center justify-center gap-2 py-3.5 bg-slate-100 dark:bg-slate-900 hover:bg-blue-600 hover:text-white text-slate-700 dark:text-slate-300 font-black rounded-2xl text-xs transition-all duration-300 shadow-sm"
                     >
                       {t('ViewDetails') || 'View Details'} <ArrowRight size={14} />
-                    </Link>
-                    <Link 
-                      to={`/tenant/booking?room=${room.id}`}
-                      className="flex items-center justify-center gap-2 py-3.5 bg-blue-600 text-white font-black rounded-2xl text-xs shadow-lg shadow-blue-600/20 hover:scale-[1.02] active:scale-95 transition-all"
-                    >
-                      <Sparkles size={14} /> {t('BookNow') || 'Book Now'}
                     </Link>
                   </div>
                 </div>

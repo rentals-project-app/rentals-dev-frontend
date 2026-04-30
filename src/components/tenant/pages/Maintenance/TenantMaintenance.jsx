@@ -151,7 +151,7 @@ export default function TenantMaintenance() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
         <div className="relative">
-          <div className="w-10 h-10 border-[3px] border-blue-200 dark:border-blue-800 rounded-full" />
+          <div className="w-10 h-10 border-[3px] border-blue-200 dark:border-blue-900/40 rounded-full" />
           <div className="absolute inset-0 w-10 h-10 border-[3px] border-blue-600 border-t-transparent rounded-full animate-spin" />
         </div>
         <p className="text-slate-400 dark:text-slate-500 text-xs font-semibold animate-pulse">Loading maintenance...</p>
@@ -190,7 +190,7 @@ export default function TenantMaintenance() {
               { label: 'Pending', count: list.filter(r => r.status === 'pending').length, color: 'from-amber-500 to-orange-500' },
               { label: 'Resolved', count: list.filter(r => r.status === 'completed' || r.status === 'resolved').length, color: 'from-emerald-500 to-teal-500' },
             ].map(({ label, count, color }) => (
-              <div key={label} className="bg-white dark:bg-slate-800 rounded-xl p-3 border border-slate-100 dark:border-slate-700/50 shadow-premium text-center">
+              <div key={label} className="bg-white dark:bg-slate-900/60 backdrop-blur-xl rounded-xl p-3 border border-slate-100 dark:border-white/[0.05] shadow-premium text-center">
                 <p className="text-2xl font-black text-slate-800 dark:text-white">{count}</p>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
               </div>
@@ -200,7 +200,7 @@ export default function TenantMaintenance() {
 
         {/* List */}
         {list.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium animate-fade-in-up">
+          <div className="flex flex-col items-center justify-center py-20 text-center bg-white dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-white/5 shadow-premium animate-fade-in-up">
             <div className="w-20 h-20 bg-slate-50 dark:bg-slate-900 rounded-2xl flex items-center justify-center text-slate-300 dark:text-slate-600 mb-4">
               <Inbox size={36} />
             </div>
@@ -218,7 +218,7 @@ export default function TenantMaintenance() {
               return (
                 <div
                   key={req.id}
-                  className={`group bg-white dark:bg-slate-800 rounded-2xl shadow-premium border border-slate-100 dark:border-slate-700/50 p-4 hover:shadow-premium-lg transition-all duration-300 animate-fade-in-up stagger-${Math.min(index + 1, 6)}`}
+                  className={`group bg-white dark:bg-slate-950/40 rounded-2xl shadow-premium border border-slate-100 dark:border-white/5 p-4 hover:shadow-premium-lg transition-all duration-300 animate-fade-in-up stagger-${Math.min(index + 1, 6)}`}
                 >
                   <div className="flex justify-between items-start mb-3">
                     <div className="flex-1 min-w-0">

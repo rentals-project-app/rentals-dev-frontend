@@ -1,5 +1,5 @@
-import { useLocation, Link } from 'react-router-dom';
-import { Search, ChevronDown, Globe, Moon, Sun, User, Settings, LogOut } from 'lucide-react';
+import { useLocation, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Search, ChevronDown, Globe, Moon, Sun, User, Settings, LogOut, X, Home } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import NotificationBell from '../Notification/NotificationBell';
 import { useLanguage } from '../../../i18n/LanguageContext';
@@ -14,13 +14,82 @@ export default function Header() {
   const { currentUser, logout } = useUser();
   const [profileOpen, setProfileOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get('search') || '';
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [searchResults, setSearchResults] = useState({ buildings: [], rooms: [], tenants: [] });
+  const [isSearching, setIsSearching] = useState(false);
+  const [showResults, setShowResults] = useState(false);
+  const searchRef = useRef(null);
   
+  // Update local state if URL changes
+  useEffect(() => {
+    setSearchQuery(searchParams.get('search') || '');
+  }, [searchParams]);
+
+  // Global Search Fetch Logic
+  const fetchGlobalResults = async (query) => {
+    if (!query || query.length < 2) {
+      setSearchResults({ buildings: [], rooms: [], tenants: [] });
+      return;
+    }
+    try {
+      setIsSearching(true);
+      const res = await fetch(`${config.API_BASE_URL}/search?q=${query}`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSearchResults(data);
+      }
+    } catch (err) {
+      console.error('Search error:', err);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  // Debounced URL and Search update
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const currentSearch = searchParams.get('search') || '';
+      if (searchQuery !== currentSearch) {
+        const newParams = new URLSearchParams(searchParams);
+        if (searchQuery) newParams.set('search', searchQuery);
+        else newParams.delete('search');
+        navigate({ search: newParams.toString() }, { replace: true });
+      }
+      
+      // Fetch results for dropdown if query has changed
+      if (searchQuery.length >= 2) {
+        fetchGlobalResults(searchQuery);
+        setShowResults(true);
+      } else {
+        setShowResults(false);
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, navigate, searchParams]);
+
+  // Close search results on click outside
+  useEffect(() => {
+    const handleClick = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setShowResults(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
+
   // Extract path to translate
   const pathKey = pathname === '/' ? 'dashboard' : pathname.replace('/', '');
   const titleKey = pathKey.charAt(0).toUpperCase() + pathKey.slice(1);
   const title = t(titleKey) || t('Dashboard');
 
-  // Close on click outside
+  // Close on click outside for profile dropdown
   useEffect(() => {
     const handleClick = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setProfileOpen(false);
@@ -37,21 +106,126 @@ export default function Header() {
   const userAvatar = currentUser?.avatar_url ? `${config.IMAGE_BASE_URL}/${currentUser.avatar_url}` : null;
   const userRole = currentUser?.roles?.[0] || 'Member';
 
+  const hasResults = searchResults.buildings.length > 0 || searchResults.rooms.length > 0 || searchResults.tenants.length > 0;
+
   return (
-    <header className="h-16 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between px-4 md:px-6 flex-shrink-0 sticky top-0 z-50 transition-colors print:hidden">
+    <header className="h-16 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between pl-14 pr-4 lg:px-6 flex-shrink-0 sticky top-0 z-50 transition-colors print:hidden">
       {/* Left – Title */}
       <div className="flex items-center gap-3">
         <h1 className="text-lg font-semibold text-slate-800 dark:text-white">{title}</h1>
       </div>
 
       {/* Center – search */}
-      <div className="hidden md:flex items-center gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 w-72 transition-colors focus-within:ring-2 focus-within:ring-blue-500/20">
-        <Search size={16} className="text-slate-400 flex-shrink-0" />
-        <input
-          type="text"
-          placeholder={t('SearchPlaceholder')}
-          className="bg-transparent text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 outline-none w-full"
-        />
+      <div className="hidden md:block relative" ref={searchRef}>
+        <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 w-72 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500/50 focus-within:w-80">
+          <Search size={16} className={`transition-colors ${searchQuery ? 'text-blue-500' : 'text-slate-400'}`} />
+          <input
+            type="text"
+            value={searchQuery}
+            onFocus={() => searchQuery.length >= 2 && setShowResults(true)}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('SearchPlaceholder') || 'Search everything...'}
+            className="bg-transparent text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 outline-none w-full font-medium"
+          />
+          {isSearching ? (
+            <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+          ) : searchQuery && (
+            <button 
+              onClick={() => { setSearchQuery(''); setShowResults(false); }}
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+
+        {/* Search Results Dropdown */}
+        {showResults && (hasResults || isSearching) && (
+          <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-700 overflow-hidden z-[60] animate-in fade-in slide-in-from-top-2 duration-200 max-h-[400px] overflow-y-auto">
+            {isSearching && !hasResults && (
+              <div className="p-8 text-center">
+                <div className="w-8 h-8 border-3 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                <p className="text-xs text-slate-400">Searching inventory...</p>
+              </div>
+            )}
+
+            {!isSearching && !hasResults && (
+              <div className="p-8 text-center text-slate-400">
+                <p className="text-sm font-medium">No results found for "{searchQuery}"</p>
+                <p className="text-[10px] mt-1 uppercase tracking-widest">Try another keyword</p>
+              </div>
+            )}
+
+            {/* Buildings Section */}
+            {searchResults.buildings.length > 0 && (
+              <div className="p-2 border-b border-slate-50 dark:border-slate-700/50 last:border-0">
+                <p className="px-3 py-1.5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Buildings</p>
+                {searchResults.buildings.map(b => (
+                  <Link 
+                    key={b.id} 
+                    to="/buildings" 
+                    onClick={() => setShowResults(false)}
+                    className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors group"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
+                      <Globe size={14} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{b.name}</p>
+                      <p className="text-[10px] text-slate-400 truncate">{b.address}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {/* Rooms Section */}
+            {searchResults.rooms.length > 0 && (
+              <div className="p-2 border-b border-slate-50 dark:border-slate-700/50 last:border-0">
+                <p className="px-3 py-1.5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Rooms</p>
+                {searchResults.rooms.map(r => (
+                  <Link 
+                    key={r.id} 
+                    to="/rooms" 
+                    onClick={() => setShowResults(false)}
+                    className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors group"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
+                      <Home size={14} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">Room {r.room_number}</p>
+                      <p className="text-[10px] text-slate-400 truncate">{r.building_name}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {/* Tenants Section */}
+            {searchResults.tenants.length > 0 && (
+              <div className="p-2 border-b border-slate-50 dark:border-slate-700/50 last:border-0">
+                <p className="px-3 py-1.5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Tenants</p>
+                {searchResults.tenants.map(t => (
+                  <Link 
+                    key={t.id} 
+                    to="/tenants" 
+                    onClick={() => setShowResults(false)}
+                    className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors group"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center text-violet-600 dark:text-violet-400 group-hover:scale-110 transition-transform">
+                      <User size={14} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{t.name}</p>
+                      <p className="text-[10px] text-slate-400 truncate">{t.email}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Right */}
@@ -80,8 +254,11 @@ export default function Header() {
             onClick={() => setProfileOpen(!profileOpen)}
             className={`flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl transition-all ${profileOpen ? 'bg-slate-100 dark:bg-slate-700' : 'hover:bg-slate-100 dark:hover:bg-slate-700'}`}
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-sm overflow-hidden border-2 border-white dark:border-slate-700">
-              {userAvatar ? <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" /> : userInitial}
+            <div className="relative">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-sm font-semibold shadow-sm overflow-hidden border-2 border-white dark:border-slate-700">
+                {userAvatar ? <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" /> : userInitial}
+              </div>
+              <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-800 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
             </div>
             <div className="hidden sm:block text-left mr-1">
               <p className="text-sm font-bold text-slate-700 dark:text-slate-200 leading-none truncate max-w-[100px]">{currentUser?.name || 'User'}</p>
@@ -91,15 +268,23 @@ export default function Header() {
           </button>
 
           {profileOpen && (
-            <div className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700 py-2 animate-in fade-in slide-in-from-top-2 duration-200 z-50">
-              <div className="px-4 py-3 border-b border-slate-50 dark:border-slate-700/50 mb-1">
-                <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">Signed in as</p>
-                <p className="text-sm font-bold text-slate-800 dark:text-white truncate">{currentUser?.email || 'user@example.com'}</p>
+            <div className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700 py-2 animate-in fade-in slide-in-from-top-2 duration-200 z-50">
+              <div className="px-4 py-3 border-b border-slate-50 dark:border-slate-700/50 mb-1 flex items-center gap-3">
+                 <div className="relative">
+                  <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 text-base font-black">
+                    {userAvatar ? <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover rounded-full" /> : userInitial}
+                  </div>
+                  <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-800 animate-pulse" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-black text-slate-800 dark:text-white truncate">{currentUser?.name}</p>
+                  <p className="text-[10px] text-emerald-500 font-bold uppercase tracking-widest">Online Now</p>
+                </div>
               </div>
               
               <Link to="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
                 <User size={16} className="text-slate-400" />
-                {t('MyProfile') || 'My Profile'}
+                {t('MyProfile')}
               </Link>
               
               <Link to="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
@@ -114,7 +299,7 @@ export default function Header() {
                 className="w-full flex items-center gap-3 px-4 py-2 text-sm text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/10 transition-colors"
               >
                 <LogOut size={16} />
-                {t('Logout') || 'Log out'}
+                {t('Logout')}
               </button>
             </div>
           )}

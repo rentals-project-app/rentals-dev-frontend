@@ -153,13 +153,13 @@ export default function Contracts() {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
-        notify('Tenancy terminated', 'success');
+        notify(t('TenancyTerminated'), 'success');
         setDelItem(null);
         fetchData();
       }
     } catch (err) {
       console.error(err);
-      notify('Termination failed', 'error');
+      notify(t('TerminationFailed'), 'error');
     }
   };
 
@@ -171,7 +171,73 @@ export default function Contracts() {
 
   return (
     <>
-      <div className="space-y-6 max-w-7xl mx-auto pb-20 print:hidden">
+      <div className="space-y-6 w-full pb-20 print:hidden">
+      {/* ── Stat Cards ────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Total Contracts */}
+        <div className="group relative bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 rounded-3xl p-6 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default"
+             style={{ boxShadow: '0 8px 32px -4px rgba(59,130,246,0.35)' }}>
+          <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="absolute -bottom-8 -left-4 w-36 h-36 rounded-full bg-white/5" />
+          <div className="relative z-10 flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+              <FileText size={28} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-1">{t('TotalContracts') || 'Total Leases'}</p>
+              <p className="text-3xl font-black text-white tracking-tight drop-shadow-sm">{list.length}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Active */}
+        <div className="group relative bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 rounded-3xl p-6 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default"
+             style={{ boxShadow: '0 8px 32px -4px rgba(16,185,129,0.35)' }}>
+          <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="absolute -bottom-8 -left-4 w-36 h-36 rounded-full bg-white/5" />
+          <div className="relative z-10 flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+              <Activity size={28} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-1">{t('StatusActive')}</p>
+              <p className="text-3xl font-black text-white tracking-tight drop-shadow-sm">{list.filter(c => c.status === 'active').length}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Expired */}
+        <div className="group relative bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 rounded-3xl p-6 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default"
+             style={{ boxShadow: '0 8px 32px -4px rgba(245,158,11,0.35)' }}>
+          <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="absolute -bottom-8 -left-4 w-36 h-36 rounded-full bg-white/5" />
+          <div className="relative z-10 flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+              <Clock size={28} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-1">{t('StatusExpired')}</p>
+              <p className="text-3xl font-black text-white tracking-tight drop-shadow-sm">{list.filter(c => c.status === 'expired').length}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Terminated */}
+        <div className="group relative bg-gradient-to-br from-rose-500 via-pink-600 to-purple-700 rounded-3xl p-6 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default"
+             style={{ boxShadow: '0 8px 32px -4px rgba(244,63,94,0.35)' }}>
+          <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="absolute -bottom-8 -left-4 w-36 h-36 rounded-full bg-white/5" />
+          <div className="relative z-10 flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+              <ShieldAlert size={28} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-1">{t('StatusTerminated')}</p>
+              <p className="text-3xl font-black text-white tracking-tight drop-shadow-sm">{list.filter(c => c.status === 'terminated').length}</p>
+            </div>
+          </div>
+        </div>
+      </div>
       <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-700 p-8 transition-all">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
           <div>
@@ -186,7 +252,7 @@ export default function Contracts() {
                 onClick={handleOpenCreate}
                 className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3.5 rounded-2xl text-sm font-black uppercase tracking-widest transition-all shadow-lg shadow-blue-500/20 active:scale-95 whitespace-nowrap"
             >
-                <Plus size={20} /> {t('StartNewLease') || 'Start Lease'}
+                <Plus size={20} /> {t('StartNewLease')}
             </button>
             <div className="relative group">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={18} />
@@ -204,17 +270,17 @@ export default function Contracts() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
-              <tr className="text-slate-400 dark:text-slate-500 border-b border-slate-50 dark:border-slate-700/50 uppercase tracking-widest text-[10px] font-black">
-                <th className="pb-5 px-4">{t('ContractID')}</th>
-                <th className="pb-5 px-4">{t('ResidentParty')}</th>
-                <th className="pb-5 px-4">{t('PropertyAsset')}</th>
-                <th className="pb-5 px-4">{t('Timeline')}</th>
-                <th className="pb-5 px-4">{t('Financials')}</th>
-                <th className="pb-5 px-4">{t('Status')}</th>
-                <th className="pb-5 px-4 text-right">{t('Actions')}</th>
+              <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
+                <th className="py-5 px-6 rounded-tl-3xl">{t('ContractID')}</th>
+                <th className="py-5 px-4 text-blue-50">{t('ResidentParty')}</th>
+                <th className="py-5 px-4 text-blue-50">{t('PropertyAsset')}</th>
+                <th className="py-5 px-4 text-blue-50">{t('Timeline')}</th>
+                <th className="py-5 px-4 text-blue-50">{t('Financials')}</th>
+                <th className="py-5 px-4 text-blue-50">{t('Status')}</th>
+                <th className="py-5 px-6 text-right rounded-tr-3xl text-blue-50">{t('Actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">
+            <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">
               {loading ? (
                 <tr><td colSpan="7" className="py-20 text-center text-slate-400 font-black italic text-lg tracking-tighter">{t('Loading')}</td></tr>
               ) : filteredList.length === 0 ? (
@@ -242,10 +308,10 @@ export default function Contracts() {
                       ${Number(Number(c.rent_price || 0) + Number(c.deposit || 0)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </div>
                     <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mt-1">
-                      Total Initial
+                      {t('TotalInitial')}
                     </div>
                     <div className="text-[9px] font-medium text-slate-400 mt-0.5">
-                      (Rent: ${Number(c.rent_price || 0).toLocaleString()} + Dep: ${Number(c.deposit || 0).toLocaleString()})
+                      ({t('RentShort')}: ${Number(c.rent_price || 0).toLocaleString()} + {t('DepositShort')}: ${Number(c.deposit || 0).toLocaleString()})
                     </div>
                   </td>
                   <td className="py-6 px-4"><StatusBadge status={c.status} /></td>

@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react';
 import {
-  Plus, X, Upload, Image as ImageIcon, CheckCircle2, DollarSign, Clock, Home, User, Receipt, Activity, CalendarDays, Wallet as WalletIcon, CreditCard as CreditIcon, Building2 as BankIcon
+  Plus, X, Upload, Image as ImageIcon, CheckCircle2, DollarSign, Clock, Home, User, Receipt, Activity,
+  CalendarDays, Wallet as WalletIcon, CreditCard as CreditIcon, Building2 as BankIcon,
+  TrendingUp, ArrowUpRight, CreditCard, FileText
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 import Modal from '../../ui/Modal/Modal';
+import Pagination from '../../ui/Pagination/Pagination';
 
 const METHOD_OPTIONS = [
   { value: 'cash', label: 'Cash', icon: WalletIcon },
@@ -40,6 +43,7 @@ export default function Payments() {
   const { notify } = useNotification();
   const { hasPermission } = useUser();
   const [list, setList] = useState([]);
+  const [stats, setStats] = useState({ gross: 0, today: 0, todayCount: 0 });
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(BLANK_FORM);
@@ -51,20 +55,43 @@ export default function Payments() {
   const [invoices, setInvoices] = useState([]);
   const [viewSlip, setViewSlip] = useState(null);
 
-  const fetchData = async () => {
+  const [page, setPage] = useState(1);
+  const [searchParams] = useSearchParams();
+  const search = searchParams.get('search') || '';
+
+  const [pagination, setPagination] = useState({
+    total: 0,
+    totalPages: 1,
+    limit: 5
+  });
+
+  const fetchData = async (p = page) => {
     try {
       setLoading(true);
       const token = localStorage.getItem('token');
       const headers = { 'Authorization': `Bearer ${token}` };
 
       const [payRes, roomRes, userRes, invRes] = await Promise.all([
-        fetch(`${config.API_BASE_URL}/payments`, { headers }),
+        fetch(`${config.API_BASE_URL}/payments?page=${p}&limit=${pagination.limit}&search=${search}`, { headers }),
         fetch(`${config.API_BASE_URL}/rooms`, { headers }),
         fetch(`${config.API_BASE_URL}/users`, { headers }),
         fetch(`${config.API_BASE_URL}/invoices`, { headers }),
       ]);
 
-      if (payRes.ok) setList((await payRes.json()).list || []);
+      if (payRes.ok) {
+        const payData = await payRes.json();
+        setList(payData.list || []);
+        setStats({ 
+          gross: payData.gross_revenue || 0, 
+          today: payData.today_inflow || 0,
+          todayCount: payData.today_count || 0 
+        });
+        setPagination({
+          total: payData.total,
+          totalPages: payData.totalPages,
+          limit: payData.limit
+        });
+      }
       if (roomRes.ok) setRooms((await roomRes.json()).list || []);
       if (userRes.ok) setTenants((await userRes.json()).list || []);
       if (invRes.ok) {
@@ -75,7 +102,12 @@ export default function Payments() {
     finally { setLoading(false); }
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => {
+    if (page !== 1) setPage(1);
+    else fetchData(1);
+  }, [search]);
+
+  useEffect(() => { fetchData(page); }, [page]);
 
   const handleSlipChange = (e) => {
     const file = e.target.files[0];
@@ -112,36 +144,49 @@ export default function Payments() {
     finally { setSubmitting(false); }
   };
 
-  const total = list.reduce((s, p) => s + Number(p.amount), 0);
-  const today = list.filter(p => p.payment_date === new Date().toISOString().split('T')[0]).reduce((s, p) => s + Number(p.amount), 0);
+  const total = Number(stats.gross) || 0;
+  const today = Number(stats.today) || 0;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10">
+    <div className="space-y-6 w-full pb-10">
 
       {/* Stats Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-2xl shadow-xl relative overflow-hidden group">
-          <div className="absolute top-0 right-0 p-6 opacity-10 group-hover:scale-110 transition-transform">
-            <TrendingUp size={80} className="text-white" />
+
+        {/* Card 1 – Gross Revenue (already dark, enhance it) */}
+        <div className="group relative bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 rounded-2xl p-5 shadow-xl overflow-hidden transition-all duration-300 hover:scale-[1.02] h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(15,23,42,0.5)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/5 transition-transform duration-500 group-hover:scale-125" />
+          <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+            <TrendingUp size={60} className="text-white" />
           </div>
           <div className="relative z-10">
-            <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">{t('GrossRevenue') || 'Total Revenue'}</p>
-            <p className="text-3xl font-black text-white tracking-tight">${total.toLocaleString()}</p>
-            <p className="inline-flex items-center gap-1.5 mt-2 px-2 py-0.5 bg-emerald-500/20 text-emerald-400 rounded-full text-[10px] font-bold uppercase">
-              <ArrowUpRight size={11} /> Live
+            <p className="text-[10px] font-black text-white/60 uppercase tracking-widest mb-0.5">{t('GrossRevenue') || 'Total Revenue'}</p>
+            <p className="text-2xl font-black text-white tracking-tight">${total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+            <p className="inline-flex items-center gap-1.5 mt-1 px-2 py-0.5 bg-emerald-500/20 text-emerald-400 rounded-full text-[9px] font-bold uppercase">
+              <ArrowUpRight size={10} /> Live
             </p>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
-          <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">{t('Inflow') || "Today's Inflow"}</p>
-          <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">${today.toLocaleString()}</p>
-          <p className="text-slate-400 text-[11px] font-bold mt-1">
-            {list.filter(p => p.payment_date === new Date().toISOString().split('T')[0]).length} transactions
-          </p>
+        {/* Card 2 – Today's Inflow */}
+        <div className="group relative bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(16,185,129,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg animate-[bounce_3s_infinite] flex-shrink-0">
+             <TrendingUp size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('Inflow') || "Today's Inflow"}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">${today.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+            <p className="text-white/60 text-[10px] font-bold mt-0.5">
+              {stats.todayCount} transactions
+            </p>
+          </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm flex flex-col justify-center items-end">
+        {/* Card 3 – CTA */}
+        <div className="flex flex-col justify-center items-end">
           {hasPermission('Payment.Create') && (
             <button
               onClick={() => { setForm(BLANK_FORM); setSlipFile(null); setSlipPreview(null); setShowForm(true); }}
@@ -152,6 +197,7 @@ export default function Payments() {
           )}
         </div>
       </div>
+
 
       {/* Table */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
@@ -165,27 +211,27 @@ export default function Payments() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-[10px] font-bold uppercase text-slate-400 tracking-wider border-y border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30">
-                <th className="text-left px-6 py-3">TXN ID</th>
-                <th className="text-left px-4 py-3">{t('Tenant')}</th>
-                <th className="text-left px-4 py-3">Type</th>
-                <th className="text-right px-4 py-3">{t('Amount')}</th>
-                <th className="text-center px-4 py-3">{t('Method')}</th>
-                <th className="text-center px-4 py-3">{t('Date')}</th>
-                <th className="text-center px-4 py-3">{t('Status')}</th>
-                <th className="text-center px-4 py-3">Slip</th>
+              <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
+                <th className="px-6 py-5 rounded-tl-3xl">{t('TransactionID') || 'ID'}</th>
+                <th className="px-4 py-5 text-blue-50">{t('Tenant') || 'Tenant'}</th>
+                <th className="px-4 py-5 text-blue-50">{t('Type') || 'Type'}</th>
+                <th className="px-4 py-5 text-right text-blue-50">{t('Amount') || 'Amount'}</th>
+                <th className="px-4 py-5 text-center text-blue-50">{t('Method') || 'Method'}</th>
+                <th className="px-4 py-5 text-center text-blue-50">{t('Date') || 'Date'}</th>
+                <th className="px-4 py-5 text-center text-blue-50">{t('Status') || 'Status'}</th>
+                <th className="px-4 py-5 text-center rounded-tr-3xl text-blue-50">{t('Slip') || 'Slip'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">
+            <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">
               {loading ? (
-                <tr><td colSpan="8" className="py-16 text-center text-slate-400">{t('Loading')}</td></tr>
+                <tr><td colSpan="8" className="py-20 text-center text-slate-400 font-black italic tracking-tighter">{t('Loading')}</td></tr>
               ) : list.length === 0 ? (
-                <tr><td colSpan="8" className="py-16 text-center text-slate-400">{t('NoData')}</td></tr>
+                <tr><td colSpan="8" className="py-20 text-center text-slate-400 font-black italic tracking-tighter">{t('NoData')}</td></tr>
               ) : list.map(p => {
                 const MethodIcon = getMethodIcon(p.method);
                 const typeOpt = TYPE_OPTIONS.find(t => t.value === p.payment_type);
                 return (
-                  <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/20 transition-colors">
+                  <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/20 transition-colors group">
                     <td className="px-6 py-4">
                       <span className="font-mono text-[10px] font-bold text-slate-400 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded-lg">
                         #TX-{p.id.toString().padStart(6, '0')}
@@ -240,6 +286,12 @@ export default function Payments() {
             </tbody>
           </table>
         </div>
+
+        <Pagination 
+          currentPage={page}
+          totalPages={pagination.totalPages}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Create Payment Modal */}

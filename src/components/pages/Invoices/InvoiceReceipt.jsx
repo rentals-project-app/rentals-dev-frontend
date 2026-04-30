@@ -1,167 +1,259 @@
-import { CheckCircle2, Download, AlertCircle } from 'lucide-react';
+import { CheckCircle2, Download, Printer, AlertCircle, Building2, MapPin, Phone, Mail, Globe, Hash } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
 
-export default function InvoiceReceipt({ invoice, onClose, onPrint }) {
+export default function InvoiceReceipt({ invoice, onClose, onPrint, onDownload }) {
   const { t } = useLanguage();
 
   if (!invoice) return null;
 
-  const rentAmount = Number(invoice.rent_amount || 0);
+  const rentAmount = Number(invoice.room_rent_price || 0);
   const utilityAmount = Number(invoice.utility_amount || 0);
-  const totalAmount = Number(invoice.total_amount || 0);
+  const waterUsage = Math.max(0, (Number(invoice.water_current) || 0) - (Number(invoice.water_previous) || 0));
+  const electricityUsage = Math.max(0, (Number(invoice.electricity_current) || 0) - (Number(invoice.electricity_previous) || 0));
+  const waterCost = Number(invoice.water_total || 0);
+  const electricityCost = Number(invoice.electricity_total || 0);
+  const totalAmount = rentAmount + utilityAmount;
   
   const invoiceNumber = invoice.id.toString().padStart(5, '0');
-  const invoiceDate = new Date();
+  const invoiceDate = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
-    <div className="space-y-4">
-      {/* Invoice Preview */}
-      <div 
-        className="bg-white dark:bg-slate-950 overflow-auto max-h-[65vh] shadow-lg"
-        id="invoice-print"
-      >
-        {/* Header: Simple clean design */}
-        <div className="border-b-2 border-blue-600 px-8 py-6">
-          <div className="flex justify-between items-start mb-4">
+    <div className="space-y-6" id="invoice-container">
+      <style dangerouslySetInnerHTML={{ __html: `
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800&family=Kantumruy+Pro:ital,wght@0,100..700;1,100..700&family=Moul&display=swap');
+        
+        #invoice-container {
+          font-family: 'Plus Jakarta Sans', 'Kantumruy Pro', serif !important;
+          -webkit-font-smoothing: antialiased;
+        }
+
+        .font-khmer-title {
+          font-family: 'Moul', serif !important;
+        }
+
+        @media print {
+          @page { size: A4; margin: 0; }
+          html, body { 
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+          }
+          body { 
+            -webkit-print-color-adjust: exact !important; 
+            print-color-adjust: exact !important; 
+            background: white !important; 
+            display: flex !important;
+            justify-content: center !important;
+            align-items: flex-start !important;
+          }
+          .no-print { display: none !important; }
+          #invoice-container {
+            padding: 0 !important;
+            margin: 0 !important;
+            box-shadow: none !important;
+            border: none !important;
+            width: 210mm !important;
+            display: block !important;
+            background: white !important;
+          }
+          #invoice-paper {
+            width: 210mm !important;
+            min-height: 297mm !important;
+            margin: 0 !important;
+            padding: 30mm !important;
+            box-shadow: none !important;
+            border: none !important;
+            box-sizing: border-box !important;
+          }
+        }
+
+        .paid-stamp {
+          transform: rotate(-12deg);
+          border: 4px dashed #10b981;
+          color: #10b981;
+          font-size: 24px;
+          font-weight: 900;
+          padding: 8px 16px;
+          text-transform: uppercase;
+          opacity: 0.6;
+        }
+      `}} />
+
+      {/* Top Action Bar - Hidden on Print */}
+      <div className="flex justify-end gap-3 px-1 pb-2 no-print">
+        <button
+          onClick={onPrint}
+          className="flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-black uppercase tracking-widest text-[10px] rounded-xl shadow-lg shadow-slate-900/20 transition-all active:scale-95"
+        >
+          <Printer size={14} /> {t('Print')}
+        </button>
+        <button
+          onClick={onDownload}
+          className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black uppercase tracking-widest text-[10px] rounded-xl shadow-lg shadow-blue-600/20 transition-all active:scale-95"
+        >
+          <Download size={14} /> {t('Download')}
+        </button>
+      </div>
+
+      {/* Invoice Preview / Paper Wrapper (Centered A4 Look) */}
+      <div className="bg-slate-100/50 dark:bg-slate-900/50 overflow-auto max-h-[75vh] p-8 md:p-12">
+        <div 
+          className="mx-auto bg-white text-slate-950 shadow-2xl relative min-h-[297mm] p-[30mm] border border-slate-200" 
+          id="invoice-paper"
+          style={{ fontFamily: 'serif', width: '210mm' }}
+        >
+          
+          {/* PAID STAMP */}
+          {invoice.status === 'paid' && (
+            <div className="absolute top-24 right-20 pointer-events-none select-none z-50">
+              <div className="paid-stamp">PAID</div>
+            </div>
+          )}
+
+          {/* Official Header (Matching Contract Style) */}
+          <div className="text-center mb-4 border-b-4 border-slate-200 pb-2">
+            <h1 className="text-2xl font-black mb-2 tracking-wide font-khmer-title">វិក្កយបត្របង់ប្រាក់</h1>
+            <h2 className="text-xl font-bold uppercase tracking-widest text-slate-700">Official Payment Invoice</h2>
+            <div className="mt-4 inline-block px-4 py-1 border border-slate-300 rounded-sm">
+                <p className="text-[10px] font-bold tracking-widest uppercase text-slate-500">Invoice Ref: INV-{invoiceNumber}</p>
+            </div>
+          </div>
+
+          <div className="space-y-8 text-sm">
+            {/* Parties Section (Matching Contract Style) */}
+            <div className="space-y-3">
+              <h3 className="font-bold underline decoration-2 underline-offset-4 text-base uppercase">១. ភាគីពាក់ព័ន្ធ (Parties Involved)</h3>
+              
+              <div className="grid grid-cols-2 gap-6">
+                <div className="border p-4 rounded-sm border-slate-300 bg-slate-50">
+                  <h4 className="font-bold mb-2 uppercase text-[9px] tracking-widest text-slate-500">ភាគីក (Party A - Landlord)</h4>
+                  <p className="font-black text-sm leading-none mb-1">{invoice.owner_company || 'RENTALS-DEV MANAGEMENT'}</p>
+                  <p className="italic text-slate-600 text-[10px] mb-2 tracking-tighter">{invoice.owner_name || 'Premium Property Management Co.'}</p>
+                  <div className="text-[10px] space-y-0.5 text-slate-700">
+                    <p className="flex items-center gap-2"><MapPin size={10} strokeWidth={3} /> {invoice.owner_address || 'Phnom Penh, CBD'}</p>
+                    <p className="flex items-center gap-2"><Phone size={10} strokeWidth={3} /> {invoice.owner_phone || '023 999 888'}</p>
+                    <p className="flex items-center gap-2"><Mail size={10} strokeWidth={3} /> {invoice.owner_email || 'billing@rentals.dev'}</p>
+                  </div>
+                </div>
+
+                <div className="border p-4 rounded-sm border-slate-300">
+                  <h4 className="font-bold mb-2 uppercase text-[9px] tracking-widest text-slate-500">ភាគីខ (Party B - Tenant)</h4>
+                  <p className="font-black text-sm leading-none mb-1">{invoice.tenant_name}</p>
+                  <p className="italic text-slate-600 text-[10px] mb-2 tracking-tighter">Primary Resident / Lessee</p>
+                  <div className="text-[10px] space-y-0.5 text-slate-700">
+                    <p className="flex items-center gap-2"><strong>ID:</strong> {invoice.tenant_id}</p>
+                    <p className="flex items-center gap-2"><Phone size={10} strokeWidth={3} /> {invoice.tenant_phone}</p>
+                    <p className="flex items-center gap-2"><Mail size={10} strokeWidth={3} /> {invoice.tenant_email}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Property Details */}
             <div>
-              <h1 className="text-3xl font-black text-blue-600">INVOICE</h1>
-              <p className="text-xs text-slate-500 font-semibold mt-1">Rental Management</p>
+              <h3 className="font-bold underline decoration-2 underline-offset-4 text-base uppercase mb-3">២. គោលដៅ និងកាលបរិច្ឆេទ (Property & Period)</h3>
+              <div className="pl-4 grid grid-cols-3 gap-6 font-bold text-sm">
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase mb-0.5">អគារ (Building)</p>
+                  <p className="text-slate-900">{invoice.building_name}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase mb-0.5">បន្ទប់ (Room)</p>
+                  <p className="text-blue-700 uppercase tracking-tighter">RM {invoice.room_number}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase mb-0.5">កាលបរិច្ឆេទ (Period)</p>
+                  <p className="text-slate-900">{invoice.month} / {invoice.year}</p>
+                </div>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-2xl font-black text-slate-800 dark:text-white">INV-{invoiceNumber}</p>
-              <p className="text-xs text-slate-500 mt-1">{invoiceDate.toLocaleDateString()}</p>
-            </div>
-          </div>
-        </div>
 
-        {/* Company & Billing Info */}
-        <div className="grid grid-cols-2 gap-8 px-8 py-6 border-b border-slate-200 dark:border-slate-700">
-          {/* From */}
-          <div>
-            <p className="text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">From</p>
-            <p className="font-bold text-sm text-slate-800 dark:text-white">RENTALS</p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">Property Management</p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">Phnom Penh, Cambodia</p>
-          </div>
-
-          {/* To */}
-          <div>
-            <p className="text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">{t('BillTo')}</p>
-            <p className="font-bold text-sm text-slate-800 dark:text-white">{invoice.tenant_name}</p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">{t('Room')}: {invoice.room_number}</p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">{invoice.building_name}</p>
-          </div>
-        </div>
-
-        {/* Period & Details */}
-        <div className="grid grid-cols-3 gap-6 px-8 py-6 border-b border-slate-200 dark:border-slate-700">
-          <div>
-            <p className="text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">{t('Period')}</p>
-            <p className="text-sm font-bold text-slate-800 dark:text-white">{invoice.month}/{invoice.year}</p>
-          </div>
-          <div>
-            <p className="text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Invoice Date</p>
-            <p className="text-sm font-bold text-slate-800 dark:text-white">{invoiceDate.toLocaleDateString()}</p>
-          </div>
-          <div>
-            <p className="text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Status</p>
-            <p className={`text-sm font-black ${invoice.status === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>
-              {invoice.status.toUpperCase()}
-            </p>
-          </div>
-        </div>
-
-        {/* Items Table */}
-        <div className="px-8 py-6">
-          <table className="w-full mb-6">
-            <thead>
-              <tr className="border-b-2 border-slate-300 dark:border-slate-600">
-                <th className="text-left text-xs font-black text-slate-700 dark:text-slate-300 uppercase py-3">Item</th>
-                <th className="text-center text-xs font-black text-slate-700 dark:text-slate-300 uppercase py-3">Qty</th>
-                <th className="text-right text-xs font-black text-slate-700 dark:text-slate-300 uppercase py-3">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rentAmount > 0 && (
-                <tr className="border-b border-slate-200 dark:border-slate-700">
-                  <td className="py-4 text-sm text-slate-800 dark:text-white">{t('MonthlyRent')}</td>
-                  <td className="text-center text-sm text-slate-600 dark:text-slate-400">1</td>
-                  <td className="text-right text-sm font-bold text-slate-800 dark:text-white">${rentAmount.toFixed(2)}</td>
-                </tr>
-              )}
-              {utilityAmount > 0 && (
-                <tr className="border-b border-slate-200 dark:border-slate-700">
-                  <td className="py-4 text-sm text-slate-800 dark:text-white">{t('Utilities')}</td>
-                  <td className="text-center text-sm text-slate-600 dark:text-slate-400">1</td>
-                  <td className="text-right text-sm font-bold text-slate-800 dark:text-white">${utilityAmount.toFixed(2)}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-
-          {/* Totals */}
-          <div className="space-y-2 ml-auto w-64">
-            <div className="flex justify-between text-sm text-slate-600 dark:text-slate-400">
-              <span>{t('Subtotal')}:</span>
-              <span>${totalAmount.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between text-sm text-slate-600 dark:text-slate-400">
-              <span>{t('Tax')}:</span>
-              <span>$0.00</span>
-            </div>
-            <div className="flex justify-between items-center pt-2 border-t-2 border-slate-300 dark:border-slate-600">
-              <span className="text-sm font-black text-slate-800 dark:text-white">{t('FinalTotal')}:</span>
-              <span className="text-2xl font-black text-blue-600">${totalAmount.toFixed(2)}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Paid/Unpaid Status */}
-        {invoice.status === 'paid' && (
-          <div className="px-8 py-4 bg-emerald-50 dark:bg-emerald-900/20 border-t border-b border-emerald-200 dark:border-emerald-800 flex items-center gap-3">
-            <CheckCircle2 size={24} className="text-emerald-600" />
+            {/* Breakdown Table (Matching Formal Aesthetics) */}
             <div>
-              <p className="text-sm font-black text-emerald-700 dark:text-emerald-400">PAID</p>
-              {invoice.payment_method && (
-                <p className="text-xs text-emerald-600 dark:text-emerald-400">Via {invoice.payment_method.toUpperCase()}</p>
-              )}
+              <h3 className="font-bold underline decoration-2 underline-offset-4 text-base uppercase mb-4">៣. តារាងតម្លៃលម្អិត (Billing Breakdown)</h3>
+              <div className="border border-slate-200 overflow-hidden">
+                <table className="w-full text-left">
+                  <thead className="bg-slate-50 text-slate-700 font-bold uppercase tracking-widest text-[9px] border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4 border-r border-slate-200">{t('Description')}</th>
+                      <th className="py-3 px-4 text-center border-r border-slate-200">{t('UsageMetrics')}</th>
+                      <th className="py-3 px-4 text-right">{t('Amount')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {rentAmount > 0 && (
+                      <tr className="bg-slate-50 font-bold">
+                        <td className="py-4 px-4 border-r border-slate-200">
+                          <p>{t('MonthlyRentCapital')}</p>
+                          <p className="text-[10px] text-slate-500 font-normal mt-0.5 italic tracking-tight">
+                            {t('MonthlyRentDesc')}
+                          </p>
+                        </td>
+                        <td className="py-4 px-4 text-center border-r border-slate-200 text-xs">FIXED TERM</td>
+                        <td className="py-4 px-4 text-right text-blue-700 font-black tracking-tight">${rentAmount.toFixed(2)}</td>
+                      </tr>
+                    )}
+                    {electricityCost > 0 && (
+                      <tr className="font-medium">
+                        <td className="py-4 px-4 border-r border-slate-200">
+                          <p className="font-bold">{t('ElectricityService') || 'Electricity consumption'}</p>
+                          <p className="text-[9px] text-slate-500 mt-1 uppercase tracking-wider font-bold">
+                            {t('Prev')}: {invoice.electricity_previous} | {t('Curr')}: {invoice.electricity_current}
+                          </p>
+                        </td>
+                        <td className="py-4 px-4 text-center border-r border-slate-200 text-xs font-bold">{electricityUsage} kWh</td>
+                        <td className="py-4 px-4 text-right font-black tracking-tight">${electricityCost.toFixed(2)}</td>
+                      </tr>
+                    )}
+                    {waterCost > 0 && (
+                      <tr className="font-medium">
+                        <td className="py-4 px-4 border-r border-slate-200">
+                          <p className="font-bold">{t('WaterService') || 'Water supply usage'}</p>
+                          <p className="text-[9px] text-slate-500 mt-1 uppercase tracking-wider font-bold">
+                            {t('Prev')}: {invoice.water_previous} | {t('Curr')}: {invoice.water_current}
+                          </p>
+                        </td>
+                        <td className="py-4 px-4 text-center border-r border-slate-200 text-xs font-bold">{waterUsage} m³</td>
+                        <td className="py-4 px-4 text-right font-black tracking-tight">${waterCost.toFixed(2)}</td>
+                      </tr>
+                    )}
+                    <tr className="bg-slate-50 border-t border-slate-200 text-slate-900 font-black text-base">
+                      <td colSpan="2" className="py-4 px-4 text-right uppercase tracking-widest text-[10px]">{t('TotalPayable')}</td>
+                      <td className="py-4 px-4 text-right">${totalAmount.toFixed(2)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Terms Summary */}
+            <div className="pt-4 text-[11px] leading-relaxed italic text-slate-500 border-t border-slate-100 italic">
+               <p>* វិក្កយបត្រនេះត្រូវបង់ឲ្យបានមុនថ្ងៃទី ៥ នៃខែបន្ទាប់។ (Payment due within 5 days of issuance).</p>
+               <p>* សូមរក្សាលិខិតនេះទុកជាឯកសារយោងសម្រាប់ការបង់ប្រាក់។ (Please keep this document for your records).</p>
+            </div>
+
+            <div className="text-center pt-20 border-t border-slate-100 italic">
+              <p className="text-[10px] text-slate-400 uppercase tracking-[0.3em]">
+                  DOCUMENT GENERATED ON {new Date().toLocaleDateString()} • ELECTRONICALLY VERIFIED • NO SIGNATURE REQUIRED
+              </p>
             </div>
           </div>
-        )}
-
-        {invoice.status !== 'paid' && (
-          <div className="px-8 py-4 bg-amber-50 dark:bg-amber-900/20 border-t border-b border-amber-200 dark:border-amber-800 flex items-center gap-3">
-            <AlertCircle size={24} className="text-amber-600" />
-            <div>
-              <p className="text-sm font-black text-amber-700 dark:text-amber-400">UNPAID</p>
-              <p className="text-xs text-amber-600 dark:text-amber-400">Payment is required</p>
-            </div>
-          </div>
-        )}
-
-        {/* Footer */}
-        <div className="px-8 py-6 text-center text-xs text-slate-600 dark:text-slate-400 border-t border-slate-200 dark:border-slate-700 space-y-2">
-          <p className="font-bold text-slate-800 dark:text-white">Thank you for your business!</p>
-          <p>support@rentals.com | +855-23-999-999</p>
-          <p className="text-[10px] italic">{invoiceDate.toLocaleString()}</p>
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+      {/* Bottom Close Button */}
+      <div className="flex gap-4 no-print">
         <button
           onClick={onClose}
-          className="flex-1 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-lg transition-all"
+          className="flex-1 py-3.5 px-6 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/20 hover:text-rose-600 dark:hover:text-rose-400 text-slate-700 dark:text-slate-200 font-black uppercase tracking-widest text-[10px] rounded-2xl border border-slate-200 dark:border-slate-700 transition-all active:scale-95 flex items-center justify-center gap-2"
         >
-          {t('Cancel')}
-        </button>
-        <button
-          onClick={onPrint}
-          className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition-all flex items-center justify-center gap-2"
-        >
-          <Download size={18} /> {t('Print')}
+          {t('Close')}
         </button>
       </div>
     </div>
   );
 }
+
+
+

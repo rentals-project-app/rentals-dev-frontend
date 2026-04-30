@@ -22,13 +22,26 @@ export default function TenantInvoices() {
   const [refreshing, setRefreshing] = useState(false);
   const [viewSlip, setViewSlip] = useState(null);
   const [tab, setTab] = useState('unpaid');
+  const [tenancies, setTenancies] = useState([]);
+  const [selectedRoomId, setSelectedRoomId] = useState('all');
+
+  const fetchTenancies = async () => {
+    try {
+      const res = await fetch(`${config.API_BASE_URL}/tenancies`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await res.json();
+      if (res.ok) setTenancies(data.list || []);
+    } catch (err) { console.error(err); }
+  };
 
   const fetchInvoices = async (showLoading = true) => {
     try {
       if (showLoading) setLoading(true);
       else setRefreshing(true);
 
-      const res = await fetch(`${config.API_BASE_URL}/invoices`, {
+      const rid = selectedRoomId === 'all' ? '' : `&room_id=${selectedRoomId}`;
+      const res = await fetch(`${config.API_BASE_URL}/invoices?page=1&limit=50${rid}`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       const data = await res.json();
@@ -46,10 +59,19 @@ export default function TenantInvoices() {
     }
   };
 
-  useEffect(() => { fetchInvoices(); }, []);
+  useEffect(() => { 
+    fetchTenancies();
+  }, []);
 
-  const unpaidInvoices = invoices.filter(i => i.status === 'unpaid');
-  const paidInvoices = invoices.filter(i => i.status === 'paid');
+  useEffect(() => { 
+    fetchInvoices(); 
+  }, [selectedRoomId]);
+
+  const roomFiltered = invoices; 
+
+
+  const unpaidInvoices = roomFiltered.filter(i => i.status === 'unpaid');
+  const paidInvoices = roomFiltered.filter(i => i.status === 'paid');
   const totalUnpaid = unpaidInvoices.reduce((s, i) => s + Number(i.total_amount), 0);
   const totalPaid = paidInvoices.reduce((s, i) => s + Number(i.total_amount), 0);
 
@@ -103,7 +125,7 @@ export default function TenantInvoices() {
           <button
             onClick={() => fetchInvoices(false)}
             disabled={refreshing}
-            className={`p-2.5 rounded-xl bg-white dark:bg-slate-800 shadow-premium border border-slate-100 dark:border-slate-700/50 text-slate-500 hover:text-blue-500 active:scale-90 transition-all ${refreshing ? 'animate-spin' : ''}`}
+            className={`p-2.5 rounded-xl bg-white dark:bg-slate-900 shadow-premium border border-slate-100 dark:border-white/5 text-slate-500 hover:text-blue-500 active:scale-90 transition-all ${refreshing ? 'animate-spin' : ''}`}
           >
             <RefreshCw size={16} />
           </button>
@@ -122,7 +144,7 @@ export default function TenantInvoices() {
               <p className="text-[10px] text-rose-200 font-bold mt-0.5">{unpaidInvoices.length} {unpaidInvoices.length === 1 ? 'invoice' : 'invoices'}</p>
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium p-5 relative overflow-hidden">
+          <div className="bg-white dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-white/5 shadow-premium p-5 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-50 dark:bg-emerald-500/5 rounded-full -translate-y-1/2 translate-x-1/2" />
             <div className="relative z-10">
               <div className="flex items-center gap-1.5 mb-2">
@@ -135,32 +157,56 @@ export default function TenantInvoices() {
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-5 animate-fade-in-up stagger-2">
-          {[
-            { key: 'unpaid', label: 'Unpaid', count: unpaidInvoices.length, color: 'from-rose-500 to-red-500' },
-            { key: 'paid', label: 'Paid', count: paidInvoices.length, color: 'from-emerald-500 to-teal-500' },
-          ].map(({ key, label, count, color }) => (
-            <button
-              key={key}
-              onClick={() => setTab(key)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                tab === key
-                  ? `bg-gradient-to-r ${color} text-white shadow-lg`
-                  : 'bg-white dark:bg-slate-800 text-slate-500 border border-slate-100 dark:border-slate-700 hover:border-blue-200 dark:hover:border-blue-800'
-              }`}
-            >
-              {label}
-              <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                tab === key ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-900'
-              }`}>{count}</span>
-            </button>
-          ))}
+        {/* Filters Row */}
+        <div className="flex flex-col md:flex-row gap-3 mb-6 animate-fade-in-up stagger-2">
+          {/* Tabs */}
+          <div className="flex gap-2 flex-1">
+            {[
+              { key: 'unpaid', label: 'Unpaid', count: unpaidInvoices.length, color: 'from-rose-500 to-red-500 shadow-rose-500/20' },
+              { key: 'paid', label: 'Paid', count: paidInvoices.length, color: 'from-emerald-500 to-teal-500 shadow-emerald-500/20' },
+            ].map(({ key, label, count, color }) => (
+              <button
+                key={key}
+                onClick={() => setTab(key)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                  tab === key
+                    ? `bg-gradient-to-r ${color} text-white shadow-lg`
+                    : 'bg-white dark:bg-slate-900/40 text-slate-500 border border-slate-100 dark:border-white/5 hover:border-blue-200 dark:hover:border-blue-800'
+                }`}
+              >
+                {label}
+                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                  tab === key ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-900'
+                }`}>{count}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Room Selector */}
+          {tenancies.length > 1 && (
+            <div className="flex items-center gap-2 bg-white dark:bg-slate-900/80 p-1 rounded-xl border border-slate-100 dark:border-white/5 min-w-[200px]">
+              <div className="pl-3 text-slate-400">
+                <Building2 size={14} />
+              </div>
+              <select
+                value={selectedRoomId}
+                onChange={(e) => setSelectedRoomId(e.target.value)}
+                className="flex-1 bg-transparent border-none text-xs font-bold text-slate-600 dark:text-slate-300 focus:ring-0 cursor-pointer py-1.5 pr-8"
+              >
+                <option value="all">All My Rooms</option>
+                {tenancies.map(t => (
+                  <option key={t.room_id} value={t.room_id}>
+                    {t.building_name} - RM {t.room_number}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         {/* Invoice List */}
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium animate-fade-in-up">
+          <div className="flex flex-col items-center justify-center py-20 text-center bg-white dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-white/5 shadow-premium animate-fade-in-up">
             <div className="w-20 h-20 bg-slate-50 dark:bg-slate-900 rounded-2xl flex items-center justify-center text-slate-300 dark:text-slate-600 mb-4">
               <Inbox size={36} />
             </div>
@@ -178,7 +224,7 @@ export default function TenantInvoices() {
             {filtered.map((inv, index) => (
               <div
                 key={inv.id}
-                className={`group bg-white dark:bg-slate-800 rounded-2xl shadow-premium border border-slate-100 dark:border-slate-700/50 p-4 hover:shadow-premium-lg transition-all duration-300 animate-fade-in-up stagger-${Math.min(index + 2, 6)}`}
+                className={`group bg-white dark:bg-slate-950/40 rounded-2xl shadow-premium border border-slate-100 dark:border-white/5 p-4 hover:shadow-premium-lg transition-all duration-300 animate-fade-in-up stagger-${Math.min(index + 2, 6)}`}
               >
                 <div className="flex justify-between items-start mb-3">
                   <div className="flex items-center gap-3">

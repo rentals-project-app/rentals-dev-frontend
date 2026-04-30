@@ -127,9 +127,9 @@ export default function TenantSettings() {
   const userInitial = formData.name?.charAt(0).toUpperCase() || 'T';
 
   const sections = [
-    { id: 'profile', label: t('Profile') || 'Profile', icon: User },
-    { id: 'security', label: t('Security') || 'Security', icon: Shield },
-    { id: 'appearance', label: t('Appearance') || 'Appearance', icon: Palette },
+    { id: 'profile', label: t('Profile'), icon: User },
+    { id: 'security', label: t('Security'), icon: Shield },
+    { id: 'appearance', label: t('Appearance'), icon: Palette },
   ];
 
   const inputClass = "w-full py-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/50 text-sm text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-slate-300 dark:placeholder:text-slate-600";
@@ -141,14 +141,14 @@ export default function TenantSettings() {
         <div className="absolute top-0 right-0 w-40 h-40 bg-white/5 rounded-full -translate-y-1/3 translate-x-1/4 blur-2xl" />
         <div className="absolute bottom-0 left-0 w-32 h-32 bg-indigo-400/10 rounded-full translate-y-1/3 -translate-x-1/4 blur-2xl" />
         <div className="relative z-10 animate-fade-in-down">
-          <h1 className="text-2xl font-black text-white tracking-tight mb-1">{t('Settings') || 'Settings'}</h1>
+          <h1 className="text-2xl font-black text-white tracking-tight mb-1">{t('Settings')}</h1>
           <p className="text-blue-200/80 text-sm">{t('ManageAccount')}</p>
         </div>
       </div>
 
       {/* Avatar Card */}
       <div className="relative -mt-8 px-5 animate-fade-in-up stagger-1">
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-premium-xl border border-slate-100 dark:border-slate-700/50 p-4 flex items-center gap-4">
+        <div className="bg-white dark:bg-slate-900/60 backdrop-blur-xl rounded-2xl shadow-premium-xl border border-slate-100 dark:border-white/[0.08] p-4 flex items-center gap-4">
           <div className="relative">
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-2xl font-black overflow-hidden shadow-xl shadow-blue-500/20">
               {avatarPreview ? (
@@ -164,7 +164,7 @@ export default function TenantSettings() {
             <input type="file" ref={fileInputRef} onChange={handleAvatarChange} accept="image/*" className="hidden" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-base font-bold text-slate-800 dark:text-white truncate">{formData.name || 'Tenant'}</p>
+            <p className="text-base font-bold text-slate-800 dark:text-white truncate">{formData.name || t('Tenant')}</p>
             <p className="text-xs text-slate-400 dark:text-slate-500 font-medium truncate">{formData.email}</p>
             <span className="inline-block mt-1.5 px-2 py-0.5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg text-[10px] font-bold uppercase tracking-wider">{userRole}</span>
           </div>
@@ -180,7 +180,7 @@ export default function TenantSettings() {
               onClick={() => setActiveSection(s.id)}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
                 activeSection === s.id
-                  ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-premium'
+                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-premium'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
@@ -195,7 +195,7 @@ export default function TenantSettings() {
       <div className="px-5 mt-5 animate-fade-in-up stagger-3">
         {activeSection === 'profile' && (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium p-5 space-y-4">
+            <div className="bg-white dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-white/5 shadow-premium p-5 space-y-4">
               <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-widest flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center">
                   <User size={12} className="text-blue-500" />
@@ -203,9 +203,9 @@ export default function TenantSettings() {
                 {t('BasicInfo')}
               </h3>
               {[
-                { label: 'Full Name', key: 'name', type: 'text', icon: User },
-                { label: 'Email', key: 'email', type: 'email', icon: null },
-                { label: 'Phone', key: 'phone', type: 'tel', icon: Phone },
+                { label: t('FullName'), key: 'name', type: 'text', icon: User },
+                { label: t('Email') || 'Email', key: 'email', type: 'email', icon: null },
+                { label: t('Phone'), key: 'phone', type: 'tel', icon: Phone },
               ].map(field => (
                 <div key={field.key} className="space-y-1.5">
                   <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">{field.label}</label>
@@ -222,7 +222,7 @@ export default function TenantSettings() {
               ))}
             </div>
 
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium p-5 space-y-4">
+            <div className="bg-white dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-white/5 shadow-premium p-5 space-y-4">
               <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-widest flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-violet-50 dark:bg-violet-500/10 flex items-center justify-center">
                   <IdCard size={12} className="text-violet-500" />
@@ -230,7 +230,7 @@ export default function TenantSettings() {
                 {t('PersonalDetails')}
               </h3>
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Gender</label>
+                <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">{t('Gender')}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {['male', 'female', 'other'].map(g => (
                     <button
@@ -248,10 +248,10 @@ export default function TenantSettings() {
                 </div>
               </div>
               {[
-                { label: 'Date of Birth', key: 'date_of_birth', type: 'date', icon: Calendar },
-                { label: 'ID Card', key: 'id_card', type: 'text', icon: IdCard },
-                { label: 'Address', key: 'address', type: 'text', icon: MapPin },
-                { label: 'Emergency Contact', key: 'emergency_contact', type: 'text', icon: UsersIcon },
+                { label: t('DateOfBirth'), key: 'date_of_birth', type: 'date', icon: Calendar },
+                { label: t('IDCard'), key: 'id_card', type: 'text', icon: IdCard },
+                { label: t('Address'), key: 'address', type: 'text', icon: MapPin },
+                { label: t('EmergencyContact'), key: 'emergency_contact', type: 'text', icon: UsersIcon },
               ].map(field => (
                 <div key={field.key} className="space-y-1.5">
                   <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">{field.label}</label>
@@ -274,14 +274,14 @@ export default function TenantSettings() {
               className="w-full py-3.5 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 disabled:opacity-50 text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 active:scale-[0.98] flex items-center justify-center gap-2 text-sm transition-all"
             >
               {saving ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Check size={16} />}
-              {saving ? 'Saving...' : t('SaveProfile')}
+              {saving ? t('Saving') : t('SaveProfile')}
             </button>
           </div>
         )}
 
         {activeSection === 'security' && (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium p-5 space-y-4">
+            <div className="bg-white dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-white/5 shadow-premium p-5 space-y-4">
               <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-widest flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center">
                   <Lock size={12} className="text-rose-500" />
@@ -299,7 +299,7 @@ export default function TenantSettings() {
                 return (
                   <>
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Current Password</label>
+                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">{t('CurrentPassword')}</label>
                       <div className="relative">
                         <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input
@@ -312,7 +312,7 @@ export default function TenantSettings() {
                       </div>
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">New Password</label>
+                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">{t('NewPassword')}</label>
                       <div className="relative">
                         <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input
@@ -333,7 +333,7 @@ export default function TenantSettings() {
                       </div>
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Confirm Password</label>
+                      <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">{t('ConfirmPassword')}</label>
                       <div className="relative">
                         <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input
@@ -347,7 +347,7 @@ export default function TenantSettings() {
                       {formData.confirmPassword && (
                         <div className={`flex items-center gap-1.5 text-[11px] font-medium mt-1 ml-1 ${formData.newPassword === formData.confirmPassword ? 'text-emerald-500' : 'text-rose-500'}`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${formData.newPassword === formData.confirmPassword ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                          {formData.newPassword === formData.confirmPassword ? 'Passwords match' : 'Passwords do not match'}
+                          {formData.newPassword === formData.confirmPassword ? t('PasswordsMatch') : t('PasswordsMismatch')}
                         </div>
                       )}
                     </div>
@@ -360,7 +360,7 @@ export default function TenantSettings() {
                 className="w-full py-3.5 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 disabled:opacity-50 text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 active:scale-[0.98] flex items-center justify-center gap-2 text-sm transition-all"
               >
                 {saving ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Shield size={16} />}
-                {saving ? 'Updating...' : 'Update Password'}
+                {saving ? t('Saving') : t('UpdatePassword')}
               </button>
             </div>
           </div>
@@ -368,7 +368,7 @@ export default function TenantSettings() {
 
         {activeSection === 'appearance' && (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium p-5 space-y-4">
+            <div className="bg-white dark:bg-slate-900/40 rounded-2xl border border-slate-100 dark:border-white/5 shadow-premium p-5 space-y-4">
               <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-widest flex items-center gap-2">
                 <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center">
                   <Palette size={12} className="text-amber-500" />

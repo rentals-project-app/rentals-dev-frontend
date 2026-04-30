@@ -10,7 +10,7 @@ export default function Layout() {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible print:block print:w-full">
         <Header />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 print:overflow-visible print:p-0 print:block w-full">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 print:overflow-visible print:p-0 print:block w-full">
           <Outlet />
         </main>
       </div>

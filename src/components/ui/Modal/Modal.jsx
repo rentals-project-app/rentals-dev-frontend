@@ -22,12 +22,12 @@ export default function Modal({ isOpen, onClose, title, children, size = "max-w-
       />
 
       {/* Modal — centered on screen */}
-      <div className="absolute inset-0 flex items-start justify-center pt-10">
+      <div className="absolute inset-0 flex items-start justify-center pt-4 sm:pt-10 px-4 sm:px-0">
         <div className={`
           relative z-10 w-full ${size} bg-white dark:bg-slate-800 transition-colors
           rounded-2xl shadow-2xl
-          p-7
-          max-h-[85vh]
+          p-4 sm:p-7
+          max-h-[90vh] sm:max-h-[85vh]
           overflow-y-auto
           animate-slide-down
         `}>
@@ -36,7 +36,7 @@ export default function Modal({ isOpen, onClose, title, children, size = "max-w-
             <h2 className="text-lg font-bold text-slate-800 dark:text-white">{title}</h2>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors"
+              className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors"
             >
               <X size={18} />
             </button>

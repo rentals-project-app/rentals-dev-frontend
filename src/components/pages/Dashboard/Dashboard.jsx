@@ -53,28 +53,36 @@ const formatTimeAgo = (dateStr, lang = 'en') => {
 
 /* ── Premium Stat Card ──────────────────────────────────────────────────── */
 
-function PremiumStatCard({ title, value, icon: Icon, gradient, subValue, subPositive }) {
+function PremiumStatCard({ title, value, icon: Icon, gradient, glowColor, subValue, subPositive }) {
   return (
-    <div className="group relative bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 hover:shadow-lg hover:shadow-blue-500/5 dark:hover:shadow-blue-500/10 transition-all duration-300 overflow-hidden">
-      <div className={`absolute top-0 right-0 w-24 h-24 rounded-full blur-3xl opacity-20 group-hover:opacity-40 transition-opacity ${gradient}`} />
-      <div className="relative z-10">
-        <div className="flex items-center justify-between mb-4">
-          <div className={`w-12 h-12 rounded-2xl ${gradient} flex items-center justify-center text-white shadow-lg`}>
-            <Icon size={22} />
-          </div>
-          <div className="flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-700/50">
-            {subPositive !== undefined && (
-              subPositive
-                ? <ArrowUpRight size={13} className="text-emerald-500" />
-                : <ArrowDownRight size={13} className="text-rose-500" />
-            )}
-            <span className={subPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
-              {subValue}
-            </span>
-          </div>
+    <div className={`group relative ${gradient} rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4`}
+         style={{ boxShadow: `0 8px 32px -4px ${glowColor}` }}>
+
+      {/* Decorative background shapes */}
+      <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+      <div className="absolute top-1/2 right-6 w-8 h-8 rounded-full bg-white/10 blur-sm" />
+
+      <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+        <Icon size={24} strokeWidth={2} />
+      </div>
+
+      <div className="relative z-10 flex flex-col">
+        {/* Label */}
+        <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{title}</p>
+        {/* Value row with badge */}
+        <div className="flex items-center gap-2">
+          <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{value}</p>
+          {subValue && (
+            <div className="flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded-lg bg-white/20 backdrop-blur-sm border border-white/25">
+              {subPositive !== undefined && (
+                subPositive
+                  ? <ArrowUpRight size={10} className="text-white" />
+                  : <ArrowDownRight size={10} className="text-white/80" />
+              )}
+              <span className="text-white">{subValue}</span>
+            </div>
+          )}
         </div>
-        <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1">{title}</p>
-        <p className="text-3xl font-black text-slate-800 dark:text-white tracking-tight">{value}</p>
       </div>
     </div>
   );
@@ -134,7 +142,7 @@ function MiniBarChart({ data }) {
   if (!hasData) {
     return (
       <div className="flex items-center justify-center h-20 text-slate-400 text-xs font-bold">
-        No revenue data available
+        {t('NoRevenueData')}
       </div>
     );
   }
@@ -219,9 +227,9 @@ export default function Dashboard() {
         const [summary, details, paymentsRes, trackingRes, activityRes] = await Promise.all([
           statsService.getSummary(),
           statsService.getRevenueDetails(),
-          fetch(`${config.API_BASE_URL}/payments`, { headers }).then(r => r.json()),
-          fetch(`${config.API_BASE_URL}/trackings/recent`, { headers }).then(r => r.json()),
-          fetch(`${config.API_BASE_URL}/activity-logs`, { headers }).then(r => r.json())
+          fetch(`${config.API_BASE_URL}/payments`, { headers }).then(r => r.ok ? r.json() : { list: [] }),
+          fetch(`${config.API_BASE_URL}/trackings/recent`, { headers }).then(r => r.ok ? r.json() : { list: [] }),
+          fetch(`${config.API_BASE_URL}/activity-logs`, { headers }).then(r => r.ok ? r.json() : { list: [] })
         ]);
 
         // Calculate growth
@@ -243,7 +251,9 @@ export default function Dashboard() {
         ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
         
         setActivities(combined.slice(0, 6));
-      } catch (err) { console.error(err); }
+      } catch (err) { 
+        console.error('Dashboard fetchData error:', err); 
+      }
       finally { setLoading(false); }
     };
     fetchData();
@@ -280,7 +290,7 @@ export default function Dashboard() {
     : utc7Time.toLocaleTimeString('en-US', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
 
   return (
-    <div className="space-y-6 pb-10 max-w-[1400px] mx-auto">
+    <div className="space-y-6 pb-10 w-full">
 
       {/* ── Hero Greeting ─────────────────────────────────────────────── */}
       <div className="relative bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 rounded-3xl p-8 text-white overflow-hidden">
@@ -290,7 +300,7 @@ export default function Dashboard() {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <p className="text-blue-200 text-sm font-bold uppercase tracking-widest mb-2">{t(getGreetingKey())}</p>
-            <h1 className="text-3xl md:text-4xl font-black tracking-tight mb-2">
+            <h1 className="text-2xl md:text-4xl font-black tracking-tight mb-2">
               {currentUser?.name || t('Admin')}
             </h1>
             <p className="text-blue-200 text-sm">{dateStr}</p>
@@ -300,11 +310,11 @@ export default function Dashboard() {
               <span className="text-[8px] font-bold text-blue-300/70 uppercase tracking-wider ml-0.5">GMT+7</span>
             </div>
           </div>
-          <div className="flex gap-3">
-            <Link to="/bookings" className="flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white font-bold text-sm px-5 py-3 rounded-xl transition-all border border-white/20">
+          <div className="flex flex-wrap gap-2">
+            <Link to="/bookings" className="flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white font-bold text-sm px-4 sm:px-5 py-3 min-h-[44px] rounded-xl transition-all border border-white/20">
               <CalendarCheck size={16} /> {t('NewBooking')}
             </Link>
-            <Link to="/maintenance" className="flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white font-bold text-sm px-5 py-3 rounded-xl transition-all border border-white/10">
+            <Link to="/maintenance" className="flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white font-bold text-sm px-4 sm:px-5 py-3 min-h-[44px] rounded-xl transition-all border border-white/10">
               <Wrench size={16} /> {t('ReportIssue')}
             </Link>
           </div>
@@ -325,19 +335,31 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <PremiumStatCard
           title={t('TotalRevenue')} value={`$${Number(summary.revenue).toLocaleString()}`}
-          icon={DollarSign} gradient="bg-emerald-500" subValue={`${summary.growth}%`} subPositive={summary.growth >= 0}
+          icon={DollarSign}
+          gradient="bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600"
+          glowColor="rgba(59,130,246,0.35)"
+          subValue={`${summary.growth}%`} subPositive={summary.growth >= 0}
         />
         <PremiumStatCard
           title={t('OccupancyRate')} value={`${summary.occupancy.rate}%`}
-          icon={TrendingUp} gradient="bg-blue-500" subValue={`${summary.occupancy.occupied} ${t('Units')}`} subPositive={true}
+          icon={TrendingUp}
+          gradient="bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-700"
+          glowColor="rgba(139,92,246,0.35)"
+          subValue={`${summary.occupancy.occupied} ${t('Units')}`} subPositive={true}
         />
         <PremiumStatCard
           title={t('ActiveTenants')} value={summary.activeTenants}
-          icon={Users} gradient="bg-violet-500" subValue="+3.2%" subPositive={true}
+          icon={Users}
+          gradient="bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600"
+          glowColor="rgba(16,185,129,0.35)"
+          subValue="+3.2%" subPositive={true}
         />
         <PremiumStatCard
           title={t('PendingIssues')} value={summary.pendingIssues}
-          icon={AlertCircle} gradient="bg-amber-500" subValue={summary.pendingIssues > 0 ? t('NeedsAttention') : t('AllClear')}
+          icon={AlertCircle}
+          gradient="bg-gradient-to-br from-orange-400 via-rose-500 to-pink-600"
+          glowColor="rgba(244,63,94,0.35)"
+          subValue={summary.pendingIssues > 0 ? t('NeedsAttention') : t('AllClear')}
           subPositive={summary.pendingIssues === 0}
         />
       </div>
@@ -353,7 +375,7 @@ export default function Dashboard() {
                 <h2 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
                   <BarChart3 size={18} className="text-blue-500" /> {t('RevenueTrend')}
                 </h2>
-                <p className="text-[11px] text-slate-400 font-bold mt-0.5">Interactive performance analytics</p>
+                <p className="text-[11px] text-slate-400 font-bold mt-0.5">{t('InteractiveAnalytics')}</p>
               </div>
             </div>
             
@@ -462,75 +484,77 @@ export default function Dashboard() {
       </div>
 
       {/* ── Activity Feed ────────────────────────────────────────────── */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
-        <div className="flex items-center justify-between p-6 pb-2">
-          <div>
-            <h2 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
-              <Activity size={18} className="text-blue-500" /> {t('RecentActivity')}
-            </h2>
-            <p className="text-[11px] text-slate-400 font-bold mt-0.5">{t('LatestActivity')}</p>
+      {currentUser?.roles?.includes('Super Admin') && (
+        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+          <div className="flex items-center justify-between p-6 pb-2">
+            <div>
+              <h2 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
+                <Activity size={18} className="text-blue-500" /> {t('RecentActivity')}
+              </h2>
+              <p className="text-[11px] text-slate-400 font-bold mt-0.5">{t('LatestActivity')}</p>
+            </div>
+            <Link to="/activity-logs" className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+              {t('ViewAll')} <ChevronRight size={14} />
+            </Link>
           </div>
-          <Link to="/activity-logs" className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
-            {t('ViewAll')} <ChevronRight size={14} />
-          </Link>
-        </div>
 
-        {/* Timeline */}
-        <div className="px-6 pb-6">
-          {activities.length === 0 ? (
-            <div className="py-16 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center mx-auto mb-3">
-                <Clock size={20} className="text-slate-400" />
+          {/* Timeline */}
+          <div className="px-6 pb-6">
+            {activities.length === 0 ? (
+              <div className="py-16 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center mx-auto mb-3">
+                  <Clock size={20} className="text-slate-400" />
+                </div>
+                <p className="text-sm text-slate-400 font-bold">{t('NoRecentActivity')}</p>
               </div>
-              <p className="text-sm text-slate-400 font-bold">{t('NoRecentActivity')}</p>
-            </div>
-          ) : (
-            <div className="relative">
-              <div className="absolute left-[19px] top-2 bottom-2 w-px bg-gradient-to-b from-blue-200 via-slate-200 to-transparent dark:from-blue-900 dark:via-slate-700" />
-              <div className="space-y-1">
-                {activities.map((act, i) => {
-                  const isLog = act._type === 'log';
-                  const icon = isLog
-                    ? (act.action?.includes('logged in') ? LogIn
-                      : act.action?.includes('logged out') ? LogOut
-                      : act.action?.includes('registered') ? UserPlus
-                      : ShieldCheck)
-                    : Zap;
-                  const iconColor = isLog
-                    ? (act.action?.includes('logged out') ? 'text-rose-500 bg-rose-50 dark:bg-rose-900/20'
-                      : act.action?.includes('logged in') ? 'text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
-                      : act.action?.includes('registered') ? 'text-violet-500 bg-violet-50 dark:bg-violet-900/20'
-                      : 'text-amber-500 bg-amber-50 dark:bg-amber-900/20')
-                    : 'text-blue-500 bg-blue-50 dark:bg-blue-900/20';
-                  const Icon = icon;
-                  const timeAgo = formatTimeAgo(act.created_at, language);
+            ) : (
+              <div className="relative">
+                <div className="absolute left-[19px] top-2 bottom-2 w-px bg-gradient-to-b from-blue-200 via-slate-200 to-transparent dark:from-blue-900 dark:via-slate-700" />
+                <div className="space-y-1">
+                  {activities.map((act, i) => {
+                    const isLog = act._type === 'log';
+                    const icon = isLog
+                      ? (act.action?.includes('logged in') ? LogIn
+                        : act.action?.includes('logged out') ? LogOut
+                        : act.action?.includes('registered') ? UserPlus
+                        : ShieldCheck)
+                      : Zap;
+                    const iconColor = isLog
+                      ? (act.action?.includes('logged out') ? 'text-rose-500 bg-rose-50 dark:bg-rose-900/20'
+                        : act.action?.includes('logged in') ? 'text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
+                        : act.action?.includes('registered') ? 'text-violet-500 bg-violet-50 dark:bg-violet-900/20'
+                        : 'text-amber-500 bg-amber-50 dark:bg-amber-900/20')
+                      : 'text-blue-500 bg-blue-50 dark:bg-blue-900/20';
+                    const Icon = icon;
+                    const timeAgo = formatTimeAgo(act.created_at, language);
 
-                  return (
-                    <div key={i} className="flex items-start gap-4 py-2.5 group relative">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${iconColor} group-hover:scale-110 transition-transform`}>
-                        <Icon size={16} />
-                      </div>
-                      <div className="flex-1 min-w-0 pt-0.5">
-                        {isLog ? (
-                          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{act.action}</p>
-                        ) : (
-                          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                            <span className="font-bold text-slate-800 dark:text-white">{t('Room')} {act.room_number}</span>
-                            {' — '}{act.status}
+                    return (
+                      <div key={i} className="flex items-start gap-4 py-2.5 group relative">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${iconColor} group-hover:scale-110 transition-transform`}>
+                          <Icon size={16} />
+                        </div>
+                        <div className="flex-1 min-w-0 pt-0.5">
+                          {isLog ? (
+                            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{act.action}</p>
+                          ) : (
+                            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                              <span className="font-bold text-slate-800 dark:text-white">{t('Room')} {act.room_number}</span>
+                              {' — '}{act.status}
+                            </p>
+                          )}
+                          <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                            {act.user_name || act.guest_name || t('System')} &middot; {timeAgo}
                           </p>
-                        )}
-                        <p className="text-[10px] text-slate-400 font-bold mt-0.5">
-                          {act.user_name || act.guest_name || t('System')} &middot; {timeAgo}
-                        </p>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

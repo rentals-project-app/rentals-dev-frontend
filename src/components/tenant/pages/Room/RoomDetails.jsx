@@ -101,8 +101,13 @@ export default function RoomDetails() {
   const roomType = room.type?.toLowerCase() || 'medium';
   const amenities = roomTypeAmenities[roomType] || roomTypeAmenities.medium;
   const capacity = roomTypeCapacity[roomType] || 2;
-  const typeLabel = roomTypeLabels[roomType] || 'Room';
-  const statusLabel = isAvailable ? 'Available' : 'Unavailable';
+  const typeLabel = room.type === 'small' ? t('RoomTypeSingle') : 
+                room.type === 'medium' ? t('RoomTypeMedium') :
+                room.type === 'large' ? t('RoomTypeLarge') :
+                room.type === 'deluxe' ? t('RoomTypeDeluxe') :
+                room.type === 'studio' ? t('RoomTypeStudio') :
+                room.type || t('StandardRoom');
+  const statusLabel = isAvailable ? t('StatusAvailable') : t('Unavailable');
 
   const hasImages = room.images && room.images.length > 0;
 
@@ -188,11 +193,11 @@ export default function RoomDetails() {
         <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-premium-xl border border-slate-100 dark:border-slate-700/50 flex justify-between items-center relative overflow-hidden animate-fade-in-up stagger-1">
           <div className="absolute top-0 right-0 w-36 h-36 bg-blue-50 dark:bg-blue-500/5 rounded-bl-full -z-0" />
           <div className="relative z-10">
-            <p className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-1">Monthly Rent</p>
+            <p className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-1">{t('MonthlyRent')}</p>
             <p className="text-4xl font-black text-blue-600 dark:text-blue-400 tracking-tight">${Number(room.rent_price).toLocaleString()}</p>
             {room.deposit && (
               <p className="text-xs text-slate-400 dark:text-slate-500 font-medium mt-1">
-                Deposit: <span className="text-slate-600 dark:text-slate-300 font-bold">${Number(room.deposit).toLocaleString()}</span>
+                {t('Deposit')}: <span className="text-slate-600 dark:text-slate-300 font-bold">${Number(room.deposit).toLocaleString()}</span>
               </p>
             )}
           </div>
@@ -201,11 +206,11 @@ export default function RoomDetails() {
               onClick={() => navigate('/tenant/booking', { state: { room: { ...room, price: room.rent_price, deposit: room.deposit } } })}
               className="relative z-10 bg-gradient-to-r from-blue-600 to-blue-500 text-white px-8 py-4 rounded-xl font-bold uppercase tracking-wider text-xs shadow-xl shadow-blue-500/25 active:scale-95 transition-all hover:shadow-2xl hover:shadow-blue-500/30"
             >
-              Book Now
+              {t('BookNow')}
             </button>
           ) : (
             <div className="relative z-10 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-8 py-4 rounded-xl font-bold uppercase tracking-wider text-xs">
-              Unavailable
+              {t('Unavailable')}
             </div>
           )}
         </div>
@@ -213,8 +218,8 @@ export default function RoomDetails() {
         {/* Details Grid */}
         <div className="grid grid-cols-2 gap-3 animate-fade-in-up stagger-2">
           {[
-            { icon: Bed, label: 'Type', value: typeLabel, color: 'text-violet-500', bg: 'bg-violet-50 dark:bg-violet-500/10', hoverBorder: 'hover:border-violet-300/60' },
-            { icon: Tag, label: 'Floor', value: `Floor ${room.floor || '—'}`, color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-orange-500/10', hoverBorder: 'hover:border-orange-300/60' },
+            { icon: Bed, label: t('Type'), value: typeLabel, color: 'text-violet-500', bg: 'bg-violet-50 dark:bg-violet-500/10', hoverBorder: 'hover:border-violet-300/60' },
+            { icon: Tag, label: t('Floor'), value: `${t('Floor')} ${room.floor || '—'}`, color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-orange-500/10', hoverBorder: 'hover:border-orange-300/60' },
           ].map(({ icon: Icon, label, value, color, bg, hoverBorder }) => (
             <div key={label} className={`bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700/50 flex items-center gap-4 transition-all duration-300 ${hoverBorder} dark:hover:border-slate-600 shadow-premium`}>
               <div className={`w-12 h-12 ${bg} rounded-xl flex items-center justify-center ${color}`}>
@@ -231,8 +236,8 @@ export default function RoomDetails() {
               <Users size={20} />
             </div>
             <div>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Capacity</p>
-              <p className="font-bold text-slate-800 dark:text-slate-200">Up to {capacity} {capacity === 1 ? 'guest' : 'guests'}</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{t('Capacity')}</p>
+              <p className="font-bold text-slate-800 dark:text-slate-200">Up to {capacity} {capacity === 1 ? t('Guest') : t('Guests')}</p>
             </div>
           </div>
         </div>
@@ -246,7 +251,7 @@ export default function RoomDetails() {
                   <Building2 size={18} />
                 </div>
                 <div>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Building Location</p>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{t('BuildingLocation')}</p>
                   <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
                     {room.location || 'Property Area'}
                   </p>
@@ -284,17 +289,16 @@ export default function RoomDetails() {
               <Hash size={20} />
             </div>
             <div>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Room QR Code</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{t('RoomQRCode')}</p>
               <p className="font-mono font-bold text-slate-800 dark:text-slate-200 text-sm">{room.qr_code}</p>
             </div>
           </div>
         )}
 
-        {/* Amenities */}
         <div className="animate-fade-in-up stagger-3">
           <h3 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-widest mb-4 flex items-center gap-2">
             <CheckCircle2 size={14} className="text-emerald-500" />
-            Amenities Included
+            {t('AmenitiesIncluded')}
           </h3>
           <div className="grid grid-cols-2 gap-3">
             {amenities.map(({ icon: Icon, label, color, bg }) => (

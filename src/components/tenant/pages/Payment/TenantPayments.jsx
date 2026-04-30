@@ -16,6 +16,7 @@ const METHOD_MAP = {
   aba: { label: 'ABA', icon: CreditCard },
   acleda: { label: 'ACLEDA', icon: CreditCard },
   wing: { label: 'Wing', icon: CreditCard },
+  other: { label: 'Other', icon: DollarSign }
 };
 
 const TYPE_COLORS = {
@@ -32,6 +33,18 @@ export default function TenantPayments() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [viewSlip, setViewSlip] = useState(null);
+  const [tenancies, setTenancies] = useState([]);
+  const [selectedRoomId, setSelectedRoomId] = useState('all');
+
+  const fetchTenancies = async () => {
+    try {
+      const res = await fetch(`${config.API_BASE_URL}/tenancies`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await res.json();
+      if (res.ok) setTenancies(data.list || []);
+    } catch (err) { console.error(err); }
+  };
 
   const fetchPayments = async (showLoading = true) => {
     try {
@@ -56,10 +69,17 @@ export default function TenantPayments() {
     }
   };
 
-  useEffect(() => { fetchPayments(); }, []);
+  useEffect(() => { 
+    fetchTenancies();
+    fetchPayments(); 
+  }, []);
 
-  const totalPaid = payments.reduce((s, p) => s + Number(p.amount), 0);
-  const paidCount = payments.length;
+  const filtered = selectedRoomId === 'all'
+    ? payments
+    : payments.filter(p => p.room_id === Number(selectedRoomId));
+
+  const totalPaid = filtered.reduce((s, p) => s + Number(p.amount), 0);
+  const paidCount = filtered.length;
 
   if (loading) {
     return (
@@ -90,11 +110,34 @@ export default function TenantPayments() {
           <button
             onClick={() => fetchPayments(false)}
             disabled={refreshing}
-            className={`p-2.5 rounded-xl bg-white dark:bg-slate-800 shadow-premium border border-slate-100 dark:border-slate-700/50 text-slate-500 hover:text-blue-500 active:scale-90 transition-all ${refreshing ? 'animate-spin' : ''}`}
+            className={`p-2.5 rounded-xl bg-white dark:bg-slate-900 shadow-premium border border-slate-100 dark:border-white/5 text-slate-500 hover:text-blue-500 active:scale-90 transition-all ${refreshing ? 'animate-spin' : ''}`}
           >
             <RefreshCw size={16} />
           </button>
         </div>
+
+        {/* Filter Row */}
+        {tenancies.length > 1 && (
+          <div className="flex justify-end mb-6 animate-fade-in-up stagger-1">
+            <div className="flex items-center gap-2 bg-white dark:bg-slate-900/80 p-1.5 rounded-xl border border-slate-100 dark:border-white/5 min-w-[220px] shadow-sm">
+              <div className="pl-3 text-slate-400">
+                <Building2 size={16} />
+              </div>
+              <select
+                value={selectedRoomId}
+                onChange={(e) => setSelectedRoomId(e.target.value)}
+                className="flex-1 bg-transparent border-none text-xs font-bold text-slate-600 dark:text-slate-300 focus:ring-0 cursor-pointer py-1.5 pr-8"
+              >
+                <option value="all">All My Rooms</option>
+                {tenancies.map(t => (
+                  <option key={t.room_id} value={t.room_id}>
+                    {t.building_name} - RM {t.room_number}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
 
         {/* Stats Row */}
         <div className="grid grid-cols-2 gap-3 mb-6 animate-fade-in-up stagger-1">
@@ -108,7 +151,7 @@ export default function TenantPayments() {
               <p className="text-2xl font-black text-white tracking-tight">${totalPaid.toLocaleString()}</p>
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium p-5 relative overflow-hidden">
+          <div className="bg-white dark:bg-slate-900/60 backdrop-blur-xl rounded-2xl border border-slate-100 dark:border-white/5 shadow-premium p-5 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-50 dark:bg-emerald-500/5 rounded-full -translate-y-1/2 translate-x-1/2" />
             <div className="relative z-10">
               <div className="flex items-center gap-1.5 mb-2">
@@ -122,23 +165,17 @@ export default function TenantPayments() {
         </div>
 
         {/* Payment History */}
-        {payments.length === 0 ? (
+        {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-premium animate-fade-in-up">
             <div className="w-20 h-20 bg-slate-50 dark:bg-slate-900 rounded-2xl flex items-center justify-center text-slate-300 dark:text-slate-600 mb-4">
               <Inbox size={36} />
             </div>
             <h2 className="text-base font-bold text-slate-800 dark:text-white mb-1">No Payments Found</h2>
-            <p className="text-slate-400 dark:text-slate-500 max-w-xs mx-auto text-sm">You don't have any payment records yet.</p>
-            <button
-              onClick={() => navigate('/tenant/payment/new')}
-              className="mt-5 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-600/20 active:scale-95 transition-all"
-            >
-              {t('MakePayment') || 'Make a Payment'}
-            </button>
+            <p className="text-slate-400 dark:text-slate-500 max-w-xs mx-auto text-sm">You don't have any payment records for this unit yet.</p>
           </div>
         ) : (
           <div className="space-y-3">
-            {payments.map((payment, index) => {
+            {filtered.map((payment, index) => {
               const methodInfo = METHOD_MAP[payment.method] || { label: payment.method, icon: CreditCard };
               const MethodIcon = methodInfo.icon;
               const typeColor = TYPE_COLORS[payment.payment_type] || TYPE_COLORS.other;
@@ -146,7 +183,7 @@ export default function TenantPayments() {
               return (
                 <div
                   key={payment.id}
-                  className={`group bg-white dark:bg-slate-800 rounded-2xl shadow-premium border border-slate-100 dark:border-slate-700/50 p-4 hover:shadow-premium-lg transition-all duration-300 animate-fade-in-up stagger-${Math.min(index + 1, 6)}`}
+                  className={`group bg-white dark:bg-slate-900/40 rounded-2xl shadow-premium border border-slate-100 dark:border-white/5 p-4 hover:shadow-premium-lg transition-all duration-300 animate-fade-in-up stagger-${Math.min(index + 1, 6)}`}
                 >
                   <div className="flex justify-between items-start mb-3">
                     <div className="flex items-center gap-3">

@@ -7,6 +7,7 @@ import { formatDateDDMMYY } from '../../../utils/dateUtils';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 import Modal from '../../ui/Modal/Modal';
+import Pagination from '../../ui/Pagination/Pagination';
 
 export default function Bookings() {
   const { t, language } = useLanguage();
@@ -30,15 +31,32 @@ export default function Bookings() {
     total_price: 0
   });
 
-  const fetchData = async () => {
+  const [isTimelineOpen, setIsTimelineOpen] = useState(false);
+  const [timelineBooking, setTimelineBooking] = useState(null);
+  const [timelineHistory, setTimelineHistory] = useState([]);
+  const [loadingTimeline, setLoadingTimeline] = useState(false);
+
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    totalPages: 1,
+    limit: 5
+  });
+
+  const fetchData = async (p = page) => {
     try {
       setLoading(true);
-      const res = await fetch(`${config.API_BASE_URL}/bookings`, {
+      const res = await fetch(`${config.API_BASE_URL}/bookings?page=${p}&limit=${pagination.limit}`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       if (res.ok) {
         const result = await res.json();
         setData(result.list || []);
+        setPagination({
+          total: result.total,
+          totalPages: result.totalPages,
+          limit: result.limit
+        });
       }
     } catch (err) { console.error(err); }
     finally { setLoading(false); }
@@ -57,9 +75,9 @@ export default function Bookings() {
   };
 
   useEffect(() => {
-    fetchData();
+    fetchData(page);
     fetchRooms();
-  }, []);
+  }, [page]);
 
   // Auto-open booking form when navigated from RoomDetail with room_id
   useEffect(() => {
@@ -129,6 +147,23 @@ export default function Bookings() {
     } catch (err) { console.error(err); notify(t('DeleteFailed') || 'Failed to delete booking', 'error'); }
   };
 
+  const openTimeline = async (booking) => {
+    setTimelineBooking(booking);
+    setIsTimelineOpen(true);
+    setTimelineHistory([]);
+    setLoadingTimeline(true);
+    try {
+      const res = await fetch(`${config.API_BASE_URL}/trackings/booking/${booking.id}`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (res.ok) {
+        const result = await res.json();
+        setTimelineHistory(result.list || []);
+      }
+    } catch (err) { console.error(err); }
+    finally { setLoadingTimeline(false); }
+  };
+
   const getStatusBadge = (status) => {
     const s = status.toLowerCase();
     switch(s) {
@@ -140,7 +175,73 @@ export default function Bookings() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6 w-full pb-10">
+      {/* ── Stat Cards ────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Total Bookings */}
+        <div className="group relative bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 rounded-3xl p-6 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default"
+             style={{ boxShadow: '0 8px 32px -4px rgba(59,130,246,0.35)' }}>
+          <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="absolute -bottom-8 -left-4 w-36 h-36 rounded-full bg-white/5" />
+          <div className="relative z-10 flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+              <CalendarCheck size={28} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-1">{t('TotalBookings') || 'Total Bookings'}</p>
+              <p className="text-3xl font-black text-white tracking-tight drop-shadow-sm">{pagination.total}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Pending */}
+        <div className="group relative bg-gradient-to-br from-amber-400 via-orange-500 to-amber-600 rounded-3xl p-6 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default"
+             style={{ boxShadow: '0 8px 32px -4px rgba(245,158,11,0.35)' }}>
+          <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="absolute -bottom-8 -left-4 w-36 h-36 rounded-full bg-white/5" />
+          <div className="relative z-10 flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+              <Clock size={28} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-1">{t('StatusPending') || 'Pending'}</p>
+              <p className="text-3xl font-black text-white tracking-tight drop-shadow-sm">{data.filter(b => b.status === 'pending').length}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Confirmed */}
+        <div className="group relative bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 rounded-3xl p-6 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default"
+             style={{ boxShadow: '0 8px 32px -4px rgba(16,185,129,0.35)' }}>
+          <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="absolute -bottom-8 -left-4 w-36 h-36 rounded-full bg-white/5" />
+          <div className="relative z-10 flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+              <Check size={28} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-1">{t('StatusConfirmed') || 'Confirmed'}</p>
+              <p className="text-3xl font-black text-white tracking-tight drop-shadow-sm">{data.filter(b => b.status === 'confirmed' || b.status === 'checked_in').length}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Cancelled */}
+        <div className="group relative bg-gradient-to-br from-rose-500 via-pink-600 to-purple-700 rounded-3xl p-6 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default"
+             style={{ boxShadow: '0 8px 32px -4px rgba(244,63,94,0.35)' }}>
+          <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="absolute -bottom-8 -left-4 w-36 h-36 rounded-full bg-white/5" />
+          <div className="relative z-10 flex items-center gap-5">
+            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+              <X size={28} strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-1">{t('StatusCancelled') || 'Cancelled'}</p>
+              <p className="text-3xl font-black text-white tracking-tight drop-shadow-sm">{data.filter(b => b.status === 'cancelled').length}</p>
+            </div>
+          </div>
+        </div>
+      </div>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 px-2">
         <div>
           <h1 className="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-2 tracking-tight uppercase">
@@ -178,7 +279,7 @@ export default function Bookings() {
             {/* Guest Information */}
             <div className="space-y-6">
               <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
-                <User size={12} className="text-blue-500" /> Guest Details
+                <User size={12} className="text-blue-500" /> {t('GuestDetails')}
               </label>
               
               <div className="space-y-4">
@@ -189,7 +290,7 @@ export default function Bookings() {
                   <input 
                     type="text" 
                     required
-                    placeholder={t('FullName') || "Guest Full Name"}
+                    placeholder={t('FullName')}
                     className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold placeholder:font-medium"
                     value={formData.guest_name}
                     onChange={(e) => setFormData({...formData, guest_name: e.target.value})}
@@ -202,7 +303,7 @@ export default function Bookings() {
                   </div>
                   <input 
                     type="email" 
-                    placeholder={t('Email') || "Email Address"}
+                    placeholder={t('Email')}
                     className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold placeholder:font-medium"
                     value={formData.guest_email}
                     onChange={(e) => setFormData({...formData, guest_email: e.target.value})}
@@ -215,7 +316,7 @@ export default function Bookings() {
                   </div>
                   <input 
                     type="tel" 
-                    placeholder={t('Phone') || "Phone Number"}
+                    placeholder={t('Phone')}
                     className="w-full bg-slate-50/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-slate-800 dark:text-slate-200 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-bold placeholder:font-medium"
                     value={formData.guest_phone}
                     onChange={(e) => setFormData({...formData, guest_phone: e.target.value})}
@@ -227,7 +328,7 @@ export default function Bookings() {
             {/* Reservation Details */}
             <div className="space-y-6">
               <label className="text-[11px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-2">
-                <DoorOpen size={12} className="text-blue-500" /> Stay Information
+                <DoorOpen size={12} className="text-blue-500" /> {t('StayInformation')}
               </label>
 
               <div className="space-y-4">
@@ -319,17 +420,17 @@ export default function Bookings() {
       <div className="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-3xl shadow-sm overflow-hidden transition-colors">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700 text-slate-400 dark:text-slate-500 uppercase tracking-widest text-[10px] font-black">
-              <tr>
-                <th className="px-6 py-5">ID / {t('Rooms')}</th>
-                <th className="px-6 py-5">{t('FullName')}</th>
-                <th className="px-6 py-5">{t('CheckInDate')}</th>
-                <th className="px-6 py-5">{t('Guests')}</th>
-                <th className="px-6 py-5">{t('Status')}</th>
-                <th className="px-6 py-5 text-right">{t('Actions')}</th>
+            <thead>
+              <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
+                <th className="px-6 py-5 rounded-tl-3xl">ID / {t('Rooms')}</th>
+                <th className="px-6 py-5 text-blue-50">{t('FullName')}</th>
+                <th className="px-6 py-5 text-blue-50">{t('CheckInDate')}</th>
+                <th className="px-6 py-5 text-blue-50">{t('Guests')}</th>
+                <th className="px-6 py-5 text-blue-50">{t('Status')}</th>
+                <th className="px-6 py-5 text-right rounded-tr-3xl text-blue-50">{t('Actions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50 dark:divide-slate-700/30">
+            <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">
               {data.map(booking => (
                 <tr key={booking.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/20 transition-all group">
                    <td className="px-6 py-6 transition-all">
@@ -353,7 +454,7 @@ export default function Bookings() {
                   <td className="px-6 py-6 text-right space-x-2">
                     <div className="flex justify-end items-center gap-2">
                       <button 
-                        onClick={() => navigate(`/track/${booking.id}`)} 
+                        onClick={() => openTimeline(booking)} 
                         className="p-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-100 rounded-md transition-all shadow-sm active:scale-90" 
                         title={t('ViewTimeline')}
                       >
@@ -390,6 +491,12 @@ export default function Bookings() {
             <div className="p-12 text-center text-slate-400 font-bold italic tracking-wide">{t('NoData')}</div>
           )}
         </div>
+        
+        <Pagination 
+          currentPage={page}
+          totalPages={pagination.totalPages}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Delete Confirmation Modal */}
@@ -412,6 +519,75 @@ export default function Bookings() {
               {t('Delete')}
             </button>
           </div>
+        </div>
+      </Modal>
+
+      {/* Timeline Modal */}
+      <Modal 
+        isOpen={isTimelineOpen} 
+        onClose={() => setIsTimelineOpen(false)} 
+        title={t('BookingTimeline') || 'Booking Status History'}
+        size="max-w-md"
+      >
+        <div className="p-1">
+          {timelineBooking && (
+            <div className="mb-8 p-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-700">
+               <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold">
+                    {timelineBooking.guest_name?.charAt(0)}
+                  </div>
+                  <div>
+                    <p className="font-black text-slate-800 dark:text-white leading-none">{timelineBooking.guest_name}</p>
+                    <p className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest mt-1">RM {timelineBooking.room_number}</p>
+                  </div>
+               </div>
+            </div>
+          )}
+
+          <div className="relative pl-6 space-y-6 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-100 dark:before:bg-slate-800">
+            {loadingTimeline ? (
+              <div className="py-10 text-center text-slate-400 font-bold italic">{t('Loading')}...</div>
+            ) : timelineHistory.length === 0 ? (
+              <div className="py-10 text-center text-slate-400 font-bold italic">{t('NoHistoryFound') || 'No tracking records found'}</div>
+            ) : timelineHistory.map((item, idx) => (
+              <div key={item.id} className="relative group">
+                <div className={`absolute -left-[19px] top-1.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-800 z-10 transition-transform group-hover:scale-125 ${
+                   item.status === 'pending' ? 'bg-amber-500' :
+                   item.status === 'confirmed' ? 'bg-emerald-500' :
+                   item.status === 'checked_in' ? 'bg-blue-600' :
+                   item.status === 'cancelled' ? 'bg-rose-500' : 'bg-slate-400'
+                }`} />
+                
+                <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm group-hover:shadow-md transition-all">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md ${
+                      item.status === 'pending' ? 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400' :
+                      item.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' :
+                      item.status === 'checked_in' ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' :
+                      'bg-slate-50 text-slate-600 dark:bg-slate-900/30 dark:text-slate-400'
+                    }`}>
+                      {item.status.replace('_', ' ')}
+                    </span>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">
+                      {new Date(item.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                  {item.notes && (
+                    <p className="text-sm font-bold text-slate-600 dark:text-slate-300 leading-relaxed italic">
+                      "{item.notes}"
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <button 
+            onClick={() => setIsTimelineOpen(false)}
+            className="w-full mt-8 py-4 bg-slate-900 text-white font-black uppercase tracking-widest rounded-2xl hover:bg-slate-800 transition-all active:scale-[0.98]"
+          >
+            {t('Close')}
+          </button>
         </div>
       </Modal>
 

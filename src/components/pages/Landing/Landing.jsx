@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../../../i18n/LanguageContext';
 import {
   Building2, Users, Bell, BarChart3, CreditCard, Wrench,
   Star, ArrowRight, Check, Menu, X, Play, Globe,
@@ -8,93 +9,93 @@ import {
 } from 'lucide-react';
 
 /* ─── Data ─── */
-const NAV_LINKS = [
-  { label: 'Features', href: '#features' },
-  { label: 'How It Works', href: '#how-it-works' },
-  { label: 'Pricing', href: '#pricing' },
-  { label: 'Testimonials', href: '#testimonials' },
+const getNavLinks = (t) => [
+  { label: t('Features'), href: '#features' },
+  { label: t('HowItWorks'), href: '#how-it-works' },
+  { label: t('Pricing'), href: '#pricing' },
+  { label: t('Testimonials'), href: '#testimonials' },
 ];
 
-const STATS = [
-  { value: '12,000+', label: 'Units Managed', icon: Home },
-  { value: '98%', label: 'Tenant Satisfaction', icon: Star },
-  { value: '3×', label: 'Faster Collections', icon: TrendingUp },
-  { value: '150+', label: 'Properties Live', icon: Building2 },
+const getStats = (t) => [
+  { value: '12,000+', label: t('UnitsManaged'), icon: Home },
+  { value: '98%', label: t('TenantSatisfaction'), icon: Star },
+  { value: '3×', label: t('FasterCollections'), icon: TrendingUp },
+  { value: '150+', label: t('PropertiesLive'), icon: Building2 },
 ];
 
-const FEATURES = [
+const getFeatures = (t) => [
   {
     icon: BarChart3,
     gradient: 'from-blue-500 to-indigo-600',
     glow: 'shadow-blue-500/20',
-    title: 'Smart Dashboard',
-    desc: 'Real-time analytics, vacancy rates, revenue forecasts, and occupancy trends — all in one beautiful command centre.',
+    title: t('SmartDashboard'),
+    desc: t('SmartDashboardDesc'),
   },
   {
     icon: CreditCard,
     gradient: 'from-emerald-500 to-teal-600',
     glow: 'shadow-emerald-500/20',
-    title: 'Instant Payments',
-    desc: 'Accept ABA, ACLEDA, Wing, bank transfers, and cash. Auto-reconcile invoices and send payment confirmations instantly.',
+    title: t('InstantPayments'),
+    desc: t('InstantPaymentsDesc'),
   },
   {
     icon: Bell,
     gradient: 'from-violet-500 to-purple-600',
     glow: 'shadow-violet-500/20',
-    title: 'Smart Notifications',
-    desc: 'Automated rent reminders, maintenance updates, and lease renewal alerts keep everyone in the loop without manual effort.',
+    title: t('SmartNotifications'),
+    desc: t('SmartNotificationsDesc'),
   },
   {
     icon: Wrench,
     gradient: 'from-amber-500 to-orange-600',
     glow: 'shadow-amber-500/20',
-    title: 'Maintenance Hub',
-    desc: 'Tenants submit requests in seconds. Track progress, assign staff, and close tickets — all from your phone.',
+    title: t('MaintenanceHub'),
+    desc: t('MaintenanceHubDesc'),
   },
   {
     icon: FileText,
     gradient: 'from-rose-500 to-pink-600',
     glow: 'shadow-rose-500/20',
-    title: 'Digital Contracts',
-    desc: 'Generate, send, and store lease contracts electronically. Full audit trail and printable PDFs on demand.',
+    title: t('DigitalContracts'),
+    desc: t('DigitalContractsDesc'),
   },
   {
     icon: Smartphone,
     gradient: 'from-cyan-500 to-sky-600',
     glow: 'shadow-cyan-500/20',
-    title: 'Tenant Portal',
-    desc: 'A mobile-first portal where tenants view invoices, track maintenance, upload payment slips, and manage their tenancy.',
+    title: t('TenantPortalLanding'),
+    desc: t('TenantPortalDesc'),
   },
 ];
 
-const STEPS = [
+const getSteps = (t) => [
   {
     step: '01',
-    title: 'Add Your Properties',
-    desc: 'Import buildings and rooms in minutes. Configure rent, utilities, and lease terms for each unit.',
+    title: t('Step1Title'),
+    desc: t('Step1Desc'),
     color: 'from-blue-600 to-blue-500',
   },
   {
     step: '02',
-    title: 'Onboard Tenants',
-    desc: 'Invite tenants to their personal portal. They receive a unique login and can view their lease, invoices, and more.',
+    title: t('Step2Title'),
+    desc: t('Step2Desc'),
     color: 'from-violet-600 to-violet-500',
   },
   {
     step: '03',
-    title: 'Automate Billing',
-    desc: 'Set monthly billing cycles. Invoices generate automatically and tenants are notified when payment is due.',
+    title: t('Step3Title'),
+    desc: t('Step3Desc'),
     color: 'from-emerald-600 to-emerald-500',
   },
   {
     step: '04',
-    title: 'Collect & Track',
-    desc: 'Payments come in via multiple channels. Every transaction is recorded, reconciled, and ready for reporting.',
+    title: t('Step4Title'),
+    desc: t('Step4Desc'),
     color: 'from-amber-600 to-amber-500',
   },
 ];
 
-const TESTIMONIALS = [
+const getTestimonials = (t) => [
   {
     name: 'Sophea Chan',
     role: 'Portfolio Manager · 3 Buildings',
@@ -121,9 +122,9 @@ const TESTIMONIALS = [
   },
 ];
 
-const PLANS = [
+const getPlans = (t) => [
   {
-    name: 'Starter',
+    name: t('Starter'),
     price: '$29',
     period: '/mo',
     desc: 'Perfect for individual landlords getting started.',
@@ -138,13 +139,13 @@ const PLANS = [
     ],
   },
   {
-    name: 'Professional',
+    name: t('Professional'),
     price: '$79',
     period: '/mo',
     desc: 'Built for growing property portfolios.',
     color: 'from-blue-600 to-indigo-700',
     highlight: true,
-    badge: 'Most Popular',
+    badge: t('MostPopular'),
     perks: [
       'Up to 100 units',
       'Everything in Starter',
@@ -156,7 +157,7 @@ const PLANS = [
     ],
   },
   {
-    name: 'Enterprise',
+    name: t('Enterprise'),
     price: 'Custom',
     period: '',
     desc: 'For large portfolios and property companies.',
@@ -226,6 +227,7 @@ function CountUp({ target, duration = 2000 }) {
 export default function Landing() {
   const [menuOpen, setMenuOpen] = useState(false);
   const scrolled = useScrollSpy();
+  const { t } = useLanguage();
 
   const scrollTo = (href) => {
     setMenuOpen(false);
@@ -249,7 +251,7 @@ export default function Landing() {
 
           {/* Desktop nav */}
           <div className="hidden md:flex items-center gap-1">
-            {NAV_LINKS.map(({ label, href }) => (
+            {getNavLinks(t).map(({ label, href }) => (
               <button key={href} onClick={() => scrollTo(href)}
                 className="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition-colors rounded-xl hover:bg-white/5">
                 {label}
@@ -260,14 +262,14 @@ export default function Landing() {
           {/* CTA */}
           <div className="hidden md:flex items-center gap-3">
             <Link to="/browse" className="text-sm font-semibold text-slate-400 hover:text-white transition-colors px-4 py-2">
-              Browse Rentals
+              {t('BrowseRentals')}
             </Link>
             <Link to="/login" className="text-sm font-semibold text-slate-400 hover:text-white transition-colors px-4 py-2">
-              Sign In
+              {t('SignIn')}
             </Link>
             <Link to="/register"
               className="flex items-center gap-1.5 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-600/30 transition-all active:scale-95">
-              Get Started <ArrowRight size={14} />
+              {t('GetStarted')} <ArrowRight size={14} />
             </Link>
           </div>
 
@@ -281,7 +283,7 @@ export default function Landing() {
         {/* Mobile menu */}
         {menuOpen && (
           <div className="md:hidden bg-[#020817]/95 backdrop-blur-xl border-b border-white/5 px-5 pb-6 space-y-1 animate-fade-in-down">
-            {NAV_LINKS.map(({ label, href }) => (
+            {getNavLinks(t).map(({ label, href }) => (
               <button key={href} onClick={() => scrollTo(href)}
                 className="block w-full text-left px-4 py-3 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition-colors">
                 {label}
@@ -290,15 +292,15 @@ export default function Landing() {
             <div className="pt-3 flex flex-col gap-2">
               <Link to="/browse" onClick={() => setMenuOpen(false)}
                 className="text-center px-4 py-3 text-sm font-semibold text-slate-300 border border-white/10 rounded-xl hover:bg-white/5 transition-colors">
-                Browse Rentals
+                {t('BrowseRentals')}
               </Link>
               <Link to="/login" onClick={() => setMenuOpen(false)}
                 className="text-center px-4 py-3 text-sm font-semibold text-slate-300 border border-white/10 rounded-xl hover:bg-white/5 transition-colors">
-                Sign In
+                {t('SignIn')}
               </Link>
               <Link to="/register" onClick={() => setMenuOpen(false)}
                 className="text-center px-4 py-3 bg-blue-600 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-600/30">
-                Get Started Free
+                {t('GetStartedFree')}
               </Link>
             </div>
           </div>
@@ -321,34 +323,34 @@ export default function Landing() {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-400 text-xs font-bold uppercase tracking-widest mb-8 animate-fade-in">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-            Next-gen Property Management
+            {t('NextGenTitle')}
           </div>
 
           {/* Headline */}
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tight leading-[0.9] mb-6 animate-fade-in-up">
-            Manage Rentals<br />
-            <span style={{
-              background: 'linear-gradient(135deg, #60a5fa, #a78bfa, #34d399)',
+          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tight leading-[0.9] mb-6 animate-fade-in-up"
+            style={{
+              background: 'linear-gradient(135deg, white 40%, #60a5fa, #a78bfa, #34d399)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text'
-            }}>Like a Pro.</span>
+            }}>
+            {t('ManageRentalsLikeAPro')}
           </h1>
 
           {/* Sub */}
           <p className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed mb-10 animate-fade-in-up stagger-1">
-            The all-in-one platform for modern landlords. Automate billing, streamline maintenance, and give tenants a world-class portal experience.
+            {t('HeroDesc')}
           </p>
 
           {/* CTA buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 animate-fade-in-up stagger-2">
             <Link to="/register"
               className="flex items-center gap-2 px-8 py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold text-base rounded-2xl shadow-2xl shadow-blue-600/30 transition-all active:scale-95 hover:shadow-blue-500/40 hover:-translate-y-0.5">
-              Start Free Trial <ArrowRight size={18} />
+              {t('StartFreeTrial')} <ArrowRight size={18} />
             </Link>
             <button onClick={() => scrollTo('#how-it-works')}
               className="flex items-center gap-2 px-8 py-4 border border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold text-base rounded-2xl transition-all">
-              <Play size={16} className="text-blue-400" /> See How It Works
+              <Play size={16} className="text-blue-400" /> {t('SeeHowItWorks')}
             </button>
           </div>
 
@@ -363,7 +365,7 @@ export default function Landing() {
             </div>
             <div className="text-left">
               <div className="flex text-amber-400 text-xs">{'★★★★★'}</div>
-              <p className="text-[11px] text-slate-400 font-medium">Trusted by <strong className="text-white">150+</strong> property managers</p>
+              <p className="text-[11px] text-slate-400 font-medium">{t('TrustedBy')}</p>
             </div>
           </div>
         </div>
@@ -429,7 +431,7 @@ export default function Landing() {
       {/* ── Stats ── */}
       <section className="py-16 px-5 relative">
         <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6">
-          {STATS.map(({ value, label, icon: Icon }) => (
+          {getStats(t).map(({ value, label, icon: Icon }) => (
             <div key={label} className="text-center group">
               <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-600/10 border border-blue-500/20 text-blue-400 mb-3 group-hover:scale-110 transition-transform">
                 <Icon size={22} />
@@ -452,21 +454,19 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto relative z-10">
           <div className="text-center mb-16">
             <span className="inline-block px-3 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-xs font-bold uppercase tracking-widest mb-4">
-              Everything You Need
+              {t('EverythingYouNeed')}
             </span>
-            <h2 className="text-4xl md:text-5xl font-black tracking-tight mb-4">
-              A complete rentals<br />
-              <span style={{ background: 'linear-gradient(135deg, #a78bfa, #60a5fa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-                operating system.
-              </span>
+            <h2 className="text-4xl md:text-5xl font-black tracking-tight mb-4"
+              style={{ background: 'linear-gradient(135deg, white, #a78bfa, #60a5fa)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+              {t('CompleteOS')}
             </h2>
             <p className="text-slate-400 text-lg max-w-xl mx-auto">
-              Every tool a modern property manager needs, beautifully integrated in one platform.
+              {t('FeaturesDesc')}
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {FEATURES.map(({ icon: Icon, gradient, glow, title, desc }) => (
+            {getFeatures(t).map(({ icon: Icon, gradient, glow, title, desc }) => (
               <div key={title}
                 className="group relative bg-slate-900/60 border border-white/5 rounded-2xl p-6 hover:border-white/15 transition-all duration-300 hover:-translate-y-1 cursor-default overflow-hidden">
                 {/* hover glow */}
@@ -502,7 +502,7 @@ export default function Landing() {
           </div>
 
           <div className="grid md:grid-cols-2 gap-5">
-            {STEPS.map(({ step, title, desc, color }, idx) => (
+            {getSteps(t).map(({ step, title, desc, color }, idx) => (
               <div key={step}
                 className="group relative bg-slate-900/60 border border-white/5 rounded-2xl p-7 hover:border-white/15 transition-all duration-300 hover:-translate-y-1 overflow-hidden">
                 <div className={`absolute top-0 right-0 text-[120px] font-black leading-none opacity-[0.04] select-none pointer-events-none translate-x-4 -translate-y-4`}
@@ -529,18 +529,16 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto relative z-10">
           <div className="text-center mb-16">
             <span className="inline-block px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold uppercase tracking-widest mb-4">
-              Real Stories
+              {t('RealStories')}
             </span>
-            <h2 className="text-4xl md:text-5xl font-black tracking-tight mb-4">
-              Loved by landlords<br />
-              <span style={{ background: 'linear-gradient(135deg, #fbbf24, #f59e0b)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-                everywhere.
-              </span>
+            <h2 className="text-4xl md:text-5xl font-black tracking-tight mb-4"
+              style={{ background: 'linear-gradient(135deg, #fbbf24, #f59e0b)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+              {t('LovedBy')}
             </h2>
           </div>
 
           <div className="grid md:grid-cols-3 gap-5">
-            {TESTIMONIALS.map(({ name, role, avatar, avatarBg, rating, text }) => (
+            {getTestimonials(t).map(({ name, role, avatar, avatarBg, rating, text }) => (
               <div key={name} className="bg-slate-900/60 border border-white/5 rounded-2xl p-6 hover:border-white/15 transition-all duration-300 hover:-translate-y-1 flex flex-col">
                 {/* Stars */}
                 <div className="flex gap-0.5 mb-4">
@@ -569,19 +567,17 @@ export default function Landing() {
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-16">
             <span className="inline-block px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold uppercase tracking-widest mb-4">
-              Transparent Pricing
+              {t('TransparentPricing')}
             </span>
-            <h2 className="text-4xl md:text-5xl font-black tracking-tight mb-4">
-              Plans for every<br />
-              <span style={{ background: 'linear-gradient(135deg, #60a5fa, #6366f1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-                portfolio size.
-              </span>
+            <h2 className="text-4xl md:text-5xl font-black tracking-tight mb-4"
+              style={{ background: 'linear-gradient(135deg, white, #60a5fa, #6366f1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+              {t('PlansForEverySize')}
             </h2>
-            <p className="text-slate-400 text-lg">Start free, upgrade when you're ready. No lock-in contracts.</p>
+            <p className="text-slate-400 text-lg">{t('PricingDesc')}</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6 items-center">
-            {PLANS.map(({ name, price, period, desc, color, highlight, badge, perks }) => (
+            {getPlans(t).map(({ name, price, period, desc, color, highlight, badge, perks }) => (
               <div key={name}
                 className={`relative rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
                   highlight
@@ -615,13 +611,13 @@ export default function Landing() {
                       </li>
                     ))}
                   </ul>
-                  <Link to={name === 'Enterprise' ? '#contact' : '/register'}
+                  <Link to={name === t('Enterprise') ? '#contact' : '/register'}
                     className={`block text-center py-3 rounded-xl text-sm font-bold transition-all active:scale-95 ${
                       highlight
                         ? `bg-gradient-to-r ${color} text-white shadow-xl hover:opacity-90`
                         : 'border border-white/10 bg-white/5 hover:bg-white/10 text-white'
                     }`}>
-                    {name === 'Enterprise' ? 'Contact Sales' : 'Get Started Free'}
+                    {name === t('Enterprise') ? t('ContactSales') : t('GetStartedFree')}
                   </Link>
                 </div>
               </div>
@@ -629,7 +625,7 @@ export default function Landing() {
           </div>
 
           <p className="text-center text-slate-500 text-sm mt-8">
-            All plans include a <strong className="text-slate-300">14-day free trial</strong>. No credit card required.
+            {t('FreeTrialNote')}
           </p>
         </div>
       </section>
@@ -645,22 +641,22 @@ export default function Landing() {
             </div>
             <div className="relative z-10 text-center py-16 px-8">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 text-white text-xs font-bold uppercase tracking-widest mb-6">
-                <Award size={12} /> Limited Early Access
+                <Award size={12} /> {t('LimitedEarlyAccess')}
               </div>
               <h2 className="text-4xl md:text-5xl font-black text-white mb-4 tracking-tight">
-                Ready to take control<br />of your properties?
+                {t('ReadyToTakeControl')}
               </h2>
               <p className="text-blue-100 text-lg mb-8 max-w-lg mx-auto">
-                Join 150+ property managers who've transformed their operations with RentFlow.
+                {t('JoinManagers')}
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Link to="/register"
                   className="flex items-center gap-2 px-8 py-4 bg-white text-blue-700 font-black text-base rounded-2xl shadow-2xl hover:shadow-3xl transition-all active:scale-95 hover:-translate-y-0.5">
-                  Start Free Trial <ArrowRight size={18} />
+                  {t('StartFreeTrial')} <ArrowRight size={18} />
                 </Link>
                 <Link to="/login"
                   className="flex items-center gap-2 px-8 py-4 border border-white/30 bg-white/10 hover:bg-white/20 text-white font-bold text-base rounded-2xl transition-all">
-                  Sign In
+                  {t('SignIn')}
                 </Link>
               </div>
             </div>
@@ -681,7 +677,7 @@ export default function Landing() {
                 <span className="font-black text-white">RentFlow</span>
               </div>
               <p className="text-sm text-slate-500 leading-relaxed mb-5">
-                The modern way to manage rental properties. Built for landlords who mean business.
+                {t('HeroDesc')}
               </p>
               <div className="flex gap-3">
                 {[Share2, MessageCircle, Camera, Link2].map((Icon, i) => (
@@ -694,9 +690,9 @@ export default function Landing() {
 
             {/* Links */}
             {[
-              { title: 'Product', links: ['Features', 'Pricing', 'Changelog', 'Roadmap'] },
-              { title: 'Company', links: ['About', 'Blog', 'Careers', 'Press'] },
-              { title: 'Support', links: ['Documentation', 'Help Center', 'Status', 'Contact'] },
+              { title: t('Product'), links: ['Features', 'Pricing', 'Changelog', 'Roadmap'] },
+              { title: t('Company'), links: ['About', 'Blog', 'Careers', 'Press'] },
+              { title: t('Support'), links: ['Documentation', 'Help Center', 'Status', 'Contact'] },
             ].map(({ title, links }) => (
               <div key={title}>
                 <p className="text-xs font-black text-slate-300 uppercase tracking-widest mb-4">{title}</p>

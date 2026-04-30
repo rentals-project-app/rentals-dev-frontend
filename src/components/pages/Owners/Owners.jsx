@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { UserPlus, Pencil, Trash2, Eye, Search, Building, User, Mail, Phone, MapPin, Landmark, Hash, QrCode, ShieldCheck, CreditCard, Activity } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { UserPlus, Pencil, Trash2, Eye, Search, Building, User, Users, Mail, Phone, MapPin, Landmark, Hash, QrCode, ShieldCheck, CreditCard, Activity } from 'lucide-react';
 import Modal from '../../ui/Modal/Modal';
+import Pagination from '../../ui/Pagination/Pagination';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
@@ -65,19 +67,35 @@ export default function Owners() {
   const { hasPermission } = useUser();
   const [owners, setOwners] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState(BLANK_OWNER);
   const [activeOwner, setActiveOwner] = useState(null);
   const [saving, setSaving] = useState(false);
   const { notify } = useNotification();
 
-  const fetchData = async () => {
+  const [page, setPage] = useState(1);
+  const [searchParams] = useSearchParams();
+  const search = searchParams.get('search') || '';
+
+  const [pagination, setPagination] = useState({
+    total: 0,
+    totalPages: 1,
+    limit: 5
+  });
+
+  const fetchData = async (p = page) => {
     try {
       setLoading(true);
-      const res = await fetch(API, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+      const res = await fetch(`${API}?page=${p}&limit=${pagination.limit}&search=${search}`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
       const data = await res.json();
-      setOwners(data.list || []);
+      if (res.ok) {
+        setOwners(data.list || []);
+        setPagination({
+          total: data.total,
+          totalPages: data.totalPages,
+          limit: data.limit
+        });
+      }
     } catch {
       notify(t('FailedToLoadUsers') || "Failed to load owners", "error");
     } finally {
@@ -85,7 +103,12 @@ export default function Owners() {
     }
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => {
+    if (page !== 1) setPage(1);
+    else fetchData(1);
+  }, [search]);
+
+  useEffect(() => { fetchData(page); }, [page]);
 
   const openAppModal = (type, user = null) => {
     setActiveOwner(user); 
@@ -138,6 +161,47 @@ export default function Owners() {
 
   return (
     <div className="space-y-5">
+      {/* ── Stat Cards ────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* Total Owners */}
+        <div className="group relative bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(59,130,246,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+            <Users size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('TotalOwners') || 'Total Owners'}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{pagination.total}</p>
+          </div>
+        </div>
+
+        {/* Active Owners */}
+        <div className="group relative bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(16,185,129,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+            <ShieldCheck size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('StatusActive')}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{owners.filter(o => o.status === 'active').length}</p>
+          </div>
+        </div>
+
+        {/* Inactive Owners */}
+        <div className="group relative bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+             style={{ boxShadow: '0 8px 32px -4px rgba(245,158,11,0.35)' }}>
+          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+          <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0 animate-[bounce_3s_infinite]">
+            <Activity size={24} strokeWidth={2} />
+          </div>
+          <div className="relative z-10">
+            <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{t('StatusInactive')}</p>
+            <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{owners.filter(o => o.status === 'inactive').length}</p>
+          </div>
+        </div>
+      </div>
       <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-5">
         <div className="flex justify-between items-center gap-3">
           <div>
@@ -158,50 +222,58 @@ export default function Owners() {
         {loading || !filtered.length ? (
           <div className="p-10 text-center text-slate-400 text-sm">{loading ? t('LoadingOwners') : t('NoOwnersFound')}</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-slate-800 text-left">
-                <tr>
-                  <th className="py-4 px-4 font-semibold text-xs tracking-wider uppercase">{t('OwnerContact')}</th>
-                  <th className="py-4 px-4 font-semibold text-xs tracking-wider uppercase">{t('PhoneEmail')}</th>
-                  <th className="py-4 px-4 font-semibold text-xs tracking-wider uppercase">{t('AddressCompany')}</th>
-                  <th className="py-4 px-4 font-semibold text-xs tracking-wider uppercase">{t('Status')}</th>
-                  <th className="py-4 px-4 font-semibold text-xs tracking-wider uppercase text-right">{t('ActionsCol')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(u => (
-                  <tr key={u.id} className="border-b border-slate-50 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/40">
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-3">
-                        <Avatar name={u.contact_name} />
-                        <div>
-                          <p className="font-semibold text-slate-800 dark:text-slate-100">{u.contact_name}</p>
-                          <span className="text-[10px] bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded uppercase font-bold mt-0.5 inline-block">OWNER</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <p className="text-slate-700 dark:text-slate-300 font-medium">{u.phone || '–'}</p>
-                      <p className="text-xs text-slate-400">{u.email}</p>
-                    </td>
-                    <td className="py-3 px-4 text-slate-500 dark:text-slate-400 max-w-[200px]">
-                      <p className="font-medium text-slate-700 dark:text-slate-300">{u.company_name || '–'}</p>
-                      <p className="text-xs truncate">{u.address}</p>
-                    </td>
-                    <td className="py-3 px-4"><StatusBadge status={u.status} /></td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex gap-1">
-                        <button onClick={() => openAppModal('view', u)} className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"><Eye size={15} /></button>
-                        {hasPermission('Users.Update') && <button onClick={() => openAppModal('edit', u)} className="p-1.5 rounded-lg text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30"><Pencil size={15} /></button>}
-                        {hasPermission('Users.Remove') && <button onClick={() => openAppModal('delete', u)} className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"><Trash2 size={15} /></button>}
-                      </div>
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
+                    <th className="py-5 px-6 rounded-tl-3xl">{t('OwnerContact')}</th>
+                    <th className="py-5 pr-4 text-blue-50">{t('PhoneEmail')}</th>
+                    <th className="py-5 pr-4 text-blue-50">{t('AddressCompany')}</th>
+                    <th className="py-5 pr-4 text-blue-50">{t('Status')}</th>
+                    <th className="py-5 px-6 text-right rounded-tr-3xl text-blue-50">{t('ActionsCol')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">
+                  {filtered.map(u => (
+                    <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors group">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <Avatar name={u.contact_name} />
+                          <div>
+                            <p className="font-semibold text-slate-800 dark:text-slate-100">{u.contact_name}</p>
+                            <span className="text-[10px] bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded uppercase font-bold mt-0.5 inline-block">OWNER</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <p className="text-slate-700 dark:text-slate-300 font-medium">{u.phone || '–'}</p>
+                        <p className="text-xs text-slate-400">{u.email}</p>
+                      </td>
+                      <td className="py-3 px-4 text-slate-500 dark:text-slate-400 max-w-[200px]">
+                        <p className="font-medium text-slate-700 dark:text-slate-300">{u.company_name || '–'}</p>
+                        <p className="text-xs truncate">{u.address}</p>
+                      </td>
+                      <td className="py-3 px-4"><StatusBadge status={u.status} /></td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex gap-1">
+                          <button onClick={() => openAppModal('view', u)} className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"><Eye size={15} /></button>
+                          {hasPermission('Users.Update') && <button onClick={() => openAppModal('edit', u)} className="p-1.5 rounded-lg text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30"><Pencil size={15} /></button>}
+                          {hasPermission('Users.Remove') && <button onClick={() => openAppModal('delete', u)} className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"><Trash2 size={15} /></button>}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <Pagination 
+              currentPage={page}
+              totalPages={pagination.totalPages}
+              onPageChange={setPage}
+            />
+          </>
         )}
       </div>
 

@@ -57,41 +57,9 @@ export default function PaymentFlow() {
     if (bookingFromState) {
       setBookingData(bookingFromState);
       setLoading(false);
-      return;
+    } else {
+      navigate('/tenant/invoices');
     }
-    const fetchRoom = async () => {
-      try {
-        setLoading(true);
-        const res = await fetch(`${config.API_BASE_URL}/rooms`, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const available = (data.list || []).filter(r => r.status?.toLowerCase() === 'available');
-          if (available.length > 0) {
-            const r = available[0];
-            const rent = Number(r.rent_price) || 0;
-            setBookingData({
-              room_id: r.id,
-              room_number: r.room_number,
-              check_in_date: new Date().toISOString().split('T')[0],
-              guests: 1,
-              total_price: rent * 2,
-              rent_amount: rent,
-              deposit_amount: rent
-            });
-          } else {
-            navigate('/tenant/scan');
-          }
-        }
-      } catch (err) {
-        console.error(err);
-        navigate('/tenant/scan');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchRoom();
   }, [bookingFromState, navigate]);
 
   if (loading) return (

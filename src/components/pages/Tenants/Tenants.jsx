@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { UserPlus, Calendar, CreditCard, Trash2, User, Phone, MapPin, DollarSign, Building2, Clock, Shield, DoorOpen, CalendarDays, Wallet } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import Modal from '../../ui/Modal/Modal';
+import Pagination from '../../ui/Pagination/Pagination';
 import config from '../../../config/config';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { formatDateDDMMYY } from '../../../utils/dateUtils';
@@ -34,13 +36,23 @@ export default function Tenants() {
   const [delItem, setDelItem] = useState(null);
   const [form, setForm] = useState(emptyForm);
 
-  const fetchData = async () => {
+  const [page, setPage] = useState(1);
+  const [searchParams] = useSearchParams();
+  const search = searchParams.get('search') || '';
+
+  const [pagination, setPagination] = useState({
+    total: 0,
+    totalPages: 1,
+    limit: 5
+  });
+
+  const fetchData = async (p = page) => {
     try {
       setLoading(true);
       const token = localStorage.getItem('token');
       const headers = { 'Authorization': `Bearer ${token}` };
       const [tenRes, userRes, roomRes] = await Promise.all([
-        fetch(`${config.API_BASE_URL}/tenancies`, { headers }),
+        fetch(`${config.API_BASE_URL}/tenancies?page=${p}&limit=${pagination.limit}&search=${search}`, { headers }),
         fetch(`${config.API_BASE_URL}/users`, { headers }),
         fetch(`${config.API_BASE_URL}/rooms`, { headers })
       ]);
@@ -49,7 +61,14 @@ export default function Tenants() {
       const userData = await userRes.json();
       const roomData = await roomRes.json();
       
-      if (tenRes.ok) setList(tenData.list || []);
+      if (tenRes.ok) {
+        setList(tenData.list || []);
+        setPagination({
+          total: tenData.total,
+          totalPages: tenData.totalPages,
+          limit: tenData.limit
+        });
+      }
       if (userRes.ok) setUsers(userData.list || []);
       if (roomRes.ok) setRooms((roomData.list || []).filter(r => r.status === 'available'));
     } catch (err) {
@@ -61,8 +80,13 @@ export default function Tenants() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    if (page !== 1) setPage(1);
+    else fetchData(1);
+  }, [search]);
+
+  useEffect(() => {
+    fetchData(page);
+  }, [page]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -130,7 +154,7 @@ export default function Tenants() {
   const endedCount = list.filter(t => t.status === 'ended').length;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-10 px-2">
+    <div className="space-y-6 w-full pb-10">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -151,19 +175,47 @@ export default function Tenants() {
 
       {/* Stats */}
       {list.length > 0 && (
-        <div className="grid grid-cols-3 gap-4 animate-fade-in-up stagger-1">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-100 dark:border-slate-700/50 shadow-premium text-center">
-            <p className="text-3xl font-black text-slate-800 dark:text-white">{list.length}</p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Total</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 animate-fade-in-up stagger-1">
+          
+          {/* Card 1 – Total */}
+          <div className="group relative bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+               style={{ boxShadow: '0 8px 32px -4px rgba(59,130,246,0.35)' }}>
+            <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+            <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg animate-[bounce_3s_infinite] flex-shrink-0">
+              <User size={24} strokeWidth={2} />
+            </div>
+            <div className="relative z-10">
+              <div className="text-[10px] font-black text-white/70 uppercase tracking-widest leading-none mb-0.5">{t('Total')}</div>
+              <div className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{list.length}</div>
+            </div>
           </div>
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-100 dark:border-slate-700/50 shadow-premium text-center">
-            <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400">{activeCount}</p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Active</p>
+
+          {/* Card 2 – Active */}
+          <div className="group relative bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+               style={{ boxShadow: '0 8px 32px -4px rgba(16,185,129,0.35)' }}>
+            <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+            <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg animate-[bounce_3s_infinite] flex-shrink-0">
+              <Shield size={24} strokeWidth={2} />
+            </div>
+            <div className="relative z-10">
+              <div className="text-[10px] font-black text-white/70 uppercase tracking-widest leading-none mb-0.5">{t('Active')}</div>
+              <div className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{activeCount}</div>
+            </div>
           </div>
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-100 dark:border-slate-700/50 shadow-premium text-center">
-            <p className="text-3xl font-black text-slate-400">{endedCount}</p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Ended</p>
+
+          {/* Card 3 – Ended */}
+          <div className="group relative bg-gradient-to-br from-slate-400 via-slate-500 to-slate-600 rounded-2xl p-5 overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl cursor-default h-full flex items-center gap-4"
+               style={{ boxShadow: '0 8px 32px -4px rgba(100,116,139,0.35)' }}>
+            <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125" />
+            <div className="relative z-10 w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg animate-[bounce_3s_infinite] flex-shrink-0">
+              <Clock size={24} strokeWidth={2} />
+            </div>
+            <div className="relative z-10">
+              <div className="text-[10px] font-black text-white/70 uppercase tracking-widest leading-none mb-0.5">{t('Ended')}</div>
+              <div className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{endedCount}</div>
+            </div>
           </div>
+
         </div>
       )}
 
@@ -184,86 +236,94 @@ export default function Tenants() {
           <p className="text-sm text-slate-400 font-semibold">{t('NoData')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {list.map((t_item, index) => {
-            const totalAmount = (Number(t_item.rent_price) || 0) + (Number(t_item.deposit) || 0);
-            return (
-              <div
-                key={t_item.id}
-                className={`group bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 overflow-hidden shadow-premium hover:shadow-premium-lg transition-all duration-300 animate-fade-in-up stagger-${Math.min(index + 1, 6)}`}
-              >
-                {/* Card Header */}
-                <div className="p-5 flex items-start gap-4">
-                  <Avatar name={t_item.tenant_name} size="lg" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-base font-black text-slate-800 dark:text-white truncate">{t_item.tenant_name}</h3>
-                      <StatusBadge status={t_item.status} />
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {list.map((t_item, index) => {
+              const totalAmount = (Number(t_item.rent_price) || 0) + (Number(t_item.deposit) || 0);
+              return (
+                <div
+                  key={t_item.id}
+                  className={`group bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 overflow-hidden shadow-premium hover:shadow-premium-lg hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 animate-fade-in-up stagger-${Math.min(index + 1, 6)}`}
+                >
+                  {/* Card Header */}
+                  <div className="p-5 flex items-start gap-4">
+                    <Avatar name={t_item.tenant_name} size="lg" />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-base font-black text-slate-800 dark:text-white truncate">{t_item.tenant_name}</h3>
+                        <StatusBadge status={t_item.status} />
+                      </div>
+                      <div className="flex items-center gap-3 mt-1.5">
+                        <span className="flex items-center gap-1 text-[11px] text-slate-400 font-medium">
+                          <Phone size={11} /> {t_item.tenant_phone || 'N/A'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3 mt-1.5">
-                      <span className="flex items-center gap-1 text-[11px] text-slate-400 font-medium">
-                        <Phone size={11} /> {t_item.tenant_phone || 'N/A'}
-                      </span>
+                  </div>
+
+                  {/* Room Info */}
+                  <div className="mx-5 p-3 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-700/50 flex items-center gap-3">
+                    <div className="w-10 h-10 bg-blue-50 dark:bg-blue-500/10 rounded-lg flex items-center justify-center text-blue-600 dark:text-blue-400 flex-shrink-0">
+                      <Building2 size={18} />
                     </div>
-                  </div>
-                </div>
-
-                {/* Room Info */}
-                <div className="mx-5 p-3 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-700/50 flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-50 dark:bg-blue-500/10 rounded-lg flex items-center justify-center text-blue-600 dark:text-blue-400 flex-shrink-0">
-                    <Building2 size={18} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-800 dark:text-white">RM {t_item.room_number}</p>
-                    <p className="text-[10px] text-slate-400 font-medium">{t_item.building_name}</p>
-                  </div>
-                </div>
-
-                {/* Lease Period */}
-                <div className="px-5 pt-4">
-                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    <Clock size={12} className="text-slate-400" />
-                    {formatDateDDMMYY(t_item.start_date, language)} — {formatDateDDMMYY(t_item.end_date, language)}
-                  </div>
-                </div>
-
-                {/* Amount */}
-                <div className="px-5 pt-3 pb-4">
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-700/50">
                     <div>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Total</p>
-                      <p className="text-xl font-black text-blue-600 dark:text-blue-400">${totalAmount.toLocaleString()}</p>
-                    </div>
-                    <div className="text-right text-[10px] text-slate-400">
-                      <p className="font-medium">${Number(t_item.rent_price || 0).toLocaleString()} <span className="text-slate-300">rent</span></p>
-                      <p className="font-medium">${Number(t_item.deposit || 0).toLocaleString()} <span className="text-slate-300">deposit</span></p>
+                      <p className="text-sm font-bold text-slate-800 dark:text-white">RM {t_item.room_number}</p>
+                      <p className="text-[10px] text-slate-400 font-medium">{t_item.building_name}</p>
                     </div>
                   </div>
-                </div>
 
-                {/* Actions */}
-                <div className="px-5 pb-4 space-y-2">
-                  {t_item.status === 'active' && new Date(t_item.end_date) <= new Date() && (
-                    <button 
-                      onClick={() => handleCheckout(t_item.id)}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-xl text-xs font-bold hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-all active:scale-95"
-                    >
-                      <Shield size={14} /> Check Out
-                    </button>
-                  )}
-                  {hasPermission('Tenants.Remove') && (
-                    <button 
-                      onClick={() => setDelItem(t_item)}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-bold hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-all active:scale-95"
-                    >
-                      <Trash2 size={14} /> {t('Delete')}
-                    </button>
-                  )}
+                  {/* Lease Period */}
+                  <div className="px-5 pt-4">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                      <Clock size={12} className="text-slate-400" />
+                      {formatDateDDMMYY(t_item.start_date, language)} — {formatDateDDMMYY(t_item.end_date, language)}
+                    </div>
+                  </div>
+
+                  {/* Amount */}
+                  <div className="px-5 pt-3 pb-4">
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-700/50">
+                      <div>
+                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">{t('Total')}</p>
+                        <p className="text-xl font-black text-blue-600 dark:text-blue-400">${totalAmount.toLocaleString()}</p>
+                      </div>
+                      <div className="text-right text-[10px] text-slate-400">
+                        <p className="font-medium">${Number(t_item.rent_price || 0).toLocaleString()} <span className="text-slate-300">{t('rent') || t('Rent').toLowerCase()}</span></p>
+                        <p className="font-medium">${Number(t_item.deposit || 0).toLocaleString()} <span className="text-slate-300">{t('deposit') || t('Deposit').toLowerCase()}</span></p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="px-5 pb-4 space-y-2">
+                    {t_item.status === 'active' && new Date(t_item.end_date) <= new Date() && (
+                      <button 
+                        onClick={() => handleCheckout(t_item.id)}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-xl text-xs font-bold hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-all active:scale-95"
+                      >
+                        <DoorOpen size={14} /> {t('Checkout')}
+                      </button>
+                    )}
+                    {hasPermission('Tenants.Remove') && (
+                      <button 
+                        onClick={() => setDelItem(t_item)}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-bold hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-all active:scale-95"
+                      >
+                        <Trash2 size={14} /> {t('Delete')}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+          
+          <Pagination 
+            currentPage={page}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       {/* Create Modal */}

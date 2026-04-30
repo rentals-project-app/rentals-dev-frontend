@@ -25,6 +25,7 @@ import Tenants from './components/pages/Tenants/Tenants';
 import Bookings from './components/pages/Bookings/Bookings';
 import Contracts from './components/pages/Contracts/Contracts';
 import Invoices from './components/pages/Invoices/Invoices';
+import Utilities from './components/pages/Utilities/Utilities';
 import Payments from './components/pages/Payments/Payments';
 import Maintenance from './components/pages/Maintenance/Maintenance';
 import UsersPage from './components/pages/Users/Users';
@@ -34,15 +35,14 @@ import PermissionsPage from './components/pages/Permissions/Permissions';
 import NotificationsPage from './components/pages/Notifications/Notifications';
 import Settings from './components/pages/Settings/Settings';
 import ActivityLogs from './components/pages/ActivityLogs/ActivityLogs';
+import Reports from './components/pages/Reports/Reports';
 
 // Tenant Layout & Pages
 import TenantLayout from './components/tenant/Layout/TenantLayout';
 import QRScan from './components/tenant/pages/Scan/QRScan';
 import Welcome from './components/tenant/pages/Welcome/Welcome';
-import BookingForm from './components/tenant/pages/Booking/BookingForm';
 import PaymentFlow from './components/tenant/pages/Payment/PaymentFlow';
 import TenantPayments from './components/tenant/pages/Payment/TenantPayments';
-import RoomDetails from './components/tenant/pages/Room/RoomDetails';
 import BookingTracking from './components/tenant/pages/Track/BookingTracking';
 import TrackDetail from './components/tenant/pages/Track/TrackDetail';
 import TenantSettings from './components/tenant/pages/Settings/TenantSettings';
@@ -165,6 +165,7 @@ function App() {
         <Route path="/maintenance" element={<RequirePermission permission="Maintenance.View"><Maintenance /></RequirePermission>} />
         <Route path="/contracts"   element={<RequirePermission permission="Contract.View"><Contracts /></RequirePermission>} />
         <Route path="/invoices"    element={<RequirePermission permission="Invoice.View"><Invoices /></RequirePermission>} />
+        <Route path="/utilities"   element={<RequirePermission permission="Invoice.View"><Utilities /></RequirePermission>} />
         <Route path="/payments"    element={<RequirePermission permission="Payment.View"><Payments /></RequirePermission>} />
         <Route path="/users"       element={<RequirePermission permission="Users.View"><UsersPage /></RequirePermission>} />
         <Route path="/owners"      element={<RequirePermission permission="Users.View"><OwnersPage /></RequirePermission>} />
@@ -176,6 +177,7 @@ function App() {
         <Route path="/scan"        element={<RequirePermission permission="Scan.View"><QRScan /></RequirePermission>} />
         <Route path="/track"       element={<RequirePermission permission="Track.View"><BookingTracking /></RequirePermission>} />
         <Route path="/track/:id"   element={<RequirePermission permission="Track.View"><TrackDetail /></RequirePermission>} />
+        <Route path="/reports"     element={<Reports />} />
 
         {/* Redirects for legacy routes */}
         <Route path="/user-profiles" element={<Navigate to="/settings" replace />} />
@@ -189,16 +191,12 @@ function App() {
       <Route path="/tenant" element={<TenantRoute><TenantLayout /></TenantRoute>}>
         <Route index element={<Welcome />} />
         <Route path="welcome" element={<Welcome />} />
-        <Route path="scan" element={<QRScan />} />
-        <Route path="booking" element={<BookingForm />} />
         <Route path="payment" element={<TenantPayments />} />
         <Route path="payment/new" element={<PaymentFlow />} />
         <Route path="invoices" element={<TenantInvoices />} />
-        <Route path="room/:id" element={<RoomDetails />} />
         <Route path="track" element={<BookingTracking />} />
         <Route path="track/:id" element={<TrackDetail />} />
         <Route path="maintenance" element={<TenantMaintenance />} />
-        <Route path="favorites" element={<TenantFavorites />} />
         <Route path="settings" element={<TenantSettings />} />
       </Route>
     </Routes>
