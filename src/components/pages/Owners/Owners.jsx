@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { UserPlus, Pencil, Trash2, Eye, Search, Building, User, Users, Mail, Phone, MapPin, Landmark, Hash, QrCode, ShieldCheck, CreditCard, Activity } from 'lucide-react';
 import Modal from '../../ui/Modal/Modal';
+import AlertModal from '../../ui/Modal/AlertModal';
 import Pagination from '../../ui/Pagination/Pagination';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
@@ -226,12 +227,12 @@ export default function Owners() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
-                    <th className="py-5 px-6 rounded-tl-3xl">{t('OwnerContact')}</th>
-                    <th className="py-5 pr-4 text-blue-50">{t('PhoneEmail')}</th>
-                    <th className="py-5 pr-4 text-blue-50">{t('AddressCompany')}</th>
-                    <th className="py-5 pr-4 text-blue-50">{t('Status')}</th>
-                    <th className="py-5 px-6 text-right rounded-tr-3xl text-blue-50">{t('ActionsCol')}</th>
+                  <tr className="text-left uppercase tracking-[0.2em] text-[10px] font-black border-b border-slate-100 dark:border-slate-700">
+                    <th className="py-5 px-6">{t('OwnerContact')}</th>
+                    <th className="py-5 pr-4 text-slate-400">{t('PhoneEmail')}</th>
+                    <th className="py-5 pr-4 text-slate-400">{t('AddressCompany')}</th>
+                    <th className="py-5 pr-4 text-slate-400">{t('Status')}</th>
+                    <th className="py-5 px-6 text-right text-slate-400">{t('ActionsCol')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">
@@ -510,33 +511,17 @@ export default function Owners() {
         </Modal>
       )}
 
-      {modal === 'delete' && (
-        <Modal isOpen={true} onClose={close} title={t('RemoveOwner')}>
-          <div className="text-center p-2">
-            <div className="w-20 h-20 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-6 text-rose-600 dark:text-rose-400 border-4 border-white dark:border-slate-800 shadow-xl">
-              <Trash2 size={40} />
-            </div>
-            <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">{t('RemoveOwner')}</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-[280px] mx-auto font-medium">
-              Are you sure you want to remove this property owner? This will permanently delete their profile and banking information.
-            </p>
-            <div className="flex gap-3">
-              <button 
-                onClick={close} 
-                className="flex-1 py-4 text-sm font-black rounded-2xl bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-all"
-              >
-                {t('Cancel')}
-              </button>
-              <button 
-                onClick={handleDelete} 
-                className="flex-[1.5] py-4 text-sm font-black rounded-2xl bg-rose-600 hover:bg-rose-700 text-white shadow-xl shadow-rose-600/20 active:scale-95 transition-all"
-              >
-                {t('RemoveOwner')}
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
+      <AlertModal 
+        isOpen={modal === 'delete'} 
+        onClose={close} 
+        onConfirm={handleDelete}
+        title={t('RemoveOwner')}
+        message="Are you sure you want to remove this property owner? This will permanently delete their profile and banking information."
+        type="danger"
+        confirmText={t('RemoveOwner')}
+        cancelText={t('Cancel')}
+        loading={saving}
+      />
     </div>
   );
 }

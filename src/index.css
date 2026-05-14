@@ -10,11 +10,30 @@ html[lang="kh"] * {
   font-family: 'Battambang', sans-serif;
 }
 
+/* English Font Refinement - Taming the bold weights for a cleaner look */
+html[lang="en"] .font-bold {
+  font-weight: 600; /* Tailwind font-semibold */
+}
+
+html[lang="en"] .font-black {
+  font-weight: 700; /* Tailwind font-bold */
+}
+
+html[lang="en"] .font-semibold {
+  font-weight: 500; /* Tailwind font-medium */
+}
+
+/* Neutralize forced uppercase globally for English for a cleaner, mixed-case look */
+html[lang="en"] .uppercase {
+  text-transform: none;
+}
+
 * {
   font-family: 'Outfit', sans-serif;
 }
 
 html {
+  font-size: 16.5px; /* Refined base size for a balance between legibility and information density */
   /* Prevent horizontal scroll on all screen sizes */
   overflow-x: hidden;
 }
@@ -24,7 +43,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.015em; /* Reverted to tighter spacing for the refined 16.5px size */
   line-height: 1.6;
   /* Prevent horizontal scroll */
   overflow-x: hidden;
@@ -240,6 +259,12 @@ html.dark ::-webkit-scrollbar-thumb {
   50% { top: 100%; }
 }
 
+@keyframes fs-corners {
+  0%, 100% { transform: scale(1);    opacity: 1;    }
+  40%       { transform: scale(1.18); opacity: 0.7;  }
+  60%       { transform: scale(1.18); opacity: 0.7;  }
+}
+
 @layer utilities {
   .animate-fade-in-up {
     animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -286,6 +311,10 @@ html.dark ::-webkit-scrollbar-thumb {
 
   .animate-progress {
     animation: toastProgress linear forwards;
+  }
+
+  .animate-fs-corners {
+    animation: fs-corners 2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   }
 
   .animate-gallery-fade {

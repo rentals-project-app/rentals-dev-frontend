@@ -258,13 +258,13 @@ function SidebarPanel({ onClose, isMobile }) {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-slate-800 dark:text-white truncate">{currentUser?.name || t('User')}</p>
-            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{userRole}</p>
+            <p className="text-[10px] text-slate-400 font-semibold tracking-wider">{userRole}</p>
           </div>
           <button onClick={logout} title={t('Logout')} className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/10 rounded-lg transition-colors">
             <LogOut size={18} />
           </button>
         </div>
-        <p className="text-[10px] text-slate-400 dark:text-slate-500 text-center font-bold tracking-widest uppercase">
+        <p className="text-[10px] text-slate-400 dark:text-slate-500 text-center font-bold tracking-widest">
           &copy; 2026 {t('AppName')} v1.0
         </p>
       </div>

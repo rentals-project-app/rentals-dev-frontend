@@ -1,64 +1,256 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, ArrowLeft, CheckCircle2, ShieldQuestion, ShieldCheck, Fingerprint, Sparkles } from 'lucide-react';
+import { Mail, ArrowLeft, CheckCircle2, ShieldQuestion } from 'lucide-react';
 import { useNotification } from '../../../context/NotificationContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
-import { useTheme } from '../../../context/ThemeContext';
 import config from '../../../config/config';
 
-/* ─── Styles injected once ─── */
 const injectStyles = () => {
-  if (document.getElementById('auth-styles-v2')) return;
+  if (document.getElementById('lux-aether-styles')) return;
   const el = document.createElement('style');
-  el.id = 'auth-styles-v2';
+  el.id = 'lux-aether-styles';
   el.textContent = `
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
-    @keyframes fadeInScale {
-      from { opacity: 0; transform: scale(0.98) translateY(10px); }
-      to   { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    
-    .auth-card-anim {
-      animation: fadeInScale 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    .clean-input {
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    :root {
+      --lux-primary: #d4af37;
+      --lux-primary-hover: #f1c40f;
+      --lux-bg: #030712;
+      --lux-card: rgba(15, 23, 42, 0.4);
+      --lux-border: rgba(255, 255, 255, 0.08);
+      --lux-text: #f8fafc;
+      --lux-text-muted: #94a3b8;
     }
 
-    .clean-input:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+    .aether-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--lux-bg);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+      color: var(--lux-text);
     }
 
-    .btn-hover-effect {
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    .aether-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background: radial-gradient(circle at 20% 30%, rgba(30, 58, 138, 0.4) 0%, transparent 40%),
+                  radial-gradient(circle at 80% 70%, rgba(88, 28, 135, 0.4) 0%, transparent 40%),
+                  radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 1) 0%, rgba(3, 7, 18, 1) 100%);
     }
 
-    .btn-hover-effect:hover {
-      transform: translateY(-1px);
-      filter: brightness(1.05);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      z-index: 1;
+      opacity: 0.5;
+      animation: drift 20s infinite alternate ease-in-out;
+    }
+
+    .orb-1 { width: 500px; height: 500px; background: rgba(59, 130, 246, 0.15); top: -100px; left: -100px; }
+    .orb-2 { width: 600px; height: 600px; background: rgba(147, 51, 234, 0.15); bottom: -150px; right: -150px; animation-delay: -5s; }
+
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(100px, 50px) scale(1.1); }
+    }
+
+    .aether-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--lux-card);
+      backdrop-filter: blur(60px) saturate(180%);
+      -webkit-backdrop-filter: blur(60px) saturate(180%);
+      border: 1px solid var(--lux-border);
+      border-radius: 2.5rem;
+      padding: 3.5rem 3rem;
+      position: relative;
+      z-index: 10;
+      box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.6);
+      animation: card-appear 1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes card-appear {
+      from { opacity: 0; transform: translateY(30px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .card-header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .card-icon-box {
+      width: 72px;
+      height: 72px;
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.5rem;
+      color: #3b82f6;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 0.75rem;
+    }
+
+    .card-header p {
+      font-size: 0.9rem;
+      color: var(--lux-text-muted);
+      line-height: 1.6;
+    }
+
+    .aether-input-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .aether-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      margin-left: 0.75rem;
+    }
+
+    .aether-input-wrapper {
+      position: relative;
+    }
+
+    .aether-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 1.25rem;
+      padding: 1.1rem 1.1rem 1.1rem 3.5rem;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .aether-input:focus {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--lux-primary);
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.1);
+      outline: none;
+    }
+
+    .aether-icon {
+      position: absolute;
+      left: 1.25rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #475569;
+    }
+
+    .aether-btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%);
+      border: none;
+      border-radius: 1.25rem;
+      padding: 1.1rem;
+      color: #000;
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      margin-top: 1rem;
+      transition: all 0.4s ease;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .aether-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 30px rgba(212, 175, 55, 0.3);
+    }
+
+    .aether-footer {
+      margin-top: 2rem;
+      text-align: center;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--lux-text-muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: color 0.3s ease;
+    }
+
+    .back-link:hover {
+      color: #fff;
+    }
+
+    .success-box {
+      text-align: center;
+      animation: success-appear 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes success-appear {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .success-icon {
+      width: 80px;
+      height: 80px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 2rem;
+      color: #10b981;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(0,0,0,0.1);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
   `;
   document.head.appendChild(el);
 };
-injectStyles();
 
-export default function ForgotPassword() {
+const ForgotPassword = () => {
+  injectStyles();
   const navigate = useNavigate();
   const { notify } = useNotification();
   const { t } = useLanguage();
-  const { theme } = useTheme();
-
   const [email, setEmail] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resetLink, setResetLink] = useState(null);
   const [sessionToken, setSessionToken] = useState(null);
-
-  const isDark = theme === 'dark';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -78,7 +270,7 @@ export default function ForgotPassword() {
       } else {
         notify(data.message || 'Error sending reset email', 'error');
       }
-    } catch {
+    } catch (err) {
       notify('Connection error. Please try again.', 'error');
     } finally {
       setLoading(false);
@@ -86,164 +278,94 @@ export default function ForgotPassword() {
   };
 
   const handleProceed = (useDevOtp = false) => {
-    navigate('/reset-password', {
-      state: { email, sessionToken, devOtp: useDevOtp ? resetLink : null }
+    navigate('/reset-password', { 
+      state: { email, sessionToken, devOtp: useDevOtp ? resetLink : null } 
     });
   };
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-6 transition-colors duration-500"
-      style={{ 
-        fontFamily: "'Inter', sans-serif", 
-        background: isDark ? '#020617' : '#f1f5f9' 
-      }}
-    >
-      {/* Background Decor */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div 
-          className="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] rounded-full blur-[120px] opacity-20"
-          style={{ background: '#2563eb' }}
-        />
+    <div className="aether-page">
+      <div className="aether-bg">
+        <div className="orb orb-1" />
+        <div className="orb orb-2" />
       </div>
 
-      <div className="w-full max-w-[460px] relative z-10 auth-card-anim">
-        {/* Main Card */}
-        <div 
-          className="rounded-[2.5rem] p-10 md:p-12 shadow-2xl border"
-          style={{ 
-            background: isDark ? '#0f172a' : '#ffffff',
-            borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'
-          }}
-        >
-          {!isSubmitted ? (
-            <>
-              {/* Header Icon */}
-              <div className="flex justify-center mb-8">
-                <div 
-                  className="w-20 h-20 rounded-full flex items-center justify-center relative"
-                  style={{ background: isDark ? 'rgba(37,99,235,0.15)' : 'rgba(37,99,235,0.08)' }}
-                >
-                  <ShieldQuestion size={40} className="text-blue-600 dark:text-blue-400" />
-                </div>
+      <div className="aether-card">
+        {!isSubmitted ? (
+          <>
+            <div className="card-header">
+              <div className="card-icon-box">
+                <ShieldQuestion size={36} />
               </div>
-
-              {/* Titles */}
-              <div className="text-center mb-10">
-                <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white mb-3 tracking-tight">
-                  {t('ForgotPasswordTitle') || 'Forgot Password?'}
-                </h1>
-                <p className="text-slate-500 dark:text-slate-400 font-medium leading-relaxed max-w-[280px] mx-auto text-sm">
-                  {t('EnterEmailForOTP') || 'No worries! Enter your email and we\'ll send you an OTP code to reset.'}
-                </p>
-              </div>
-
-              {/* Form */}
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="name@company.com"
-                      className="clean-input w-full py-4 pl-12 pr-4 rounded-2xl border text-sm font-medium bg-slate-50 dark:bg-slate-800/50 dark:border-slate-700 dark:text-white"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-2 space-y-4">
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="btn-hover-effect w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20 disabled:opacity-70"
-                  >
-                    {loading ? (
-                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        <Sparkles size={18} />
-                        <span>Send OTP Code</span>
-                      </>
-                    )}
-                  </button>
-
-                  <div className="text-center">
-                    <Link to="/login" className="inline-flex items-center gap-2 text-sm font-bold text-slate-400 hover:text-blue-600 transition-colors">
-                      <ArrowLeft size={16} />
-                      Back to Sign In
-                    </Link>
-                  </div>
-                </div>
-              </form>
-            </>
-          ) : (
-            /* Success state mirroring the visual identity */
-            <div className="text-center py-4">
-              <div className="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-8"
-                style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.2)' }}>
-                <CheckCircle2 size={48} className="text-emerald-600 animate-bounce" />
-              </div>
-              <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white mb-3 tracking-tight">Check Your Inbox</h1>
-              <p className="text-slate-500 dark:text-slate-400 font-medium mb-10 text-sm leading-relaxed">
-                Code sent to <span className="text-blue-600 font-bold">{email}</span>. Please enter it below to proceed.
-              </p>
-
-              <div className="space-y-4">
-                <button
-                  onClick={() => handleProceed(false)}
-                  className="btn-hover-effect w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-bold text-sm"
-                >
-                  Enter OTP Code
-                </button>
-
-                {resetLink && (
-                  <button
-                    onClick={() => handleProceed(true)}
-                    className="w-full py-3 text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10 rounded-xl border border-emerald-100 dark:border-emerald-500/20"
-                  >
-                    ⚡ Auto-fill Code (Dev Mode)
-                  </button>
-                )}
-
-                <button onClick={() => setIsSubmitted(false)} className="text-xs font-bold text-slate-400 hover:text-slate-600 transition-colors">
-                  Didn't receive code? Try again
-                </button>
-              </div>
+              <h2>Forgot Password?</h2>
+              <p>Enter your email and we'll send you an OTP code to reset your access.</p>
             </div>
-          )}
 
-          {/* Privacy Box */}
-          <div 
-            className="mt-10 p-5 rounded-2xl border"
-            style={{ 
-              background: isDark ? 'rgba(37,99,235,0.05)' : '#eff6ff',
-              borderColor: isDark ? 'rgba(37,99,235,0.2)' : '#dbeafe'
-            }}
-          >
-            <div className="flex gap-3">
-              <ShieldCheck size={20} className="text-blue-500 shrink-0" />
-              <div className="space-y-1">
-                <p className="text-[11px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                  Privacy First
-                </p>
-                <p className="text-[11px] leading-relaxed text-blue-800/70 dark:text-blue-300/60 font-medium">
-                  Verification codes are encrypted and expire in 10 minutes. We never share your account details.
-                </p>
+            <form onSubmit={handleSubmit}>
+              <div className="aether-input-group">
+                <label className="aether-label">Email Address</label>
+                <div className="aether-input-wrapper">
+                  <input 
+                    type="email" 
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    className="aether-input"
+                  />
+                  <Mail className="aether-icon" size={20} />
+                </div>
               </div>
+
+              <button type="submit" disabled={loading} className="aether-btn-primary">
+                {loading ? <div className="spinner mx-auto" /> : 'Send OTP Code'}
+              </button>
+
+              <div className="aether-footer">
+                <Link to="/login" className="back-link">
+                  <ArrowLeft size={16} /> Back to Login
+                </Link>
+              </div>
+            </form>
+          </>
+        ) : (
+          <div className="success-box">
+            <div className="success-icon">
+              <CheckCircle2 size={40} />
             </div>
+            <div className="card-header">
+              <h2>Check Your Email</h2>
+              <p>We've sent a 6-digit OTP code to <br/><span className="text-white font-bold">{email}</span></p>
+            </div>
+            
+            <button 
+              onClick={() => handleProceed(false)}
+              className="aether-btn-primary mb-4"
+            >
+              Enter OTP Code
+            </button>
+
+            {resetLink && (
+              <button 
+                onClick={() => handleProceed(true)}
+                className="aether-btn-primary !bg-emerald-600 !text-white mb-4"
+                style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
+              >
+                Auto-fill OTP (Dev Mode)
+              </button>
+            )}
+            
+            <button 
+              onClick={() => setIsSubmitted(false)}
+              className="text-slate-500 hover:text-white font-bold text-sm transition-colors mt-4"
+            >
+              Didn't receive code? Try again
+            </button>
           </div>
-        </div>
-
-        <p className="mt-8 text-center text-[11px] font-bold text-slate-400 dark:text-slate-600 tracking-widest uppercase">
-          © 2026 RentFlow Management System
-        </p>
+        )}
       </div>
     </div>
   );
-}
+};
+
+export default ForgotPassword;

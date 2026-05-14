@@ -3,8 +3,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { QrCode, Download, DoorOpen, Plus, Pencil, Trash2, Image as ImageIcon, X, Eye, MapPin, DollarSign, Layers, Bed, Heart, Building2, Hash, Activity, ShieldCheck, Calendar, Users, Type } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import Modal from '../../ui/Modal/Modal';
+import AlertModal from '../../ui/Modal/AlertModal';
 import Pagination from '../../ui/Pagination/Pagination';
 import config from '../../../config/config';
+import api from '../../../services/api';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
@@ -28,6 +30,7 @@ export default function Rooms() {
   const [editing, setEditing] = useState(null);
   const [delItem, setDelItem] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
 
   const [filter, setFilter] = useState('All');
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -36,20 +39,13 @@ export default function Rooms() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const headers = { 'Authorization': `Bearer ${token}` };
       const [roomsRes, buildingsRes] = await Promise.all([
-        fetch(`${config.API_BASE_URL}/rooms?limit=1000&search=${search}`, { headers }),
-        fetch(`${config.API_BASE_URL}/buildings`, { headers })
+        api.get(`/rooms?limit=1000&search=${search}`),
+        api.get(`/buildings`)
       ]);
       
-      const roomsData = await roomsRes.json();
-      const buildingsData = await buildingsRes.json();
-      
-      if (roomsRes.ok) {
-        setData(roomsData.list || []);
-      }
-      if (buildingsRes.ok) setBuildings(buildingsData.list || []);
+      setData(roomsRes.data.list || []);
+      setBuildings(buildingsRes.data.list || []);
     } catch (err) {
       console.error('Error fetching data:', err);
       notify(t('ErrorLoadingData') || 'Failed to sync room inventory', 'error');
@@ -90,16 +86,17 @@ export default function Rooms() {
   const handleDelete = async () => {
     if (!delItem) return;
     try {
-      const res = await fetch(`${config.API_BASE_URL}/rooms/${delItem.id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
-      if (res.ok) {
-        fetchData();
-        notify(t('RoomDeleted'));
-        setDelItem(null);
-      }
-    } catch (err) { console.error(err); notify('Error deleting room', 'error'); }
+      setSaving(true);
+      await api.delete(`/rooms/${delItem.id}`);
+      fetchData();
+      notify(t('RoomDeleted') || 'Room deleted successfully');
+      setDelItem(null);
+    } catch (err) { 
+      console.error(err); 
+      notify(err.response?.data?.message || 'Error deleting room', 'error'); 
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleFileChange = (e) => {
@@ -146,22 +143,22 @@ export default function Rooms() {
     });
 
     try {
-      const res = await fetch(url, {
-        method,
-        headers: { 
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: formData
-      });
-      if (res.ok) {
-        setEditModal(false);
-        fetchData();
-        notify(editing ? t('RoomUpdated') : t('RoomCreated'));
+      setSaving(true);
+      if (editing) {
+        await api.put(`/rooms/${editing}`, formData);
       } else {
-          const err = await res.json();
-          notify(err.message || 'Error', 'error');
+        await api.post(`/rooms`, formData);
       }
-    } catch (err) { console.error(err); notify('Connection failed', 'error'); }
+      
+      setEditModal(false);
+      fetchData();
+      notify(editing ? (t('RoomUpdated') || 'Room updated') : (t('RoomCreated') || 'Room created'), 'success');
+    } catch (err) {
+      console.error(err);
+      notify(err.response?.data?.message || 'Operation failed', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSetCover = async (imageName) => {
@@ -657,35 +654,17 @@ export default function Rooms() {
           </div>
         )}
       </Modal>
-      <Modal 
+      <AlertModal 
         isOpen={!!delItem} 
         onClose={() => setDelItem(null)} 
+        onConfirm={handleDelete}
         title={t('DeleteRoom')}
-      >
-        <div className="text-center p-2">
-          <div className="w-16 h-16 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-4 text-rose-600 dark:text-rose-400">
-            <Trash2 size={32} />
-          </div>
-          <h3 className="text-lg font-black text-slate-800 dark:text-white mb-2">{t('DeleteRoom')}</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
-            {t('DeleteRoomConfirm')}
-          </p>
-          <div className="flex gap-3">
-            <button 
-              onClick={() => setDelItem(null)}
-              className="flex-1 py-4 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-black rounded-2xl transition-all"
-            >
-              {t('Cancel')}
-            </button>
-            <button 
-              onClick={handleDelete}
-              className="flex-1 py-4 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-xl shadow-rose-600/20 active:scale-95 transition-all"
-            >
-              {t('Delete')}
-            </button>
-          </div>
-        </div>
-      </Modal>
+        message={t('DeleteRoomConfirm')}
+        type="danger"
+        confirmText={t('Delete')}
+        cancelText={t('Cancel')}
+        loading={saving}
+      />
     </div>
   );
 }

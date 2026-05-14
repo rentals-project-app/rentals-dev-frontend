@@ -325,7 +325,7 @@ export default function Permissions() {
                             </div>
                             <div>
                               <div className={`text-xs font-bold leading-tight mb-1 ${active ? style.text : 'text-slate-700 dark:text-slate-300'}`}>
-                                {p.action ? `${p.action.toUpperCase()} ${modKey.toUpperCase()}` : p.description || p.name}
+                                {p.action ? `${p.action} ${modKey}` : p.description || p.name}
                               </div>
                               <div className="text-[10px] text-slate-400 dark:text-slate-500 font-bold tracking-wide">
                                 <span className={`px-1.5 py-0.5 rounded border ${active ? style.badge : 'bg-slate-100 border-slate-200 text-slate-500 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400'}`}>
@@ -367,7 +367,7 @@ export default function Permissions() {
             <div className="max-h-[60vh] overflow-y-auto custom-scrollbar">
               <table className="w-full text-sm text-left">
                 <thead>
-                  <tr className="bg-slate-100/50 dark:bg-slate-900/50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100 dark:border-slate-700">
+                  <tr className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] border-b border-slate-100 dark:border-slate-700">
                     <th className="py-5 px-6">Domain Group</th>
                     <th className="py-5 px-6">Identifier (Code)</th>
                     <th className="py-5 px-4">Interface Route</th>

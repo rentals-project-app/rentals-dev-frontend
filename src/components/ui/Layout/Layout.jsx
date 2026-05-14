@@ -8,9 +8,9 @@ export default function Layout() {
       <Sidebar />
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible print:block print:w-full">
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto print:overflow-visible print:block print:w-full scroll-smooth no-scrollbar">
         <Header />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 print:overflow-visible print:p-0 print:block w-full">
+        <main className="flex-1 p-4 md:p-6 lg:p-8 print:p-0 print:block w-full">
           <Outlet />
         </main>
       </div>

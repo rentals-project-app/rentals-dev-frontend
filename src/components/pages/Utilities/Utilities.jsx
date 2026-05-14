@@ -405,12 +405,12 @@ export default function Utilities() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50/50 dark:bg-slate-900/30">
-                <th className="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700">{t('RoomsName') || 'Rooms Name'}</th>
-                <th className="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700">{t('ElectricityReading')}</th>
-                <th className="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700">{t('WaterReading')}</th>
-                <th className="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700 text-right">{t('ComputedUsage')}</th>
-                <th className="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-700 text-right">{t('ActionsCol') || 'Actions'}</th>
+              <tr className="text-left uppercase tracking-[0.2em] text-[10px] font-black border-b border-slate-100 dark:border-slate-700">
+                <th className="p-6 text-slate-400">{t('RoomsName') || 'Rooms Name'}</th>
+                <th className="p-6 text-slate-400">{t('ElectricityReading')}</th>
+                <th className="p-6 text-slate-400">{t('WaterReading')}</th>
+                <th className="p-6 text-slate-400 text-right">{t('ComputedUsage')}</th>
+                <th className="p-6 text-slate-400 text-right">{t('ActionsCol') || 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50 dark:divide-slate-700/50">

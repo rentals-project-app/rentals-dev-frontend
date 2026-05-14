@@ -421,13 +421,13 @@ export default function Bookings() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
-              <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
-                <th className="px-6 py-5 rounded-tl-3xl">ID / {t('Rooms')}</th>
-                <th className="px-6 py-5 text-blue-50">{t('FullName')}</th>
-                <th className="px-6 py-5 text-blue-50">{t('CheckInDate')}</th>
-                <th className="px-6 py-5 text-blue-50">{t('Guests')}</th>
-                <th className="px-6 py-5 text-blue-50">{t('Status')}</th>
-                <th className="px-6 py-5 text-right rounded-tr-3xl text-blue-50">{t('Actions')}</th>
+              <tr className="text-left uppercase tracking-[0.2em] text-[10px] font-black border-b border-slate-100 dark:border-slate-700">
+                <th className="px-6 py-5 text-slate-400">ID / {t('Rooms')}</th>
+                <th className="px-6 py-5 text-slate-400">{t('FullName')}</th>
+                <th className="px-6 py-5 text-slate-400">{t('CheckInDate')}</th>
+                <th className="px-6 py-5 text-slate-400">{t('Guests')}</th>
+                <th className="px-6 py-5 text-slate-400">{t('Status')}</th>
+                <th className="px-6 py-5 text-right text-slate-400">{t('Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">

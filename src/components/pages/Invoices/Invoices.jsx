@@ -5,6 +5,7 @@ import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import Modal from '../../ui/Modal/Modal';
+import AlertModal from '../../ui/Modal/AlertModal';
 import InvoiceReceipt from './InvoiceReceipt';
 import Pagination from '../../ui/Pagination/Pagination';
 import config from '../../../config/config';
@@ -301,15 +302,15 @@ export default function Invoices() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
-                <th className="py-5 px-6 rounded-tl-3xl">{t('StatementNumber')}</th>
-                <th className="py-5 pr-4 text-blue-50">{t('RecipientParty')}</th>
-                <th className="py-5 pr-4 text-center text-blue-50">{t('Cycle')}</th>
-                <th className="py-5 pr-4 text-right text-blue-50">{t('Amount')}</th>
-                <th className="py-5 pr-4 text-right text-blue-50">{t('Utilities')}</th>
-                <th className="py-5 pr-4 text-right font-black text-white">{t('FinalTotal')}</th>
-                <th className="py-5 pr-4 text-blue-50">{t('Status')}</th>
-                <th className="py-5 pr-4 text-right rounded-tr-3xl text-blue-50">{t('Actions')}</th>
+              <tr className="text-left uppercase tracking-[0.2em] text-[10px] font-black border-b border-slate-100 dark:border-slate-700">
+                <th className="py-5 px-6">{t('StatementNumber')}</th>
+                <th className="py-5 pr-4 text-slate-400">{t('RecipientParty')}</th>
+                <th className="py-5 pr-4 text-center text-slate-400">{t('Cycle')}</th>
+                <th className="py-5 pr-4 text-right text-slate-400">{t('Amount')}</th>
+                <th className="py-5 pr-4 text-right text-slate-400">{t('Utilities')}</th>
+                <th className="py-5 pr-4 text-right text-slate-400">{t('FinalTotal')}</th>
+                <th className="py-5 pr-4 text-slate-400">{t('Status')}</th>
+                <th className="py-5 pr-4 text-right text-slate-400">{t('Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">
@@ -713,48 +714,17 @@ export default function Invoices() {
         />
       </Modal>
 
-      {/* Delete Confirmation Modal */}
-      <Modal 
+      <AlertModal 
         isOpen={!!deleteItem} 
         onClose={() => setDeleteItem(null)} 
+        onConfirm={handleDeleteInvoice}
         title={t('DeleteStatement') || 'Delete Statement'}
-      >
-        <div className="text-center p-2">
-          <div className="w-20 h-20 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-6 text-rose-600 dark:text-rose-400 border-4 border-white dark:border-slate-800 shadow-xl">
-            <ShieldAlert size={40} />
-          </div>
-          <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">{t('DeleteStatement') || 'Delete Statement'}</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-[300px] mx-auto font-medium">
-            {t('DeleteConfirmDetail') || 'This will permanently remove the billing statement and all associated payment records. This action cannot be undone.'}
-          </p>
-          <div className="flex gap-3">
-            <button
-              onClick={() => setDeleteItem(null)}
-              disabled={deleteLoading}
-              className="flex-1 py-4 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:text-slate-400 font-bold rounded-2xl transition-all"
-            >
-              {t('Cancel')}
-            </button>
-            <button
-              onClick={handleDeleteInvoice}
-              disabled={deleteLoading}
-              className="flex-[1.5] py-4 bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 text-white disabled:text-rose-100 font-black rounded-2xl shadow-xl shadow-rose-600/20 active:scale-95 transition-all flex items-center justify-center gap-2"
-            >
-              {deleteLoading ? (
-                <>
-                  <div className="w-5 h-5 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>
-                  <span>{t('Deleting') || 'Deleting...'}</span>
-                </>
-              ) : (
-                <>
-                  <Trash2 size={18} />
-                  <span>{t('ConfirmDelete') || 'Delete Permanently'}</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </Modal>
+        message={t('DeleteConfirmDetail') || 'This will permanently remove the billing statement and all associated payment records. This action cannot be undone.'}
+        type="danger"
+        confirmText={t('ConfirmDelete') || 'Delete Permanently'}
+        cancelText={t('Cancel')}
+        loading={deleteLoading}
+      />
     </div>
   );
 }

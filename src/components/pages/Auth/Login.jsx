@@ -1,553 +1,492 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, User, ArrowRight, LogIn, UserPlus, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Mail, Lock, Eye, EyeOff, Building2, ShieldCheck, Globe, Headphones, Send } from 'lucide-react';
+import { GoogleLogin } from '@react-oauth/google';
 import { useUser } from '../../../context/UserContext';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
-import config from '../../../config/config';
-import logo from '../../../assets/logo.png';
 
-/* ─── Styles Injected ─── */
 const injectStyles = () => {
-  if (document.getElementById('luxury-unified-styles')) return;
+  if (document.getElementById('lux-guardian-styles')) return;
   const el = document.createElement('style');
-  el.id = 'luxury-unified-styles';
+  el.id = 'lux-guardian-styles';
   el.textContent = `
-    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
     :root {
-      --lux-bg: #fcfaf7; /* Warm Luxurious Cream */
-      --lux-gold: #c19a6b;
-      --lux-gold-hover: #a6845c;
-      --lux-card: #ffffff;
-      --lux-input-bg: #ffffff;
-      --lux-accent-blue: #2563eb;
-      --lux-text-main: #1a1a1a;
-      --lux-text-dim: #666666;
-      --lux-border: rgba(0, 0, 0, 0.08);
+      --guard-primary: #d4af37;
+      --guard-bg: #030712;
+      --guard-card: rgba(255, 255, 255, 0.03);
+      --guard-border: rgba(255, 255, 255, 0.12);
+      --guard-text: #ffffff;
+      --guard-muted: #94a3b8;
     }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    .lux-tab-anim {
-      animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    .lux-page {
-      background-color: var(--lux-bg);
+    .guardian-page {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
+      background: url('/assets/images/luxury-bg.png') center/cover no-repeat fixed;
       font-family: 'Plus Jakarta Sans', sans-serif;
-      padding: 2rem;
+      padding: 3rem;
       position: relative;
       overflow-x: hidden;
     }
 
-    .lux-container {
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: center;
-      gap: 5rem;
-      max-width: 1100px;
-      width: 100%;
-      z-index: 1;
-      animation: fadeIn 1s ease-out;
-    }
-
-    @media (max-width: 1024px) {
-      .lux-container {
-        flex-direction: column;
-        gap: 3rem;
-        text-align: center;
-      }
-    }
-
-    /* LEFT CONTENT */
-    .lux-hero {
-      flex: 1;
-      color: var(--lux-text-main);
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      text-align: left;
-    }
-
-    .lux-hero-badge {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      margin-bottom: 2rem;
-    }
-
-    .lux-hero-badge .icon-box {
-      background: var(--lux-accent-blue);
-      padding: 0.5rem;
-      border-radius: 8px;
-    }
-
-    .lux-hero-badge span {
-      text-transform: uppercase;
-      font-size: 0.75rem;
-      font-weight: 800;
-      letter-spacing: 0.15em;
-      color: var(--lux-accent-blue);
-    }
-
-    .lux-h1 {
-      font-family: 'Playfair Display', serif;
-      font-size: 4rem;
-      line-height: 1.1;
-      margin-bottom: 1.5rem;
-    }
-
-    .lux-h1 em {
-      color: var(--lux-gold);
-      font-style: italic;
-    }
-
-    .lux-p {
-      color: var(--lux-text-dim);
-      font-size: 1rem;
-      line-height: 1.6;
-      max-width: 450px;
-      margin-bottom: 3rem;
-    }
-
-    /* ORGANIC BLOB IMAGE */
-    .lux-image-wrapper {
-      position: relative;
-      width: 320px;
-      height: 320px;
-      margin: 1rem 0 0;
-    }
-
-    .lux-blob {
-      width: 100%;
-      height: 100%;
-      background: #fff;
-      clip-path: url(#blob-clip);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-    }
-
-    .lux-blob img {
-      width: 130%;
-      height: 130%;
-      object-fit: cover;
-    }
-
-    /* FORM CARD */
-    .lux-card {
-      width: 450px;
-      background: var(--lux-card);
-      border: 1px solid var(--lux-border);
-      border-radius: 40px;
-      padding: 3.5rem;
-      color: var(--lux-text-main);
-      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.08);
-    }
-
-    @media (max-width: 480px) {
-      .lux-card {
-        width: 100%;
-        padding: 2rem;
-      }
-    }
-
-    .lux-card-h2 {
-      font-size: 2rem;
-      font-weight: 700;
-      margin-bottom: 0.5rem;
-    }
-
-    .lux-card-p {
-      color: var(--lux-text-dim);
-      font-size: 0.875rem;
-      margin-bottom: 2.5rem;
-    }
-
-    .lux-form-group {
-      margin-bottom: 1.5rem;
-    }
-
-    .lux-label {
-      text-transform: uppercase;
-      font-size: 0.65rem;
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      color: var(--lux-text-dim);
-      display: block;
-      margin-bottom: 0.75rem;
-      opacity: 0.6;
-    }
-
-    .lux-input-wrapper {
-      position: relative;
-    }
-
-    .lux-input-icon {
+    .guardian-page::before {
+      content: '';
       position: absolute;
-      left: 1.25rem;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--lux-text-dim);
-      opacity: 0.4;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(3, 7, 18, 0.4) 0%, rgba(3, 7, 18, 0.85) 100%);
+      z-index: 1;
     }
 
-    .lux-input {
+    .guardian-container {
       width: 100%;
-      background: var(--lux-input-bg);
-      border: 1px solid var(--lux-border);
-      border-radius: 12px;
-      padding: 1rem 1rem 1rem 3.5rem;
-      color: var(--lux-text-main);
+      max-width: 1050px;
+      display: flex;
+      align-items: stretch;
+      gap: 5rem;
+      position: relative;
+      z-index: 10;
+      animation: guardian-appear 1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes guardian-appear {
+      from { opacity: 0; transform: translateY(40px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .guardian-card {
+      flex: 1;
+      max-width: 480px;
+      background: var(--guard-card);
+      backdrop-filter: blur(80px) saturate(200%);
+      -webkit-backdrop-filter: blur(80px) saturate(200%);
+      border: 1px solid var(--guard-border);
+      border-radius: 3rem;
+      padding: 2rem;
+      box-shadow: 0 50px 100px -20px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.05);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .guardian-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.5), transparent);
+    }
+
+    .brand-header {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    .brand-icon-box {
+      width: 48px;
+      height: 48px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+      color: var(--guard-primary);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .brand-header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 0.25rem;
+    }
+
+    .brand-header p {
+      font-size: 0.9rem;
+      color: var(--guard-muted);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .input-field {
+      margin-bottom: 1rem;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--guard-muted);
+      margin-bottom: 0.5rem;
+      margin-left: 0.75rem;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .guard-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 1.25rem;
+      padding: 1.1rem 1.1rem 1.1rem 3.5rem;
+      color: #fff;
       font-size: 0.95rem;
       transition: all 0.3s ease;
     }
 
-    .lux-input:focus {
+    .guard-input:focus {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--guard-primary);
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.15);
       outline: none;
-      border-color: var(--lux-gold);
-      box-shadow: 0 0 0 4px rgba(193, 154, 107, 0.1);
     }
 
-    .lux-forgot {
+    .guard-icon {
+      position: absolute;
+      left: 1.25rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      transition: color 0.3s ease;
+    }
+
+    .guard-input:focus + .guard-icon {
+      color: var(--guard-primary);
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 1.25rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      cursor: pointer;
+      transition: color 0.3s ease;
+    }
+
+    .eye-btn:hover { color: #fff; }
+
+    .forgot-link {
       display: block;
       text-align: right;
-      color: var(--lux-text-dim);
       font-size: 0.75rem;
-      margin-top: 0.75rem;
-      text-decoration: none;
-      transition: color 0.3s;
-      opacity: 0.7;
-    }
-
-    .lux-forgot:hover {
-      color: var(--lux-accent-blue);
-      text-decoration: underline;
-    }
-
-    .lux-btn-primary {
-      width: 100%;
-      background: var(--lux-gold);
-      color: #000;
-      padding: 1.25rem;
-      border: none;
-      border-radius: 14px;
       font-weight: 700;
-      font-size: 0.875rem;
+      color: var(--guard-primary);
+      text-decoration: none;
+      margin-top: 0.75rem;
+      transition: opacity 0.3s ease;
+    }
+
+    .forgot-link:hover { opacity: 0.8; }
+
+    .btn-submit {
+      width: 100%;
+      background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%);
+      border: none;
+      border-radius: 1.25rem;
+      padding: 0.9rem;
+      color: #000;
+      font-size: 0.85rem;
+      font-weight: 900;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
-      margin-top: 2.5rem;
+      letter-spacing: 0.15em;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.75rem;
-      transition: all 0.3s ease;
+      margin-top: 0.5rem;
+      transition: all 0.4s ease;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
     }
 
-    .lux-btn-primary:hover {
-      background: var(--lux-gold-hover);
+    .btn-submit:hover {
       transform: translateY(-2px);
+      box-shadow: 0 20px 40px rgba(184, 134, 11, 0.3);
     }
 
-    .lux-footer-link {
-        margin-top: 2rem;
-        text-align: center;
-        font-size: 0.8rem;
-        color: var(--lux-text-dim);
-    }
-
-    .lux-footer-link button {
-        background: none;
-        border: none;
-        color: var(--lux-gold);
-        font-weight: 700;
-        cursor: pointer;
-        text-decoration: underline;
-    }
-
-    .lux-divider {
+    .divider {
+      margin: 1rem 0;
       display: flex;
       align-items: center;
-      gap: 1rem;
-      margin: 1.5rem 0;
-      color: var(--lux-text-dim);
+      gap: 1.5rem;
+      color: #4b5563;
       font-size: 0.7rem;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.12em;
-      opacity: 0.6;
+      letter-spacing: 0.2em;
     }
 
-    .lux-divider::before, .lux-divider::after {
-      content: "";
+    .divider::before,
+    .divider::after {
+      content: '';
       flex: 1;
       height: 1px;
-      background: var(--lux-border);
-      display: block;
+      background: rgba(255, 255, 255, 0.05);
     }
 
-    .lux-btn-google {
-      width: 100%;
-      background: #ffffff;
-      border: 1px solid var(--lux-border);
-      border-radius: 14px;
-      padding: 0.875rem;
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: center;
-      gap: 0.75rem;
-      color: var(--lux-text-main);
-      font-weight: 600;
-      font-size: 0.875rem;
-      cursor: pointer;
+    .footer-text {
+      margin-top: 1rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--guard-muted);
+    }
+
+    .footer-text a {
+      color: #fff;
+      font-weight: 800;
+      text-decoration: none;
+      margin-left: 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
       transition: all 0.3s ease;
-      margin-top: 0.5rem;
     }
 
-    .lux-btn-google:hover {
-      background: #fafafa;
-      border-color: rgba(0, 0, 0, 0.15);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    .footer-text a:hover {
+      color: var(--guard-primary);
+      border-color: var(--guard-primary);
     }
 
-    .lux-btn-google img, .lux-btn-google svg {
-      flex-shrink: 0;
+    .info-card {
+      flex: 1;
+      background: transparent;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      animation: info-appear 1.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* BACKGROUND ORBS */
-    .bg-orb {
-      position: absolute;
-      width: 800px;
-      height: 800px;
-      background: radial-gradient(circle, rgba(37, 99, 235, 0.04) 0%, transparent 70%);
+    @keyframes info-appear {
+      from { opacity: 0; transform: translateX(-40px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .info-card h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 3.2rem;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 2rem;
+      background: linear-gradient(135deg, #fff 0%, #d4af37 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .info-card p {
+      color: var(--guard-muted);
+      font-size: 1.15rem;
+      line-height: 1.7;
+      margin-bottom: 3rem;
+      font-weight: 400;
+    }
+
+    .feature-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      color: #fff;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .feature-icon {
+      color: var(--guard-primary);
+      filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.3));
+    }
+
+    @media (max-width: 1100px) {
+      .guardian-page {
+        justify-content: center;
+        padding-right: 2rem;
+      }
+      .guardian-container {
+        flex-direction: column;
+        max-width: 480px;
+        gap: 2rem;
+      }
+      .info-card {
+        display: none;
+      }
+    }
+
+    .loader {
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(0,0,0,0.1);
+      border-top-color: #000;
       border-radius: 50%;
-      z-index: 0;
+      animation: spin 0.8s linear infinite;
     }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
   `;
   document.head.appendChild(el);
 };
 
-export default function Login() {
-  const { login } = useUser();
+const Login = () => {
+  injectStyles();
+  const { login, googleLogin } = useUser();
   const { t } = useLanguage();
   const { notify } = useNotification();
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const [tab, setTab] = useState('login');
-  const [formData, setFormData] = useState({ email: '', password: '', name: '', confirmPassword: '' });
+  
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    injectStyles();
-    if (location.state?.tab === 'register') setTab('register');
-  }, [location.state]);
-
-  const handleAuth = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      if (tab === 'login') {
-        const result = await login(formData.email, formData.password);
-        if (result?.success) {
-          notify(t('LoginSuccess') || 'Welcome back!', 'success');
-          const role = result.user?.roles?.[0]?.toLowerCase() || '';
-          navigate(role.includes('tenant') ? '/tenant' : '/dashboard');
-        } else {
-          notify(t('InvalidCredentials') || 'Invalid credentials', 'error');
-        }
+      const result = await login(email, password);
+      if (result.success) {
+        const role = result.user?.roles?.[0]?.toLowerCase() || '';
+        navigate(role.includes('tenant') ? '/tenant' : '/dashboard');
       } else {
-        // Register logic
-        if (formData.password !== formData.confirmPassword) {
-            notify(t('PasswordsDoNotMatch') || 'Passwords do not match', 'error');
-            return;
-        }
-        const res = await fetch(`${config.API_BASE_URL}/auth/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: formData.name, email: formData.email, password: formData.password }),
-        });
-        if (res.ok) {
-            notify('Account created! Please sign in.', 'success');
-            setTab('login');
-        } else {
-            notify('Registration failed', 'error');
-        }
+        notify(t('InvalidCredentials') || 'Invalid email or password', 'error');
       }
-    } catch {
-      notify(t('AnErrorOccurred') || 'An error occurred', 'error');
+    } catch (err) {
+      notify(t('ErrorOccurred') || 'An error occurred. Please try again.', 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogle = () => {
-    const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${config.GOOGLE_CLIENT_ID}&redirect_uri=${window.location.origin}/auth/google/callback&response_type=code&scope=email%20profile&prompt=consent`;
-    window.location.href = url;
+  const handleGoogleSuccess = async (credentialResponse) => {
+    setLoading(true);
+    try {
+      const result = await googleLogin(credentialResponse.credential);
+      if (result.success) {
+        const role = result.user?.roles?.[0]?.toLowerCase() || '';
+        navigate(role.includes('tenant') ? '/tenant' : '/dashboard');
+      } else {
+        notify(result.message, 'error');
+      }
+    } catch (err) {
+      notify('An unexpected error occurred during Google sign in.', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const GoogleSVG = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-    </svg>
-  );
-
   return (
-    <div className="lux-page">
-      {/* Background Orbs */}
-      <div className="bg-orb" style={{ top: '-10%', left: '-10%' }}></div>
-      <div className="bg-orb" style={{ bottom: '-10%', right: '-10%' }}></div>
-
-      <div className="lux-container">
-        {/* LEFT CONTENT */}
-        <div className="lux-hero">
-          <div className="lux-hero-badge">
-            <div className="icon-box" style={{ background: 'var(--lux-accent-blue)' }}>
-              <LogIn size={20} color="#fff" />
+    <div className="guardian-page">
+      <div className="guardian-container">
+        <div className="info-card">
+          <h2>Luxury Living Redefined</h2>
+          <p>Experience the next level of property management. Your sanctuary awaits in our exclusive global portfolio.</p>
+          
+          <div className="feature-list">
+            <div className="feature-item">
+              <ShieldCheck className="feature-icon" size={24} />
+              <span>Institutional Grade Security</span>
             </div>
-            <span style={{ color: 'var(--lux-accent-blue)' }}>RentFlow • Elite</span>
+            <div className="feature-item">
+              <Globe className="feature-icon" size={24} />
+              <span>Global Property Portfolio</span>
+            </div>
+            <div className="feature-item">
+              <Headphones className="feature-icon" size={24} />
+              <span>24/7 Elite Concierge Support</span>
+            </div>
           </div>
-
-          <h1 className="lux-h1">
-            Redefining the Standard<br />
-            of <em>Rental Management.</em>
-          </h1>
-
-          <p className="lux-p">
-            Empower your property portfolio with the ultimate all-in-one management suite for visionary landlords.
-          </p>
         </div>
 
-        {/* RIGHT CARD */}
-        <div className="lux-card">
-          <h2 className="lux-card-h2" style={{ textAlign: 'center' }}>{tab === 'login' ? 'Sign In' : 'Sign Up'}</h2>
-          <p className="lux-card-p" style={{ textAlign: 'center' }}>
-            {tab === 'login' ? 'Welcome back to your elite dashboard.' : 'Start your journey with us.'}
-          </p>
+        <div className="guardian-card">
+          <div className="brand-header">
+            <div className="brand-icon-box">
+              <Building2 size={32} />
+            </div>
+            <h1>Rent Flow</h1>
+            <p>Premium Property Access</p>
+          </div>
 
-          <form onSubmit={handleAuth} className="lux-tab-anim" key={tab}>
-            {tab === 'register' && (
-              <div className="lux-form-group">
-                <label className="lux-label">Full Name</label>
-                <div className="lux-input-wrapper">
-                  <User className="lux-input-icon" size={20} />
-                  <input
-                    type="text"
-                    className="lux-input"
-                    placeholder="Enter your name"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="lux-form-group">
-              <label className="lux-label">Workplace Identity</label>
-              <div className="lux-input-wrapper">
-                <Mail className="lux-input-icon" size={20} />
-                <input
-                  type="email"
-                  className="lux-input"
-                  placeholder="Username or your email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+          <form onSubmit={handleSubmit}>
+            <div className="input-field">
+              <label className="field-label">Email Address</label>
+              <div className="input-wrapper">
+                <input 
+                  type="email" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Input your mail"
+                  className="guard-input"
                   required
                 />
+                <Mail className="guard-icon" size={20} />
               </div>
             </div>
 
-            <div className="lux-form-group">
-              <label className="lux-label">Access Key</label>
-              <div className="lux-input-wrapper">
-                <Lock className="lux-input-icon" size={20} />
-                <input
+            <div className="input-field">
+              <label className="field-label">Password</label>
+              <div className="input-wrapper">
+                <input 
                   type={showPassword ? 'text' : 'password'}
-                  className="lux-input"
-                  placeholder="••••••••••"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="guard-input"
                   required
                 />
-                <button
-                  type="button"
-                  style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'rgba(255,255,255,0.3)', cursor: 'pointer' }}
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-              {tab === 'login' && (
-                <a href="/forgot-password" onClick={(e) => { e.preventDefault(); navigate('/forgot-password'); }} className="lux-forgot">
-                  Forgotten Credentials?
-                </a>
-              )}
-            </div>
-
-            {tab === 'register' && (
-              <div className="lux-form-group">
-                <label className="lux-label">Confirm Key</label>
-                <div className="lux-input-wrapper">
-                  <Lock className="lux-input-icon" size={20} />
-                  <input
-                    type="password"
-                    className="lux-input"
-                    placeholder="••••••••••"
-                    value={formData.confirmPassword}
-                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                    required
-                  />
+                <Lock className="guard-icon" size={20} />
+                <div onClick={() => setShowPassword(!showPassword)} className="eye-btn">
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </div>
               </div>
-            )}
+              <Link to="/forgot-password" className="forgot-link">Recover Credentials</Link>
+            </div>
 
-            <button type="submit" className="lux-btn-primary" disabled={loading}>
-              {loading ? (
-                <div className="spinner"></div>
-              ) : (
-                <>
-                  <ArrowRight size={20} />
-                  <span>{tab === 'login' ? 'Secure Authorization' : 'Create Account'}</span>
-                </>
-              )}
+            <button type="submit" disabled={loading} className="btn-submit">
+              {loading ? <div className="loader mx-auto" /> : 'Sign In Now'}
             </button>
+
+            <div className="divider">Corporate Sign In</div>
+
+            <div className="flex flex-col items-center gap-4 w-full">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => notify('Google authentication failed', 'error')}
+                theme="filled_black"
+                size="large"
+                shape="pill"
+                width="380"
+                text="continue_with"
+              />
+              
+              <a 
+                href="https://t.me/phearunhoeung" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 w-full py-3 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 rounded-full text-blue-400 text-sm font-bold transition-all duration-300"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42l10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701l-.332 4.965c.487 0 .702-.223.974-.486l2.338-2.27l4.862 3.592c.896.494 1.54.239 1.763-.832l3.19-15.038c.327-1.312-.504-1.91-1.365-1.503z" fill="currentColor"/>
+                </svg>
+                Contact via Telegram
+              </a>
+            </div>
           </form>
-
-          {tab === 'login' && (
-            <>
-              <div className="lux-divider">or continue with</div>
-              <button type="button" className="lux-btn-google" onClick={handleGoogle}>
-                <GoogleSVG />
-                <span>Google Account</span>
-              </button>
-            </>
-          )}
-
         </div>
       </div>
     </div>
   );
-}
+};
+
+export default Login;

@@ -68,7 +68,7 @@ function PremiumStatCard({ title, value, icon: Icon, gradient, glowColor, subVal
 
       <div className="relative z-10 flex flex-col">
         {/* Label */}
-        <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-0.5">{title}</p>
+        <p className="text-[10px] font-black text-white/70 tracking-widest mb-0.5">{title}</p>
         {/* Value row with badge */}
         <div className="flex items-center gap-2">
           <p className="text-2xl font-black text-white tracking-tight drop-shadow-sm">{value}</p>
@@ -115,18 +115,18 @@ function OccupancyRing({ rate, occupied, total, occupiedLabel, vacantLabel }) {
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-3xl font-black text-slate-800 dark:text-white">{rate}%</span>
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{occupiedLabel}</span>
+          <span className="text-[10px] font-bold text-slate-400 tracking-widest">{occupiedLabel}</span>
         </div>
       </div>
       <div className="flex gap-6 mt-4 text-center">
         <div>
           <p className="text-2xl font-black text-blue-600">{occupied}</p>
-          <p className="text-[10px] font-bold text-slate-400 uppercase">{occupiedLabel}</p>
+          <p className="text-[10px] font-bold text-slate-400">{occupiedLabel}</p>
         </div>
         <div className="w-px bg-slate-200 dark:bg-slate-700" />
         <div>
           <p className="text-2xl font-black text-slate-400">{total - occupied}</p>
-          <p className="text-[10px] font-bold text-slate-400 uppercase">{vacantLabel}</p>
+          <p className="text-[10px] font-bold text-slate-400">{vacantLabel}</p>
         </div>
       </div>
     </div>
@@ -299,7 +299,7 @@ export default function Dashboard() {
         <div className="absolute top-1/2 right-10 w-32 h-32 bg-blue-400/10 rounded-full blur-2xl" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <p className="text-blue-200 text-sm font-bold uppercase tracking-widest mb-2">{t(getGreetingKey())}</p>
+            <p className="text-blue-200 text-sm font-bold tracking-widest mb-2">{t(getGreetingKey())}</p>
             <h1 className="text-2xl md:text-4xl font-black tracking-tight mb-2">
               {currentUser?.name || t('Admin')}
             </h1>
@@ -405,7 +405,7 @@ export default function Dashboard() {
 
              {/* Payment Methods */}
              <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
-                <h3 className="text-sm font-black text-slate-800 dark:text-white mb-6 uppercase tracking-widest">{t('PaymentMethods')}</h3>
+                <h3 className="text-sm font-black text-slate-800 dark:text-white mb-6 tracking-widest">{t('PaymentMethods')}</h3>
                 <div className="h-48 relative overflow-hidden">
                   <ResponsiveContainer width="100%" height={192} minWidth={0}>
                     <ReBar data={revenueDetails.byMethod}>
@@ -425,7 +425,7 @@ export default function Dashboard() {
                    {revenueDetails.byMethod.map((m, i) => (
                       <div key={i} className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-700/50">
                          <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: COLORS[(i + 2) % COLORS.length] }} />
-                         <span className="text-[9px] font-black text-slate-600 dark:text-slate-300 uppercase">{m.method}</span>
+                         <span className="text-[9px] font-black text-slate-600 dark:text-slate-300">{m.method}</span>
                       </div>
                    ))}
                 </div>
@@ -474,7 +474,7 @@ export default function Dashboard() {
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-black text-slate-800 dark:text-white">${Number(p.amount).toLocaleString()}</p>
-                    <span className="text-[8px] font-bold uppercase bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded-full">{t('Paid')}</span>
+                    <span className="text-[8px] font-bold bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded-full">{t('Paid')}</span>
                   </div>
                 </div>
               ))}

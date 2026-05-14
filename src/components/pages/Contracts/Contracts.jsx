@@ -270,14 +270,14 @@ export default function Contracts() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
-              <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
-                <th className="py-5 px-6 rounded-tl-3xl">{t('ContractID')}</th>
-                <th className="py-5 px-4 text-blue-50">{t('ResidentParty')}</th>
-                <th className="py-5 px-4 text-blue-50">{t('PropertyAsset')}</th>
-                <th className="py-5 px-4 text-blue-50">{t('Timeline')}</th>
-                <th className="py-5 px-4 text-blue-50">{t('Financials')}</th>
-                <th className="py-5 px-4 text-blue-50">{t('Status')}</th>
-                <th className="py-5 px-6 text-right rounded-tr-3xl text-blue-50">{t('Actions')}</th>
+              <tr className="text-left uppercase tracking-[0.2em] text-[10px] font-black border-b border-slate-100 dark:border-slate-700">
+                <th className="py-5 px-6">{t('ContractID')}</th>
+                <th className="py-5 px-4 text-slate-400">{t('ResidentParty')}</th>
+                <th className="py-5 px-4 text-slate-400">{t('PropertyAsset')}</th>
+                <th className="py-5 px-4 text-slate-400">{t('Timeline')}</th>
+                <th className="py-5 px-4 text-slate-400">{t('Financials')}</th>
+                <th className="py-5 px-4 text-slate-400">{t('Status')}</th>
+                <th className="py-5 px-6 text-right text-slate-400">{t('Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">

@@ -267,7 +267,7 @@ export default function Reports() {
                     backdropFilter: 'blur(10px)'
                   }}
                   itemStyle={{fontWeight: 900, fontSize: '14px'}}
-                  labelStyle={{color: '#64748b', fontWeight: 900, marginBottom: '8px', textTransform: 'uppercase', fontSize: '10px'}}
+                  labelStyle={{color: '#64748b', fontWeight: 900, marginBottom: '8px', fontSize: '10px'}}
                 />
                 <Area type="monotone" dataKey="Rent" stroke="#2563eb" strokeWidth={5} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} fillOpacity={1} fill="url(#colorRentLux)" />
                 <Area type="monotone" dataKey="Utilities" stroke="#10b981" strokeWidth={5} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} fillOpacity={1} fill="url(#colorUtilLux)" />

@@ -211,15 +211,15 @@ export default function Payments() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
-                <th className="px-6 py-5 rounded-tl-3xl">{t('TransactionID') || 'ID'}</th>
-                <th className="px-4 py-5 text-blue-50">{t('Tenant') || 'Tenant'}</th>
-                <th className="px-4 py-5 text-blue-50">{t('Type') || 'Type'}</th>
-                <th className="px-4 py-5 text-right text-blue-50">{t('Amount') || 'Amount'}</th>
-                <th className="px-4 py-5 text-center text-blue-50">{t('Method') || 'Method'}</th>
-                <th className="px-4 py-5 text-center text-blue-50">{t('Date') || 'Date'}</th>
-                <th className="px-4 py-5 text-center text-blue-50">{t('Status') || 'Status'}</th>
-                <th className="px-4 py-5 text-center rounded-tr-3xl text-blue-50">{t('Slip') || 'Slip'}</th>
+              <tr className="text-left uppercase tracking-[0.2em] text-[10px] font-black border-b border-slate-100 dark:border-slate-700">
+                <th className="px-6 py-5 text-slate-400">{t('TransactionID') || 'ID'}</th>
+                <th className="px-4 py-5 text-slate-400">{t('Tenant') || 'Tenant'}</th>
+                <th className="px-4 py-5 text-slate-400">{t('Type') || 'Type'}</th>
+                <th className="px-4 py-5 text-right text-slate-400">{t('Amount') || 'Amount'}</th>
+                <th className="px-4 py-5 text-center text-slate-400">{t('Method') || 'Method'}</th>
+                <th className="px-4 py-5 text-center text-slate-400">{t('Date') || 'Date'}</th>
+                <th className="px-4 py-5 text-center text-slate-400">{t('Status') || 'Status'}</th>
+                <th className="px-4 py-5 text-center text-slate-400">{t('Slip') || 'Slip'}</th>
               </tr>
             </thead>
             <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">

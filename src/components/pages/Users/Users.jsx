@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { UserPlus, Pencil, Trash2, Eye, EyeOff, Search, IdCard, User, Users as UsersIcon, Mail, Lock, Phone, ShieldCheck, Activity, Calendar, MapPin, HeartPulse, UserCircle } from 'lucide-react';
 import Modal from '../../ui/Modal/Modal';
+import AlertModal from '../../ui/Modal/AlertModal';
 import Pagination from '../../ui/Pagination/Pagination';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { formatDateDDMMYY } from '../../../utils/dateUtils';
@@ -329,7 +330,7 @@ export default function UsersPage() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-900/50 text-left border-b border-slate-100 dark:border-slate-700">
+                <tr className="text-left border-b border-slate-100 dark:border-slate-700">
                   <th className="py-3 px-6 text-[10px] font-black uppercase text-slate-400 tracking-widest min-w-[320px]">{t('UserCol')}</th>
                   <th className="py-3 px-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">Activity</th>
                   <th className="py-3 px-4 text-[10px] font-black uppercase text-slate-400 tracking-widest">{t('Phone')}</th>
@@ -531,31 +532,17 @@ export default function UsersPage() {
         </form>
       </Modal>
 
-      <Modal isOpen={modal === 'delete'} onClose={close} title={t('DeleteUser')}>
-        <div className="text-center p-2">
-          <div className="w-20 h-20 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-6 text-rose-600 dark:text-rose-400 border-4 border-white dark:border-slate-800 shadow-xl">
-            <Trash2 size={40} />
-          </div>
-          <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">{t('DeleteUser')}</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-[280px] mx-auto font-medium">
-            {t('DeleteUserConfirm')}
-          </p>
-          <div className="flex gap-3">
-            <button 
-              onClick={close} 
-              className="flex-1 py-4 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold rounded-2xl transition-all"
-            >
-              Cancel
-            </button>
-            <button 
-              onClick={handleDelete} 
-              className="flex-[1.5] py-4 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-xl shadow-rose-600/20 active:scale-95 transition-all"
-            >
-              {t('Delete')}
-            </button>
-          </div>
-        </div>
-      </Modal>
+      <AlertModal 
+        isOpen={modal === 'delete'} 
+        onClose={close} 
+        onConfirm={handleDelete}
+        title={t('DeleteUser')}
+        message={t('DeleteUserConfirm')}
+        type="danger"
+        confirmText={t('Delete')}
+        cancelText={t('Cancel')}
+        loading={saving}
+      />
     </div>
   );
 }

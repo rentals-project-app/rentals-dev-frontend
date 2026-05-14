@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { MessageCircle, Copy, CheckCircle2, AlertCircle, Send, Link2, Unlink, BellRing, BellOff, TestTube2, Loader2, Smartphone } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import AlertModal from '../../ui/Modal/AlertModal';
 import config from '../../../config/config';
+import api from '../../../services/api';
 
 export default function TelegramSettings() {
   const { t } = useLanguage();
@@ -13,20 +15,16 @@ export default function TelegramSettings() {
   const [fetching, setFetching] = useState(true);
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState('');
+  const [showUnlinkConfirm, setShowUnlinkConfirm] = useState(false);
 
   useEffect(() => {
     const fetchTelegramStatus = async () => {
       try {
-        const res = await fetch(`${config.API_BASE_URL}/telegram/status`, {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-        });
-        const data = await res.json();
-        if (res.ok) {
-          setIsLinked(data.linked);
-          setTelegramId(data.telegram_chat_id || '');
-          setTelegramUsername(data.telegram_username || '');
-          setNotificationsEnabled(data.notifications_enabled);
-        }
+        const res = await api.get(`/telegram/status`);
+        setIsLinked(res.data.linked);
+        setTelegramId(res.data.telegram_chat_id || '');
+        setTelegramUsername(res.data.telegram_username || '');
+        setNotificationsEnabled(res.data.notifications_enabled);
       } catch (err) {
         console.error('Error fetching Telegram status:', err);
       } finally {
@@ -43,49 +41,32 @@ export default function TelegramSettings() {
     }
     setLoading(true);
     try {
-      const res = await fetch(`${config.API_BASE_URL}/telegram/link`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify({ telegram_chat_id: telegramId, telegram_username: telegramUsername })
+      await api.post(`/telegram/link`, { 
+        telegram_chat_id: telegramId, 
+        telegram_username: telegramUsername 
       });
-      const data = await res.json();
-      if (res.ok) {
-        setIsLinked(true);
-        setNotificationsEnabled(true);
-        setMessage({ type: 'success', text: t('Connected') || 'Telegram linked successfully!' });
-      } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to link Telegram' });
-      }
+      setIsLinked(true);
+      setNotificationsEnabled(true);
+      setMessage({ type: 'success', text: t('Connected') || 'Telegram linked successfully!' });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Connection error. Please try again.' });
+      setMessage({ type: 'error', text: err.response?.data?.error || 'Failed to link Telegram' });
     } finally {
       setLoading(false);
     }
   };
 
   const handleUnlinkTelegram = async () => {
-    if (!window.confirm(t('UnlinkTelegram') + '?')) return;
+    setShowUnlinkConfirm(false);
     setLoading(true);
     try {
-      const res = await fetch(`${config.API_BASE_URL}/telegram/unlink`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setIsLinked(false);
-        setNotificationsEnabled(false);
-        setTelegramId('');
-        setTelegramUsername('');
-        setMessage({ type: 'success', text: t('UnlinkTelegram') || 'Telegram unlinked' });
-      } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to unlink' });
-      }
+      await api.post(`/telegram/unlink`);
+      setIsLinked(false);
+      setNotificationsEnabled(false);
+      setTelegramId('');
+      setTelegramUsername('');
+      setMessage({ type: 'success', text: t('UnlinkTelegram') || 'Telegram unlinked' });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Connection error' });
+      setMessage({ type: 'error', text: err.response?.data?.error || 'Failed to unlink' });
     } finally {
       setLoading(false);
     }
@@ -94,24 +75,14 @@ export default function TelegramSettings() {
   const handleToggleNotifications = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${config.API_BASE_URL}/telegram/toggle-notifications`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify({ enabled: !notificationsEnabled })
+      const res = await api.post(`/telegram/toggle-notifications`, { enabled: !notificationsEnabled });
+      setNotificationsEnabled(res.data.enabled);
+      setMessage({
+        type: 'success',
+        text: res.data.enabled
+          ? (t('Enabled') || 'Notifications enabled')
+          : (t('Disabled') || 'Notifications disabled')
       });
-      const data = await res.json();
-      if (res.ok) {
-        setNotificationsEnabled(data.enabled);
-        setMessage({
-          type: 'success',
-          text: data.enabled
-            ? (t('Enabled') || 'Notifications enabled')
-            : (t('Disabled') || 'Notifications disabled')
-        });
-      }
     } catch (err) {
       setMessage({ type: 'error', text: 'Failed to update settings' });
     } finally {
@@ -122,18 +93,10 @@ export default function TelegramSettings() {
   const handleSendTest = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${config.API_BASE_URL}/telegram/send-test`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setMessage({ type: 'success', text: t('SendTestMessage') || 'Test message sent! Check Telegram.' });
-      } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to send test' });
-      }
+      await api.post(`/telegram/send-test`);
+      setMessage({ type: 'success', text: t('SendTestMessage') || 'Test message sent! Check Telegram.' });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Failed to send test message' });
+      setMessage({ type: 'error', text: err.response?.data?.error || 'Failed to send test message' });
     } finally {
       setLoading(false);
     }
@@ -353,7 +316,7 @@ export default function TelegramSettings() {
               {t('SendTestMessage') || 'Send Test'}
             </button>
             <button
-              onClick={handleUnlinkTelegram}
+              onClick={() => setShowUnlinkConfirm(true)}
               disabled={loading}
               className="flex items-center justify-center gap-2 py-3 bg-white dark:bg-slate-900 border-2 border-rose-100 dark:border-rose-900/30 hover:border-rose-300 dark:hover:border-rose-700 text-rose-400 hover:text-rose-600 text-xs font-black uppercase tracking-widest rounded-2xl transition-all disabled:opacity-50"
             >
@@ -383,7 +346,18 @@ export default function TelegramSettings() {
           ))}
         </div>
       </div>
-
+      
+      <AlertModal 
+        isOpen={showUnlinkConfirm}
+        onClose={() => setShowUnlinkConfirm(false)}
+        onConfirm={handleUnlinkTelegram}
+        title={t('UnlinkTelegram')}
+        message={t('UnlinkTelegram') + '? ' + (t('UnlinkTelegramConfirmDetail') || 'This will stop all Telegram notifications.')}
+        type="warning"
+        confirmText={t('UnlinkTelegram')}
+        cancelText={t('Cancel')}
+        loading={loading}
+      />
     </div>
   );
 }

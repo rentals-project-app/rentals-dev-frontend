@@ -3,8 +3,10 @@ import { useSearchParams } from 'react-router-dom';
 import { Plus, Pencil, Trash2, QrCode, Download, Building2, MapPin, User, Users, Activity, ImageIcon, Link as LinkIcon, ShieldCheck, DoorOpen } from 'lucide-react';
 import StatusBadge from '../../ui/StatusBadge/StatusBadge';
 import Modal from '../../ui/Modal/Modal';
+import AlertModal from '../../ui/Modal/AlertModal';
 import Pagination from '../../ui/Pagination/Pagination';
 import config from '../../../config/config';
+import api from '../../../services/api';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
@@ -24,6 +26,7 @@ export default function Buildings() {
   const [delItem, setDelItem] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [qrModal, setQrModal] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   const [page, setPage] = useState(1);
   const [searchParams] = useSearchParams();
@@ -38,32 +41,21 @@ export default function Buildings() {
   const fetchData = async (p = page) => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const headers = { 'Authorization': `Bearer ${token}` };
-      
       const [buildingsRes, usersRes, ownersRes] = await Promise.all([
-        fetch(`${config.API_BASE_URL}/buildings?page=${p}&limit=${pagination.limit}&search=${search}`, { headers }),
-        fetch(`${config.API_BASE_URL}/users`, { headers }),
-        fetch(`${config.API_BASE_URL}/owners`, { headers })
+        api.get(`/buildings?page=${p}&limit=${pagination.limit}&search=${search}`),
+        api.get(`/users`),
+        api.get(`/owners`)
       ]);
 
-      if (buildingsRes.ok) {
-        const result = await buildingsRes.json();
-        setData(result.list || []);
-        setPagination({
-          total: result.total,
-          totalPages: result.totalPages,
-          limit: result.limit
-        });
-      }
+      setData(buildingsRes.data.list || []);
+      setPagination({
+        total: buildingsRes.data.total,
+        totalPages: buildingsRes.data.totalPages,
+        limit: buildingsRes.data.limit
+      });
       
-      if (usersRes.ok && ownersRes.ok) {
-        const uResult = await usersRes.json();
-        const oResult = await ownersRes.json();
-        
-        setUsers(uResult.list || []);
-        setOwners(oResult.list || []);
-      }
+      setUsers(usersRes.data.list || []);
+      setOwners(ownersRes.data.list || []);
     } catch (err) {
       console.error('Error fetching data:', err);
     } finally {
@@ -106,49 +98,44 @@ export default function Buildings() {
   async function handleDelete() {
     if (!delItem) return;
     try {
-      const res = await fetch(`${config.API_BASE_URL}/buildings/${delItem.id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
-      if (res.ok) {
-        fetchData();
-        notify(t('BuildingDeleted') || 'Building deleted.');
-        setDelItem(null);
-      }
+      setSaving(true);
+      await api.delete(`/buildings/${delItem.id}`);
+      fetchData();
+      notify(t('BuildingDeleted') || 'Building deleted.', 'success');
+      setDelItem(null);
     } catch (err) { 
       console.error(err); 
-      notify('Failed to delete building', 'error');
+      notify(err.response?.data?.message || 'Failed to delete building', 'error');
+    } finally {
+      setSaving(false);
     }
   }
   
   async function handleSubmit(e) {
     e.preventDefault();
-    const method = editing ? 'PUT' : 'POST';
-    const url = editing ? `${config.API_BASE_URL}/buildings/${editing}` : `${config.API_BASE_URL}/buildings`;
-    
     try {
+      setSaving(true);
       const formData = new FormData();
       Object.keys(form).forEach(key => {
-        if (form[key] !== null) {
+        if (form[key] !== null && form[key] !== undefined) {
           formData.append(key, form[key]);
         }
       });
 
-      const res = await fetch(url, {
-        method,
-        headers: { 
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: formData
-      });
-      if (res.ok) {
-        setModalOpen(false);
-        fetchData();
-        notify(editing ? t('BuildingUpdated') || 'Building updated!' : t('BuildingCreated') || 'Building created!');
+      if (editing) {
+        await api.put(`/buildings/${editing}`, formData);
+      } else {
+        await api.post(`/buildings`, formData);
       }
+      
+      setModalOpen(false);
+      fetchData();
+      notify(editing ? t('BuildingUpdated') || 'Building updated!' : t('BuildingCreated') || 'Building created!', 'success');
     } catch (err) { 
       console.error(err); 
-      notify(err.message || 'Operation failed', 'error');
+      notify(err.response?.data?.message || 'Operation failed', 'error');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -216,17 +203,17 @@ export default function Buildings() {
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
-              <th className="py-5 px-6 rounded-tl-3xl">#</th>
-              <th className="py-5 pr-4 text-blue-50">{t('BuildingName') || 'Building Name'}</th>
-              <th className="py-5 pr-4 text-blue-50">{t('Location') || 'Area'}</th>
-              <th className="py-5 pr-4 text-blue-50">{t('Address')}</th>
-              <th className="py-5 pr-4 text-blue-50">{t('PropertyOwner') || 'Owner'}</th>
-              <th className="py-5 pr-4 text-blue-50">{t('Manager')}</th>
-              <th className="py-5 pr-4 text-center text-blue-50">{t('Rooms')}</th>
-              <th className="py-5 pr-4 text-blue-50">{t('QRCode')}</th>
-              <th className="py-5 pr-4 text-blue-50">{t('Status')}</th>
-              <th className="py-5 px-6 text-right rounded-tr-3xl text-blue-50">{t('ActionsCol')}</th>
+            <tr className="text-left uppercase tracking-[0.2em] text-[10px] font-black border-b border-slate-100 dark:border-slate-700">
+              <th className="py-5 px-6 text-slate-400">#</th>
+              <th className="py-5 pr-4 text-slate-400">{t('BuildingName') || 'Building Name'}</th>
+              <th className="py-5 pr-4 text-slate-400">{t('Location') || 'Area'}</th>
+              <th className="py-5 pr-4 text-slate-400">{t('Address')}</th>
+              <th className="py-5 pr-4 text-slate-400">{t('PropertyOwner') || 'Owner'}</th>
+              <th className="py-5 pr-4 text-slate-400">{t('Manager')}</th>
+              <th className="py-5 pr-4 text-center text-slate-400">{t('Rooms')}</th>
+              <th className="py-5 pr-4 text-slate-400">{t('QRCode')}</th>
+              <th className="py-5 pr-4 text-slate-400">{t('Status')}</th>
+              <th className="py-5 px-6 text-right text-slate-400">{t('ActionsCol')}</th>
             </tr>
           </thead>
           <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-700/30">
@@ -475,28 +462,17 @@ export default function Buildings() {
         </form>
       </Modal>
 
-      {/* Delete Confirmation Modal */}
-      <Modal isOpen={!!delItem} onClose={() => setDelItem(null)} title={t('DeleteBuilding')}>
-        <div className="text-center p-2">
-          <div className="w-16 h-16 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-4 text-rose-600 dark:text-rose-400">
-            <Trash2 size={32} />
-          </div>
-          <h3 className="text-lg font-black text-slate-800 dark:text-white mb-2">{t('DeleteBuilding')}</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
-            {t('DeleteBuildingConfirm')}
-          </p>
-          <div className="flex gap-3">
-            <button onClick={() => setDelItem(null)}
-              className="flex-1 py-4 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-black rounded-2xl transition-all">
-              {t('Cancel')}
-            </button>
-            <button onClick={handleDelete}
-              className="flex-1 py-4 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-xl shadow-rose-600/20 active:scale-95 transition-all">
-              {t('Delete')}
-            </button>
-          </div>
-        </div>
-      </Modal>
+      <AlertModal 
+        isOpen={!!delItem} 
+        onClose={() => setDelItem(null)} 
+        onConfirm={handleDelete}
+        title={t('DeleteBuilding')}
+        message={t('DeleteBuildingConfirm')}
+        type="danger"
+        confirmText={t('Delete')}
+        cancelText={t('Cancel')}
+        loading={saving}
+      />
 
       {/* QR Code Modal */}
       <Modal isOpen={!!qrModal} onClose={() => setQrModal(null)} title="Building Access QR Code">

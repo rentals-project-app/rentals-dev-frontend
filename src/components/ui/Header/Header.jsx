@@ -13,6 +13,22 @@ export default function Header() {
   const { theme, toggleTheme } = useTheme();
   const { currentUser, logout } = useUser();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Fullscreen toggle
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -109,30 +125,30 @@ export default function Header() {
   const hasResults = searchResults.buildings.length > 0 || searchResults.rooms.length > 0 || searchResults.tenants.length > 0;
 
   return (
-    <header className="h-16 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between pl-14 pr-4 lg:px-6 flex-shrink-0 sticky top-0 z-50 transition-colors print:hidden">
+    <header className="h-16 bg-white/30 dark:bg-slate-900/40 backdrop-blur-2xl saturate-150 border-b border-white/20 dark:border-slate-800/20 flex items-center justify-between pl-14 pr-4 lg:px-6 flex-shrink-0 sticky top-0 z-50 transition-all shadow-[0_4px_30px_rgba(0,0,0,0.02)] dark:shadow-[0_4px_30px_rgba(0,0,0,0.15)] print:hidden">
       {/* Left – Title */}
       <div className="flex items-center gap-3">
-        <h1 className="text-lg font-semibold text-slate-800 dark:text-white">{title}</h1>
+        <h1 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">{title}</h1>
       </div>
 
       {/* Center – search */}
       <div className="hidden md:block relative" ref={searchRef}>
-        <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 w-72 transition-all focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-500/50 focus-within:w-80">
-          <Search size={16} className={`transition-colors ${searchQuery ? 'text-blue-500' : 'text-slate-400'}`} />
+        <div className="flex items-center gap-2 bg-slate-100/50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60 backdrop-blur-md rounded-2xl px-4 py-2 w-80 transition-all focus-within:ring-4 focus-within:ring-blue-500/10 focus-within:border-blue-500/50 focus-within:w-96 group">
+          <Search size={18} className={`transition-all duration-300 ${searchQuery ? 'text-blue-500 scale-110' : 'text-slate-400 group-focus-within:text-blue-400'}`} />
           <input
             type="text"
             value={searchQuery}
             onFocus={() => searchQuery.length >= 2 && setShowResults(true)}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('SearchPlaceholder') || 'Search everything...'}
-            className="bg-transparent text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 outline-none w-full font-medium"
+            className="bg-transparent text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400/70 outline-none w-full font-bold"
           />
           {isSearching ? (
             <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
           ) : searchQuery && (
             <button 
               onClick={() => { setSearchQuery(''); setShowResults(false); }}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
             >
               <X size={14} />
             </button>
@@ -233,10 +249,10 @@ export default function Header() {
         {/* Language Switcher */}
         <button 
           onClick={() => setLanguage(language === 'en' ? 'kh' : 'en')}
-          className="flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-[10px]"
+          className="flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold text-[11px]"
         >
-          <span className={`px-2.5 py-1 rounded-md transition-all ${language !== 'en' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}>KH</span>
-          <span className={`px-2.5 py-1 rounded-md transition-all ${language === 'en' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}>EN</span>
+          <span className={`px-2.5 py-1 rounded-md transition-all ${language !== 'en' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}>Kh</span>
+          <span className={`px-2.5 py-1 rounded-md transition-all ${language === 'en' ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}>En</span>
         </button>
 
         {/* Theme Switcher */}
@@ -245,6 +261,32 @@ export default function Header() {
           className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors"
         >
           {theme === 'dark' ? <Sun size={20} className="text-amber-400" /> : <Moon size={20} />}
+        </button>
+
+        {/* Fullscreen Toggle */}
+        <button
+          id="fullscreen-toggle-btn"
+          onClick={toggleFullscreen}
+          title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+          className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-all hover:scale-110 active:scale-95"
+        >
+          {isFullscreen ? (
+            /* Compress / exit-fullscreen: inward corners */
+            <svg className="animate-fs-corners" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="5,1 5,5 1,5" />
+              <polyline points="13,1 13,5 17,5" />
+              <polyline points="1,13 5,13 5,17" />
+              <polyline points="17,13 13,13 13,17" />
+            </svg>
+          ) : (
+            /* Expand / enter-fullscreen: outward corners */
+            <svg className="animate-fs-corners" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="1,5 1,1 5,1" />
+              <polyline points="13,1 17,1 17,5" />
+              <polyline points="1,13 1,17 5,17" />
+              <polyline points="17,13 17,17 13,17" />
+            </svg>
+          )}
         </button>
 
         <NotificationBell />
@@ -261,8 +303,8 @@ export default function Header() {
               <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-800 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
             </div>
             <div className="hidden sm:block text-left mr-1">
-              <p className="text-sm font-bold text-slate-700 dark:text-slate-200 leading-none truncate max-w-[100px]">{currentUser?.name || 'User'}</p>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 font-medium tracking-tight mt-0.5 uppercase tracking-wider">{userRole}</p>
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 leading-none truncate max-w-[100px]">{currentUser?.name || 'User'}</p>
+              <p className="text-[10px] text-slate-400 dark:text-slate-500 font-medium tracking-tight mt-0.5 tracking-wider">{userRole}</p>
             </div>
             <ChevronDown size={14} className={`text-slate-400 hidden sm:block transition-transform duration-200 ${profileOpen ? 'rotate-180' : ''}`} />
           </button>
@@ -277,8 +319,8 @@ export default function Header() {
                   <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-800 animate-pulse" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-black text-slate-800 dark:text-white truncate">{currentUser?.name}</p>
-                  <p className="text-[10px] text-emerald-500 font-bold uppercase tracking-widest">Online Now</p>
+                  <p className="text-sm font-bold text-slate-800 dark:text-white truncate">{currentUser?.name}</p>
+                  <p className="text-[11px] text-emerald-500 font-semibold tracking-widest">Online Now</p>
                 </div>
               </div>
               

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck, Pencil, Trash2, Search, Plus, UserPlus, Shield, User, Mail, X } from 'lucide-react';
 import Modal from '../../ui/Modal/Modal';
+import AlertModal from '../../ui/Modal/AlertModal';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
@@ -209,10 +210,10 @@ export default function Roles() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
-                  <th className="py-5 px-6 rounded-tl-3xl">{t('RoleName')}</th>
-                  <th className="py-5 px-6 text-blue-50">{t('AssignedUsers')}</th>
-                  <th className="py-5 px-6 text-right rounded-tr-3xl text-blue-50">{t('ActionsCol')}</th>
+                <tr className="text-left uppercase tracking-[0.2em] text-[10px] font-black border-b border-slate-100 dark:border-slate-700">
+                  <th className="py-5 px-6">{t('RoleName')}</th>
+                  <th className="py-5 px-6 text-slate-400">{t('AssignedUsers')}</th>
+                  <th className="py-5 px-6 text-right text-slate-400">{t('ActionsCol')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">
@@ -285,7 +286,7 @@ export default function Roles() {
                 onClick={() => setShowPicker(true)}
                 className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-black rounded-2xl shadow-xl shadow-blue-600/20 transition-all active:scale-95"
               >
-                <UserPlus size={16} /> {t('AddMember').toUpperCase()}
+                <UserPlus size={16} /> {t('AddMember')}
               </button>
             )}
           </div>
@@ -426,35 +427,17 @@ export default function Roles() {
       </Modal>
 
       {/* Member Removal Confirmation Modal */}
-      <Modal 
+      <AlertModal 
         isOpen={!!delMember} 
         onClose={() => setDelMember(null)} 
+        onConfirm={unassignUser}
         title={t('DeleteMember')}
-      >
-        <div className="text-center p-2">
-          <div className="w-16 h-16 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center mx-auto mb-4 text-rose-600 dark:text-rose-400">
-            <Trash2 size={32} />
-          </div>
-          <h3 className="text-lg font-black text-slate-800 dark:text-white mb-2">{t('DeleteMember')}</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
-            {t('DeleteMemberConfirm')}
-          </p>
-          <div className="flex gap-3">
-            <button 
-              onClick={() => setDelMember(null)}
-              className="flex-1 py-4 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-black rounded-2xl transition-all"
-            >
-              {t('Cancel')}
-            </button>
-            <button 
-              onClick={unassignUser}
-              className="flex-1 py-4 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-2xl shadow-xl shadow-rose-600/20 active:scale-95 transition-all"
-            >
-              {t('Delete')}
-            </button>
-          </div>
-        </div>
-      </Modal>
+        message={t('DeleteMemberConfirm')}
+        type="danger"
+        confirmText={t('Delete')}
+        cancelText={t('Cancel')}
+        loading={saving}
+      />
     </div>
   );
 }

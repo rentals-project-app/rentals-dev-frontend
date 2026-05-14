@@ -262,13 +262,13 @@ export default function Maintenance() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
-              <tr className="bg-blue-600 dark:bg-blue-700 text-white text-left uppercase tracking-[0.2em] text-[10px] font-black shadow-lg">
-                <th className="py-5 px-6 rounded-tl-3xl">{t('CaseID')}</th>
-                <th className="py-5 pr-4 text-blue-50">{t('Description')}</th>
-                <th className="py-5 pr-4 text-blue-50">{t('Timestamp')}</th>
-                <th className="py-5 pr-4 text-blue-50">{t('Priority')}</th>
-                <th className="py-5 pr-4 text-center text-blue-50">{t('Status')}</th>
-                <th className="py-5 px-6 text-right rounded-tr-3xl text-blue-50">{t('Actions')}</th>
+              <tr className="text-left uppercase tracking-[0.2em] text-[10px] font-black border-b border-slate-100 dark:border-slate-700">
+                <th className="py-5 px-6">{t('CaseID')}</th>
+                <th className="py-5 pr-4 text-slate-400">{t('Description')}</th>
+                <th className="py-5 pr-4 text-slate-400">{t('Timestamp')}</th>
+                <th className="py-5 pr-4 text-slate-400">{t('Priority')}</th>
+                <th className="py-5 pr-4 text-center text-slate-400">{t('Status')}</th>
+                <th className="py-5 px-6 text-right text-slate-400">{t('Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y-2 divide-slate-100 dark:divide-slate-800/50">
@@ -295,7 +295,7 @@ export default function Maintenance() {
                   </td>
                   <td className="py-6 pr-4">
                     <div className="inline-flex items-center gap-1.5 font-black text-[10px] uppercase tracking-widest text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                      {getPriorityIcon(req.priority)} {req.priority?.toUpperCase()}
+                      {getPriorityIcon(req.priority)} {req.priority}
                     </div>
                   </td>
                   <td className="py-6 pr-4 text-center">

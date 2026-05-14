@@ -27,6 +27,7 @@ import { useNotification } from '../../../context/NotificationContext';
 import { useUser } from '../../../context/UserContext';
 import TelegramSettings from './TelegramSettings';
 import config from '../../../config/config';
+import api from '../../../services/api';
 
 const Settings = () => {
   const [activeTab, setActiveTab] = useState('profile');
@@ -83,20 +84,11 @@ const Settings = () => {
     setSaving(true);
     try {
       // 1. Update basic user info
-      const userRes = await fetch(`${config.API_BASE_URL}/users/${currentUser.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          phone: formData.phone,
-        }),
+      await api.put(`/users/${currentUser.id}`, {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
       });
-
-      if (!userRes.ok) throw new Error('Failed to update user info');
 
       // 2. Update profile info (including Avatar)
       const profileFormData = new FormData();
@@ -109,21 +101,13 @@ const Settings = () => {
         profileFormData.append('avatar', formData.avatar);
       }
 
-      const profileRes = await fetch(`${config.API_BASE_URL}/user-profiles/user/${currentUser.id}`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: profileFormData,
-      });
+      await api.put(`/user-profiles/user/${currentUser.id}`, profileFormData);
 
-      if (!profileRes.ok) throw new Error('Failed to update profile info');
-
-      notify(t('SettingsSaved') || 'Settings saved successfully!');
+      notify(t('SettingsSaved') || 'Settings saved successfully!', 'success');
       refreshUser();
     } catch (error) {
       console.error('Error saving settings:', error);
-      notify(t('SettingsError') || 'Error saving settings. Please try again.', 'error');
+      notify(error.response?.data?.message || t('SettingsError') || 'Error saving settings. Please try again.', 'error');
     } finally {
       setSaving(false);
     }
